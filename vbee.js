@@ -27,12 +27,19 @@ async function runWithAccount(account, text, filePath) {
   const options = new chrome.Options();
 
   // ✅ Tắt thông báo quản lý mật khẩu và lưu mật khẩu
+  if (!fs.existsSync("output")) {
+    fs.mkdirSync("output", { recursive: true });
+  }
+  const downloadDir = path.resolve("output");
   options.addArguments(
     "--disable-infobars",
     "--disable-notifications",
     "--disable-popup-blocking"
   );
   options.setUserPreferences({
+    "download.default_directory": downloadDir, // ✅ Lưu file mp3 vào /output
+    "download.prompt_for_download": false,
+    "download.directory_upgrade": true,
     "profile.password_manager_enabled": false,
     credentials_enable_service: false,
     "profile.default_content_setting_values.notifications": 2,
@@ -222,6 +229,7 @@ function closePopupLoop(driver, stopSignal) {
 
 import path from "path";
 import { readdirSync, writeFileSync, appendFileSync } from "fs";
+import { checkMp3Status } from "./checkModule.js";
 
 // Ghi log kết quả chạy
 function logResult(fileName, email, success, error = "") {
@@ -272,6 +280,10 @@ function getSortedDocxFiles(dir) {
   }
 
   console.log("📋 Đã ghi xong báo cáo vào report.txt");
+
+  // ✅ Gọi kiểm tra ngay sau khi chạy xong
+  await checkMp3Status("result", "output");
+
 })();
 
 // Thiết lập tốc độ giọng nói với xử lý che khuất
