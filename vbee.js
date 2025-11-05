@@ -229,7 +229,7 @@ function closePopupLoop(driver, stopSignal) {
 
 import path from "path";
 import { readdirSync, writeFileSync, appendFileSync } from "fs";
-import { checkMp3Status } from "./checkModule.js";
+import { checkMp3Status } from "./checkMp3Status.js";
 
 // Ghi log kết quả chạy
 function logResult(fileName, email, success, error = "") {
@@ -282,9 +282,31 @@ function getSortedDocxFiles(dir) {
   console.log("📋 Đã ghi xong báo cáo vào report.txt");
 
   // ✅ Gọi kiểm tra ngay sau khi chạy xong
-  await checkMp3Status("result", "output");
+   console.log("🚀 Bắt đầu kiểm tra và xử lý...");
+  const missingFiles = await checkMp3Status("result", "output");
+
+  if (missingFiles.length === 0) {
+    console.log("🎉 Tất cả file đã có MP3!");
+    return;
+  }
+
+  console.log(`⚠️ Có ${missingFiles.length} file chưa có MP3. Đang tiến hành xử lý lại...\n`);
+
+  for (const f of missingFiles) {
+    await processFile(f.path, f.email);
+  }
+
+  console.log("✅ Hoàn tất xử lý lại các file thiếu MP3!");
 
 })();
+
+// 👉 Hàm giả lập tạo MP3
+async function processFile(filePath, email) {
+  console.log(`🔁 Đang tạo lại MP3 cho: ${filePath} | Email: ${email}`);
+  // TODO: thay bằng logic thật gọi API Vbee
+  await new Promise(r => setTimeout(r, 1000));
+  console.log(`✅ Hoàn tất: ${filePath}`);
+}
 
 // Thiết lập tốc độ giọng nói với xử lý che khuất
 async function setVoiceSpeed(driver) {
