@@ -18,7 +18,7 @@ export async function runWithAccount(driver, account, text, filePath, logResult,
         3000
       );
       await closeBtn.click();
-    } catch {}
+    } catch { }
 
     await driver.findElement(By.id("btn-try-for-free-banner")).click();
     await waitForPageLoad(driver);
@@ -39,6 +39,18 @@ export async function runWithAccount(driver, account, text, filePath, logResult,
     ).click();
     await waitForPageLoad(driver);
 
+    try {
+      const popup = await driver.wait(
+        until.elementLocated(By.css('[role="alertdialog"]')),
+        3000
+      );
+      const skipBtn = await popup.findElement(By.css('[data-action="skip"]'));
+      await skipBtn.click();
+      console.log("✅ Đã đóng popup hướng dẫn.");
+    } catch (err) {
+      console.log("⚠️ Không có popup hướng dẫn.");
+    }
+
     await driver.sleep(3000);
     await setVoiceSpeed(driver);
 
@@ -51,7 +63,7 @@ export async function runWithAccount(driver, account, text, filePath, logResult,
       const inputWrapper = await driver.findElement(By.css("div.input-wrapper input.size-input"));
       await inputWrapper.clear();
       await inputWrapper.sendKeys(fileName);
-    } catch {}
+    } catch { }
 
     await driver.findElement(By.id("convert-tts")).click();
 
@@ -65,6 +77,7 @@ export async function runWithAccount(driver, account, text, filePath, logResult,
     await downloadBtn.click();
 
     console.log(`✅ Tải xong cho: ${account.email}`);
+    await driver.sleep(3000); // đợi tải
     logResult(path.basename(filePath), account.email, true);
 
   } catch (err) {
@@ -74,19 +87,52 @@ export async function runWithAccount(driver, account, text, filePath, logResult,
   }
 }
 
+// Thiết lập tốc độ giọng nói với xử lý che khuất
 async function setVoiceSpeed(driver) {
-  try {
-    const openBtn = await driver.findElement(By.css('[data-id="custom-voice-speed"] .MuiIconButton-root'));
-    await openBtn.click();
-    const option = await driver.wait(until.elementLocated(By.xpath("//li[contains(@data-speed, '1.1')]")), 5000);
-    await option.click();
-    console.log("✅ Đã chọn tốc độ 1.1x");
-  } catch (e) {
-    console.log("⚠️ Không chọn được tốc độ, thử nhập thủ công");
+  const speedValue = "1.15"; // 🔧 chỉ cần thay giá trị này 1 lần
+
+  let attempts = 0;
+  while (attempts < 2) {
     try {
-      const input = await driver.findElement(By.css('[data-id="custom-voice-speed"] input'));
-      await input.clear();
-      await input.sendKeys("1.1x", Key.ENTER);
-    } catch {}
+      // 1) Mở combobox tốc độ
+      const openBtn = await driver.findElement(
+        By.css('[data-id="custom-voice-speed"] .MuiIconButton-root')
+      );
+      await openBtn.click();
+
+      // 2) Chọn tốc độ từ menu xổ xuống
+      const option = await driver.wait(
+        until.elementLocated(
+          By.xpath(`//li[contains(@data-speed, '${speedValue}') or .='${speedValue}x']`)
+        ),
+        5000
+      );
+      await option.click();
+      console.log(`✅ Đã chọn tốc độ ${speedValue}x từ danh sách.`);
+      return;
+    } catch (err) {
+      if (err.name === "ElementClickInterceptedError") {
+        attempts++;
+        console.log(`⚠️ Click bị chặn – thử nhấn ESC lần ${attempts}`);
+        await driver.actions().sendKeys("\uE00C").perform(); // ESC
+        await driver.sleep(1000);
+      } else {
+        console.log("⚠️ Lỗi khi chọn tốc độ:", err.message);
+        break;
+      }
+    }
+  }
+
+  // Nếu không chọn được từ danh sách, nhập trực tiếp
+  try {
+    const speedInput = await driver.findElement(
+      By.css('[data-id="custom-voice-speed"] input')
+    );
+    await speedInput.clear();
+    await speedInput.sendKeys(`${speedValue}x`);
+    await speedInput.sendKeys("\uE007"); // ENTER
+    console.log(`✅ Đã nhập trực tiếp tốc độ ${speedValue}x.`);
+  } catch (e) {
+    console.log("❌ Không thể thiết lập tốc độ giọng nói.");
   }
 }
