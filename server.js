@@ -2,61 +2,73 @@ import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import path from "path";
-import fs from "fs";
 import open from "open";
+import multer from "multer"; // Upload file
+import mammoth from "mammoth"; // Đọc docx
 import { startAutomation } from "./engine.js";
-import { splitDocx } from "./countText.js"; // Import module vừa sửa
+import { splitStringText } from "./countText.js"; // ✅ Import đúng hàm mới
+import { getAvailableAccounts } from "./src/utils/accountManager.js"; // ✅ Import quản lý acc
 
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer);
 const __dirname = path.resolve();
 
+// Cấu hình upload lưu vào RAM để xử lý nhanh
+const upload = multer({ storage: multer.memoryStorage() });
+
 app.use(express.static(path.join(__dirname, "public")));
-app.use(express.json()); // Để đọc được dữ liệu JSON từ Web gửi lên
+app.use(express.json({ limit: '50mb' })); 
 
-// --- API 1: Cắt file input.docx ---
-app.post("/api/split-file", async (req, res) => {
+// API 1: Upload file Docx -> Trả về Text để edit
+app.post("/api/extract-text", upload.single("docxFile"), async (req, res) => {
     try {
-        console.log("✂️ Đang tiến hành cắt file...");
-        const count = await splitDocx();
-        res.json({ success: true, count: count, message: `Đã cắt thành ${count} file nhỏ.` });
-    } catch (error) {
-        res.json({ success: false, message: error.message });
+        if (!req.file) return res.json({ success: false, message: "Chưa chọn file!" });
+        const result = await mammoth.extractRawText({ buffer: req.file.buffer });
+        res.json({ success: true, text: result.value.trim() });
+    } catch (e) {
+        res.json({ success: false, message: e.message });
     }
 });
 
-// --- API 2: Lưu tài khoản từ Web vào accounts.csv ---
-app.post("/api/save-accounts", (req, res) => {
+// API 2: Cắt text từ Web gửi về
+app.post("/api/split-text", async (req, res) => {
     try {
-        const { accountsText } = req.body; // Dạng text user copy paste
+        const { textContent } = req.body;
+        console.log("✂️ Đang cắt text...");
+        const count = await splitStringText(textContent); // Sử dụng hàm mới từ countText.js
         
-        // Xử lý text thành định dạng CSV
-        // Giả sử user paste dạng: email|pass hoặc email,pass hoặc email pass
-        const lines = accountsText.split('\n');
-        let csvContent = "email,password\n"; // Header
-        let validCount = 0;
-
-        lines.forEach(line => {
-            // Thay thế dấu | hoặc khoảng trắng bằng dấu phẩy
-            let cleanLine = line.trim().replace(/[||\s]+/g, ','); 
-            if (cleanLine.includes(',') && cleanLine.length > 5) {
-                csvContent += cleanLine + "\n";
-                validCount++;
-            }
+        const stats = getAvailableAccounts();
+        res.json({ 
+            success: true, 
+            filesCount: count, 
+            availableAcc: stats.available,
+            message: `Đã cắt thành ${count} file.`
         });
-
-        fs.writeFileSync("accounts.csv", csvContent, "utf8");
-        res.json({ success: true, count: validCount, message: `Đã lưu ${validCount} tài khoản.` });
-    } catch (error) {
-        res.json({ success: false, message: error.message });
+    } catch (e) {
+        res.json({ success: false, message: e.message });
     }
 });
 
-// Xử lý Socket
+// API 3: Lấy thống kê tài khoản
+app.get("/api/account-stats", (req, res) => {
+    res.json(getAvailableAccounts());
+});
+
+// Socket: Chạy bot với tài khoản tự động
 io.on("connection", (socket) => {
-  socket.on("start_bot", async () => {
-    await startAutomation(socket);
+  socket.on("start_bot", async (data) => {
+    const needed = data.filesCount || 0;
+    const selectedAccounts = getAvailableAccounts(needed); // Tự động lấy acc
+    
+    if (selectedAccounts.length === 0) {
+        socket.emit("log_message", "❌ HẾT TÀI KHOẢN KHẢ DỤNG!");
+        socket.emit("process_finished");
+        return;
+    }
+
+    socket.emit("log_message", `🤖 Hệ thống tự động lấy ${selectedAccounts.length} tài khoản.`);
+    await startAutomation(socket, selectedAccounts);
   });
 });
 

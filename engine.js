@@ -2,39 +2,37 @@ import fs from "fs";
 import path from "path";
 import { createDriver } from "./src/vbee/driver.js";
 import { runWithAccount } from "./src/vbee/vbeeActions.js";
-import { loadAccounts, getSortedDocxFiles, extractDocxText, logResult } from "./src/utils/fileHelper.js";
+import { getSortedDocxFiles, extractDocxText, logResult } from "./src/utils/fileHelper.js";
 import { checkMp3Status } from "./src/checkMp3Status.js";
-import { processFile } from "./src/utils/processFile.js";
+import { markAccountAsUsed } from "./src/utils/accountManager.js"; // ✅ Import mới
 
-// Hàm helper để gửi log về web
 function logToWeb(socket, message) {
-  console.log(message); // Vẫn hiện ở terminal cũ
-  if (socket) socket.emit("log_message", message); // Gửi lên web
+  console.log(message);
+  if (socket) socket.emit("log_message", message);
 }
 
-// Wrapper cho hàm logResult cũ để gửi lên web
 function wrapLogResult(socket, fileName, email, success, error) {
-  logResult(fileName, email, success, error); // Gọi hàm gốc ghi file
+  logResult(fileName, email, success, error);
   const status = success ? "✅ Thành công" : `❌ Thất bại (${error || ''})`;
   if (socket) socket.emit("log_message", `KETQUA: ${fileName} | ${email} | ${status}`);
 }
 
-// Hàm chính export ra để server gọi
-export async function startAutomation(socket) {
+// ✅ Sửa hàm nhận tham số accounts (thay vì tự đọc file)
+export async function startAutomation(socket, selectedAccounts) {
   try {
     logToWeb(socket, "🚀 Bắt đầu tiến trình...");
     
-    const accounts = loadAccounts("accounts.csv");
     const files = getSortedDocxFiles("result");
     fs.writeFileSync("report.txt", "📄 Báo cáo kết quả\n\n", "utf-8");
 
-    const len = Math.min(accounts.length, files.length);
+    if (selectedAccounts.length < files.length) {
+       logToWeb(socket, `⚠️ Cảnh báo: Thiếu tài khoản (Có ${selectedAccounts.length} acc / ${files.length} file).`);
+    }
+
+    const len = Math.min(selectedAccounts.length, files.length);
 
     for (let i = 0; i < len; i++) {
-      // Kiểm tra xem client có yêu cầu dừng không (nếu muốn làm chức năng Stop)
-      // if (socket.disconnected) break; 
-
-      const acc = accounts[i];
+      const acc = selectedAccounts[i];
       const filePath = files[i];
       let text = "";
 
@@ -46,34 +44,20 @@ export async function startAutomation(socket) {
       }
 
       logToWeb(socket, `⏳ Đang xử lý: ${path.basename(filePath)} với ${acc.email}`);
-      
       const driver = await createDriver();
       
-      // Chúng ta cần truyền socket vào để trong process con có thể log nếu cần (cần sửa sâu hơn nếu muốn log chi tiết từ bên trong, tạm thời log ở level này)
-      await runWithAccount(driver, acc, text, filePath, (f, e, s, err) => wrapLogResult(socket, f, e, s, err), path);
+      await runWithAccount(driver, acc, text, filePath, (f, e, s, err) => {
+          wrapLogResult(socket, f, e, s, err);
+          if (s) {
+              markAccountAsUsed(e); // ✅ Lưu trạng thái đã dùng
+          }
+      }, path);
     }
 
-    logToWeb(socket, "📋 Đã ghi xong báo cáo vào report.txt");
-    logToWeb(socket, "🚀 Kiểm tra file thiếu MP3...");
-
+    logToWeb(socket, "📋 Đã hoàn tất lượt chạy.");
     const missing = await checkMp3Status("result", "output");
+    if (missing.length === 0) logToWeb(socket, "🎉 Tất cả file đã có MP3!");
     
-    // Gửi log missing lên web
-    if (missing.length === 0) {
-        logToWeb(socket, "🎉 Tất cả file đã có MP3!");
-    } else {
-        logToWeb(socket, `⚠️ Có ${missing.length} file chưa có MP3. Đang xử lý lại...`);
-        for (const f of missing) {
-            const acc = accounts.find(a => a.email === f.email);
-            if (!acc) {
-                logToWeb(socket, `⚠️ Không tìm thấy tài khoản cho ${f.email}`);
-                continue;
-            }
-            const driver = await createDriver();
-            await driver.manage().window().maximize();
-            await processFile(driver, f.path, acc);
-        }
-    }
     logToWeb(socket, "🏁 HOÀN THÀNH TOÀN BỘ!");
     socket.emit("process_finished");
 

@@ -1,11 +1,10 @@
 import fs from "fs";
 import path from "path";
-import mammoth from "mammoth";
 import { Document, Packer, Paragraph } from "docx";
+// import mammoth ở server.js để đọc file upload, ở đây chỉ cần logic cắt
 
 const MAX_CHARS = 3000;
 const OUTPUT_DIR = "result";
-const INPUT_FILE = "input.docx";
 
 function splitTextIntoChunksBySentenceSingleLine(text, maxChars) {
   const sentenceRegex = /[^.?!…。”」']+[.?!…。”」']+/g;
@@ -32,7 +31,7 @@ function sanitizeFilenamePart(text) {
 
 function clearOutputDirectory(dirPath) {
   if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath);
+    fs.mkdirSync(dirPath, { recursive: true });
   } else {
     fs.readdirSync(dirPath).forEach((file) => {
       if (file.endsWith(".docx")) fs.unlinkSync(path.join(dirPath, file));
@@ -40,21 +39,15 @@ function clearOutputDirectory(dirPath) {
   }
 }
 
-// Hàm này sẽ được export để Server gọi
-export async function splitDocx() {
-  if (!fs.existsSync(INPUT_FILE)) {
-    throw new Error("Không tìm thấy file input.docx trong thư mục gốc!");
-  }
+// Hàm mới: Nhận textStr trực tiếp từ Web
+export async function splitStringText(textStr) {
+  if (!textStr || !textStr.trim()) throw new Error("Nội dung trống!");
 
-  const result = await mammoth.extractRawText({ path: INPUT_FILE });
-  const fullText = result.value.replace(/\r?\n/g, " ").trim();
-  
-  if (!fullText) throw new Error("File input.docx rỗng!");
-
-  const chunks = splitTextIntoChunksBySentenceSingleLine(fullText, MAX_CHARS);
   clearOutputDirectory(OUTPUT_DIR);
 
+  const chunks = splitTextIntoChunksBySentenceSingleLine(textStr, MAX_CHARS);
   let createdFiles = 0;
+
   for (let i = 0; i < chunks.length; i++) {
     const chunk = chunks[i];
     const filename = `${String(i + 1).padStart(2, "0")}_${sanitizeFilenamePart(chunk)}.docx`;
@@ -68,5 +61,5 @@ export async function splitDocx() {
     createdFiles++;
   }
 
-  return createdFiles; // Trả về số lượng file đã tạo
+  return createdFiles;
 }
