@@ -1,68 +1,115 @@
 import fs from "fs";
 import path from "path";
 import { createDriver } from "./src/vbee/driver.js";
-import { runWithAccount } from "./src/vbee/vbeeActions.js";
-import { getSortedDocxFiles, extractDocxText, logResult } from "./src/utils/fileHelper.js";
+import { logResult } from "./src/utils/fileHelper.js";
 import { checkMp3Status } from "./src/checkMp3Status.js";
-import { markAccountAsUsed } from "./src/utils/accountManager.js"; // ✅ Import mới
+import { markAccountAsUsed } from "./src/utils/accountManager.js";
+import { processFile } from "./src/utils/processFile.js";
 
 function logToWeb(socket, message) {
   console.log(message);
   if (socket) socket.emit("log_message", message);
 }
 
-function wrapLogResult(socket, fileName, email, success, error) {
-  logResult(fileName, email, success, error);
-  const status = success ? "✅ Thành công" : `❌ Thất bại (${error || ''})`;
-  if (socket) socket.emit("log_message", `KETQUA: ${fileName} | ${email} | ${status}`);
+// Hàm gửi update trạng thái từng task cho UI vẽ bảng
+function updateTaskStatus(socket, fileName, status, message = "") {
+    if (socket) {
+        socket.emit("task_update", { fileName, status, message });
+    }
 }
 
-// ✅ Sửa hàm nhận tham số accounts (thay vì tự đọc file)
-export async function startAutomation(socket, selectedAccounts) {
+export async function startAutomation(socket, initialAccounts, projectPath, filesListFromClient) {
+  const MAX_RETRIES = 3; 
+  let attempt = 0;
+  
   try {
-    logToWeb(socket, "🚀 Bắt đầu tiến trình...");
-    
-    const files = getSortedDocxFiles("result");
-    fs.writeFileSync("report.txt", "📄 Báo cáo kết quả\n\n", "utf-8");
+    logToWeb(socket, `📂 Project: ${path.basename(projectPath)}`);
 
-    if (selectedAccounts.length < files.length) {
-       logToWeb(socket, `⚠️ Cảnh báo: Thiếu tài khoản (Có ${selectedAccounts.length} acc / ${files.length} file).`);
+    // 1. MAP FILE VỚI ACCOUNT NGAY TỪ ĐẦU
+    // Nếu client gửi filesList thì dùng, không thì quét lại folder
+    let tasksToProcess = [];
+    
+    const count = Math.min(filesListFromClient.length, initialAccounts.length);
+    
+    for (let i = 0; i < count; i++) {
+        const fileObj = filesListFromClient[i];
+        tasksToProcess.push({
+            filePath: fileObj.path, // Dùng path từ client hoặc quét lại
+            fileName: fileObj.name,
+            account: initialAccounts[i],
+            status: 'pending' // pending | processing | done | error
+        });
     }
 
-    const len = Math.min(selectedAccounts.length, files.length);
+    // Gửi danh sách mapping xuống Client để vẽ bảng
+    socket.emit("init_tasks", tasksToProcess);
 
-    for (let i = 0; i < len; i++) {
-      const acc = selectedAccounts[i];
-      const filePath = files[i];
-      let text = "";
-
-      try {
-        text = await extractDocxText(filePath);
-      } catch {
-        wrapLogResult(socket, path.basename(filePath), acc.email, false, "Không đọc được file Word");
-        continue;
-      }
-
-      logToWeb(socket, `⏳ Đang xử lý: ${path.basename(filePath)} với ${acc.email}`);
-      const driver = await createDriver();
-      
-      await runWithAccount(driver, acc, text, filePath, (f, e, s, err) => {
-          wrapLogResult(socket, f, e, s, err);
-          if (s) {
-              markAccountAsUsed(e); // ✅ Lưu trạng thái đã dùng
-          }
-      }, path);
+    if (initialAccounts.length < filesListFromClient.length) {
+        logToWeb(socket, `⚠️ Thiếu acc: Có ${initialAccounts.length} acc / ${filesListFromClient.length} file.`);
     }
 
-    logToWeb(socket, "📋 Đã hoàn tất lượt chạy.");
-    const missing = await checkMp3Status("result", "output");
-    if (missing.length === 0) logToWeb(socket, "🎉 Tất cả file đã có MP3!");
+    // --- VÒNG LẶP CHÍNH ---
+    while (tasksToProcess.length > 0 && attempt <= MAX_RETRIES) {
+        attempt++;
+        const isRetry = attempt > 1;
+        const prefixLog = isRetry ? `[RETRY ${attempt-1}]` : `[LẦN ${attempt}]`;
+
+        logToWeb(socket, `🚀 ${prefixLog} Bắt đầu xử lý ${tasksToProcess.length} file...`);
+
+        for (let i = 0; i < tasksToProcess.length; i++) {
+            const task = tasksToProcess[i];
+            
+            // Báo UI: Đang chạy
+            updateTaskStatus(socket, task.fileName, "processing", "Đang xử lý...");
+            
+            const driver = await createDriver(projectPath);
+            
+            await processFile(driver, task.filePath, task.account, (f, e, success, msg) => {
+                // Callback này chạy khi xong 1 file
+                const status = success ? "success" : "error";
+                updateTaskStatus(socket, task.fileName, status, msg);
+                
+                if (success) {
+                    markAccountAsUsed(e);
+                    // Log text bình thường
+                    logResult(f, e, success, msg);
+                } else {
+                    logResult(f, e, success, msg);
+                }
+            });
+        }
+
+        logToWeb(socket, `📋 ${prefixLog} Xong lượt chạy. Kiểm tra kết quả...`);
+        
+        // --- KIỂM TRA LẠI ---
+        const missing = await checkMp3Status(projectPath, projectPath, initialAccounts);
+
+        if (missing.length === 0) {
+            logToWeb(socket, "🎉 Tất cả file đã thành công!");
+            break; 
+        } else {
+            // Cập nhật trạng thái UI cho các file bị lỗi
+            missing.forEach(m => {
+                updateTaskStatus(socket, path.basename(m.path), "error", "Chưa có MP3");
+            });
+
+            if (attempt < MAX_RETRIES) {
+                logToWeb(socket, `⚠️ Còn ${missing.length} file lỗi. Chạy lại...`);
+                // Lọc lại task list chỉ chứa file lỗi
+                tasksToProcess = tasksToProcess.filter(task => 
+                    missing.some(m => path.basename(m.path) === task.fileName)
+                );
+                await new Promise(r => setTimeout(r, 5000));
+            } else {
+                logToWeb(socket, `❌ Dừng sau ${MAX_RETRIES} lần thử.`);
+            }
+        }
+    }
     
-    logToWeb(socket, "🏁 HOÀN THÀNH TOÀN BỘ!");
     socket.emit("process_finished");
 
   } catch (error) {
-    logToWeb(socket, `❌ LỖI NGHIÊM TRỌNG: ${error.message}`);
+    logToWeb(socket, `❌ LỖI SYSTEM: ${error.message}`);
     socket.emit("process_finished");
   }
 }

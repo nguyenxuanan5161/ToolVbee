@@ -1,10 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { Document, Packer, Paragraph } from "docx";
-// import mammoth ở server.js để đọc file upload, ở đây chỉ cần logic cắt
 
 const MAX_CHARS = 3000;
-const OUTPUT_DIR = "result";
 
 function splitTextIntoChunksBySentenceSingleLine(text, maxChars) {
   const sentenceRegex = /[^.?!…。”」']+[.?!…。”」']+/g;
@@ -29,36 +27,36 @@ function sanitizeFilenamePart(text) {
   return text.replace(/[^a-zA-Z0-9\u00C0-\u1EF9\s_-]/g, "").trim().replace(/\s+/g, "_").substring(0, 30);
 }
 
-function clearOutputDirectory(dirPath) {
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
-  } else {
-    fs.readdirSync(dirPath).forEach((file) => {
-      if (file.endsWith(".docx")) fs.unlinkSync(path.join(dirPath, file));
-    });
-  }
-}
-
-// Hàm mới: Nhận textStr trực tiếp từ Web
-export async function splitStringText(textStr) {
+// ✅ Cập nhật: Trả về danh sách object file thay vì số lượng
+export async function splitStringText(textStr, outputDir) {
   if (!textStr || !textStr.trim()) throw new Error("Nội dung trống!");
 
-  clearOutputDirectory(OUTPUT_DIR);
+  if (!fs.existsSync(outputDir)) {
+      fs.mkdirSync(outputDir, { recursive: true });
+  }
 
   const chunks = splitTextIntoChunksBySentenceSingleLine(textStr, MAX_CHARS);
-  let createdFiles = 0;
+  const createdFiles = []; // Mảng chứa thông tin file
 
   for (let i = 0; i < chunks.length; i++) {
     const chunk = chunks[i];
     const filename = `${String(i + 1).padStart(2, "0")}_${sanitizeFilenamePart(chunk)}.docx`;
-    
+    const fullPath = path.join(outputDir, filename);
+
     const doc = new Document({
       sections: [{ children: [new Paragraph(chunk)] }],
     });
 
     const buffer = await Packer.toBuffer(doc);
-    fs.writeFileSync(path.join(OUTPUT_DIR, filename), buffer);
-    createdFiles++;
+    fs.writeFileSync(fullPath, buffer);
+    
+    // Lưu thông tin để trả về UI
+    createdFiles.push({
+        index: i,
+        name: filename,
+        path: fullPath,
+        contentPreview: chunk.substring(0, 100) + "..." // Lấy 1 đoạn để xem trước
+    });
   }
 
   return createdFiles;
