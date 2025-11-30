@@ -1,6 +1,5 @@
 // # hành động chính trên web (login, upload, set speed,...)
 import { By, until, Key } from "selenium-webdriver";
-import clipboard from "clipboardy";
 import { closePopupLoop } from "../popupHandler.js";
 
 export async function convertVbee(
@@ -11,7 +10,6 @@ export async function convertVbee(
   logResult,
   path
 ) {
-  await clipboard.writeSync(text);
 
   await driver.sleep(3000);
   await setVoiceSpeed(driver);
@@ -20,12 +18,16 @@ export async function convertVbee(
     By.className("public-DraftStyleDefault-block")
   );
   await contentInput.click();
-  await driver
-    .actions()
-    .keyDown(Key.CONTROL)
-    .sendKeys("v")
-    .keyUp(Key.CONTROL)
-    .perform();
+
+  await driver.executeScript(`
+  const editor = document.querySelector(".public-DraftStyleDefault-block");
+  if (editor) {
+    editor.innerHTML = arguments[0]
+      .replace(/\\n/g, "<br>");
+    const evt = new Event('input', { bubbles: true });
+    editor.dispatchEvent(evt);
+  }
+`, text);
 
   const fileName = path.basename(filePath, ".docx").replace(/_/g, " ");
   try {
