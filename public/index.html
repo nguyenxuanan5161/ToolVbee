@@ -8,7 +8,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .log-line { font-family: monospace; font-size: 0.8rem; border-bottom: 1px solid #333; padding: 2px 0;}
-        /* Tùy chỉnh thanh cuộn */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #1f2937; }
         ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
@@ -20,7 +19,13 @@
 <body class="bg-gray-900 text-white min-h-screen p-4 flex flex-col">
 
     <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-2">
-        <h1 class="text-xl font-bold text-blue-400">🚀 Auto Vbee - Project Manager</h1>
+        <div class="flex items-center gap-4">
+            <h1 class="text-xl font-bold text-blue-400">🚀 Auto Vbee - Project Manager</h1>
+            <button onclick="loadProjectList()" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded text-xs border border-gray-500 flex items-center gap-2">
+                📂 Mở Project cũ
+            </button>
+        </div>
+        
         <div class="flex gap-4 text-sm">
             <div>Tổng Acc: <span id="statTotal" class="font-bold">0</span></div>
             <div>Đã dùng: <span id="statUsed" class="font-bold text-red-400">0</span></div>
@@ -29,7 +34,6 @@
     </div>
 
     <div class="grid grid-cols-12 gap-4 flex-1">
-        
         <div class="col-span-12 lg:col-span-4 flex flex-col gap-4">
             
             <div class="bg-gray-800 p-3 rounded border border-gray-700">
@@ -59,11 +63,18 @@
 
         <div class="col-span-12 lg:col-span-8 flex flex-col gap-4">
             
-            <div class="bg-gray-800 p-3 rounded border border-gray-700 flex justify-between items-center">
-                <div>
-                    <span class="text-gray-400 text-xs">Project:</span>
-                    <span id="currentProject" class="font-mono text-green-300 font-bold text-sm ml-1">Chưa có</span>
+            <div class="bg-gray-800 p-3 rounded border border-gray-700 flex justify-between items-center sticky top-0 z-10">
+                <div class="flex items-center gap-4">
+                    <div>
+                        <span class="text-gray-400 text-xs">Project:</span>
+                        <span id="currentProject" class="font-mono text-green-300 font-bold text-sm ml-1">Chưa có</span>
+                    </div>
+                    <button id="btnRetry" onclick="retrySelected()" disabled 
+                        class="hidden bg-orange-600 hover:bg-orange-700 text-white px-4 py-1.5 rounded font-bold text-xs transition flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
+                        🔄 Chạy lại (<span id="selectedCount">0</span>)
+                    </button>
                 </div>
+
                 <button id="btnRun" onclick="runBot()" disabled 
                     class="bg-gray-600 text-white px-6 py-2 rounded font-bold text-sm transition cursor-not-allowed">
                     🚫 Chờ cắt file
@@ -89,7 +100,7 @@
                                 <th class="p-2">Tài khoản (Email)</th>
                                 <th class="p-2 w-32">Trạng thái</th>
                                 <th class="p-2">Ghi chú</th>
-                                <th class="p-2 w-10"><input type="checkbox" disabled></th>
+                                <th class="p-2 w-10 text-center">Chọn</th>
                             </tr>
                         </thead>
                         <tbody id="taskTableBody" class="text-xs text-gray-300 divide-y divide-gray-700">
@@ -105,6 +116,17 @@
                     <button onclick="document.getElementById('logContent').innerHTML=''" class="text-xs text-red-400">Clear</button>
                 </div>
                 <div id="logContent" class="flex-1 p-2 overflow-y-auto font-mono text-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="projectModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg w-96 border border-gray-600 p-4 max-h-[80vh] flex flex-col">
+            <h3 class="text-lg font-bold text-blue-400 mb-4">📂 Chọn Project cũ</h3>
+            <div id="projectList" class="overflow-y-auto space-y-2 mb-4 flex-1">
+                </div>
+            <div class="flex justify-end pt-2 border-t border-gray-700">
+                <button onclick="document.getElementById('projectModal').classList.add('hidden')" class="px-4 py-1 bg-gray-600 rounded hover:bg-gray-500 text-sm">Đóng</button>
             </div>
         </div>
     </div>
@@ -127,13 +149,101 @@
         let currentProjectPath = null;
         let currentEditingFile = null;
 
-        // --- UPLOAD & SPLIT ---
+        // --- 1. MỞ PROJECT CŨ ---
+        async function loadProjectList() {
+            const res = await fetch('/api/projects');
+            const projects = await res.json();
+            const list = document.getElementById('projectList');
+            list.innerHTML = "";
+            if(projects.length === 0) list.innerHTML = "<p class='text-gray-500 text-center text-xs'>Không có project nào.</p>";
+            
+            projects.forEach(p => {
+                const div = document.createElement('div');
+                div.className = "bg-gray-700 p-3 rounded cursor-pointer hover:bg-blue-600 text-xs text-gray-200 truncate transition";
+                div.innerText = p;
+                div.onclick = () => openProject(p);
+                list.appendChild(div);
+            });
+            document.getElementById('projectModal').classList.remove('hidden');
+        }
+
+        async function openProject(folderName) {
+            document.getElementById('projectModal').classList.add('hidden');
+            const res = await fetch('/api/load-project', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ folderName })
+            });
+            const data = await res.json();
+            if (data.success) {
+                currentFilesList = data.filesList;
+                currentProjectPath = data.projectPath;
+                document.getElementById('currentProject').innerText = data.folderName;
+
+                renderFileList(currentFilesList);
+                renderTableFromOldData(currentFilesList); // Render bảng với data cũ
+
+                const btnRun = document.getElementById('btnRun');
+                btnRun.disabled = false;
+                btnRun.innerText = "▶ CHẠY TẤT CẢ";
+                btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg";
+
+                updateStats();
+            } else {
+                alert("Lỗi: " + data.message);
+            }
+        }
+
+        // Hàm render đặc biệt cho Project cũ
+        function renderTableFromOldData(files) {
+            const tbody = document.getElementById('taskTableBody');
+            tbody.innerHTML = "";
+            
+            files.forEach((t, idx) => {
+                const safeName = t.name.replace(/[^a-zA-Z0-9]/g, '-');
+                const tr = document.createElement('tr');
+                tr.id = `task-${safeName}`;
+                
+                let statusHtml = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
+                let rowClass = "hover:bg-gray-700 transition";
+                let checkboxAttr = "";
+
+                // Logic khôi phục trạng thái
+                if (t.lastStatus === 'success') {
+                    statusHtml = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`;
+                    rowClass += " bg-green-900 bg-opacity-20";
+                } else if (t.lastStatus === 'error') {
+                    statusHtml = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`;
+                    rowClass += " bg-red-900 bg-opacity-30";
+                    checkboxAttr = "checked"; // Tự động tick file lỗi
+                }
+
+                const emailDisplay = t.assignedEmail || "Chưa gán";
+
+                tr.className = rowClass;
+                tr.innerHTML = `
+                    <td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td>
+                    <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.name}">${t.name}</td>
+                    <td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${emailDisplay}</td>
+                    <td class="p-2 border-b border-gray-700 status-cell w-24">${statusHtml}</td>
+                    <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">${t.lastMsg || '-'}</td>
+                    <td class="p-2 border-b border-gray-700 text-center">
+                        <input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" 
+                            data-filename="${t.name}" onchange="updateRetryButton()" ${checkboxAttr}>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            updateRetryButton(); // Hiện nút retry ngay nếu có lỗi
+        }
+
+
+        // --- 2. UPLOAD & SPLIT (Code cũ) ---
         document.getElementById('fileInput').addEventListener('change', async (e) => {
             const file = e.target.files[0];
             if (!file) return;
             const formData = new FormData();
             formData.append("docxFile", file);
-            
             try {
                 const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
                 const data = await res.json();
@@ -144,34 +254,29 @@
         async function handleSplit() {
             const text = document.getElementById('mainEditor').value;
             if (text.length < 10) return alert("Nội dung quá ngắn!");
-            
             const btn = document.querySelector('button[onclick="handleSplit()"]');
             btn.innerText = "⏳ Đang xử lý..."; btn.disabled = true;
 
             try {
                 const res = await fetch('/api/split-text', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ textContent: text, storyName: document.getElementById('fileInput').files[0]?.name })
                 });
                 const data = await res.json();
-                
                 if (data.success) {
-                    currentFilesList = data.filesList; // Lưu danh sách file
-                    currentProjectPath = data.projectPath;
-                    
+                    currentFilesList = data.filesList; currentProjectPath = data.projectPath;
                     document.getElementById('currentProject').innerText = data.folderName;
                     renderFileList(currentFilesList);
                     
                     const btnRun = document.getElementById('btnRun');
                     if (data.availableAcc >= currentFilesList.length) {
                         btnRun.disabled = false;
+                        btnRun.innerText = `▶ CHẠY NGAY (${currentFilesList.length} FILES)`;
                         btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse";
-                        btnRun.innerText = `▶ CHẠY (${currentFilesList.length} Files)`;
                     } else {
                         btnRun.disabled = true;
-                        btnRun.className = "bg-red-900 text-white px-6 py-2 rounded font-bold text-sm cursor-not-allowed";
                         btnRun.innerText = `⚠️ Thiếu Acc (${currentFilesList.length}/${data.availableAcc})`;
+                        btnRun.className = "bg-red-900 text-white px-6 py-2 rounded font-bold text-sm cursor-not-allowed";
                     }
                     updateStats();
                 }
@@ -179,19 +284,17 @@
             finally { btn.innerText = "✂️ Tạo Project & Cắt"; btn.disabled = false; }
         }
 
-        // --- RENDER FILE LIST ---
         function renderFileList(files) {
             document.getElementById('fileCount').innerText = files.length;
             const container = document.getElementById('fileListContainer');
             container.innerHTML = "";
-            
             files.forEach(f => {
                 const div = document.createElement('div');
                 div.className = "bg-gray-700 p-2 rounded cursor-pointer hover:bg-gray-600 flex items-center justify-between group";
                 div.innerHTML = `
                     <div class="truncate w-4/5">
                         <div class="font-bold text-blue-300 text-[11px]">${f.name}</div>
-                        <div class="text-[10px] text-gray-400 truncate">${f.contentPreview}</div>
+                        <div class="text-[10px] text-gray-400 truncate">${f.contentPreview || ''}</div>
                     </div>
                     <span class="text-xs text-gray-500 group-hover:text-white">✏️</span>
                 `;
@@ -200,97 +303,126 @@
             });
         }
 
-        // --- MODAL EDIT ---
+        // --- 3. MODAL EDIT & RETRY LOGIC ---
         function openEditModal(file) {
             currentEditingFile = file;
             document.getElementById('modalFileName').innerText = file.name;
-            // Ở đây vì lý do tối ưu, contentPreview chỉ là 1 đoạn.
-            // Nếu muốn full text để sửa, thực tế cần gọi API load lại file.
-            // Nhưng để đơn giản demo, ta gán text preview tạm hoặc load từ server.
-            document.getElementById('modalEditor').value = "Loading..."; 
+            document.getElementById('modalEditor').value = file.contentPreview; 
             document.getElementById('editModal').classList.remove('hidden');
-
-            // Gọi lại API extract text chính file này để lấy full content
-            // (Hack: dùng lại API extract-text nhưng cần sửa server hoặc gửi text từ đầu)
-            // Để đơn giản, ta cho phép sửa contentPreview trong ví dụ này.
-            // Trong thực tế bạn nên có API get-file-content.
-            document.getElementById('modalEditor').value = file.contentPreview + "\n\n(Lưu ý: Đây là bản xem trước, cần API get content để sửa full)";
         }
-
         function closeModal() { document.getElementById('editModal').classList.add('hidden'); }
-        
         async function saveFileContent() {
-            // Demo chức năng save
             const newContent = document.getElementById('modalEditor').value;
-            // Gọi API update
             await fetch('/api/update-subfile', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ filePath: currentEditingFile.path, newContent })
             });
-            alert("Đã lưu!");
-            closeModal();
+            alert("Đã lưu!"); closeModal();
         }
 
-        // --- RUN BOT & SOCKET ---
+        function updateRetryButton() {
+            const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+            const btnRetry = document.getElementById('btnRetry');
+            document.getElementById('selectedCount').innerText = checkedBoxes.length;
+            if (checkedBoxes.length > 0) {
+                btnRetry.disabled = false; btnRetry.classList.remove('hidden');
+            } else {
+                btnRetry.disabled = true; btnRetry.classList.add('hidden');
+            }
+        }
+
+        function retrySelected() {
+            const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+            if (checkedBoxes.length === 0) return;
+            const filesToRetry = [];
+            checkedBoxes.forEach(box => {
+                const fileName = box.getAttribute('data-filename');
+                const originalFile = currentFilesList.find(f => f.name === fileName);
+                if (originalFile) filesToRetry.push(originalFile);
+                box.checked = false; 
+            });
+            updateRetryButton(); 
+            socket.emit('retry_bot', { filesList: filesToRetry, projectPath: currentProjectPath });
+        }
+
         function runBot() {
-            const btn = document.getElementById('btnRun');
-            btn.innerText = "Running..."; btn.disabled = true; btn.classList.remove('animate-pulse');
-            
-            // Gửi cả list file để server biết thứ tự
+            document.getElementById('btnRun').innerText = "Running..."; document.getElementById('btnRun').disabled = true;
             socket.emit('start_bot', { filesList: currentFilesList, projectPath: currentProjectPath });
         }
 
-        // 1. Nhận danh sách tác vụ để vẽ bảng
+        // --- 4. SOCKET EVENTS ---
         socket.on('init_tasks', (tasks) => {
             const tbody = document.getElementById('taskTableBody');
-            tbody.innerHTML = "";
             
+            // Nếu số lượng task khác với hiện tại, hoặc bảng đang trống -> Clear để vẽ mới
+            // (Khi chạy mới, hoặc mở project khác)
+            const existingRows = tbody.querySelectorAll('tr[id^="task-"]');
+            if (existingRows.length !== tasks.length && tasks.length > 0) {
+                 tbody.innerHTML = ""; 
+            } else if (existingRows.length === 0) {
+                 tbody.innerHTML = ""; 
+            }
+
             tasks.forEach((t, idx) => {
-                const tr = document.createElement('tr');
-                tr.id = `task-${t.fileName.replace(/\./g, '-')}`; // Tạo ID để update sau
-                tr.className = "hover:bg-gray-700 transition";
-                tr.innerHTML = `
-                    <td class="p-2 border-b border-gray-700">${idx+1}</td>
-                    <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[150px]">${t.fileName}</td>
-                    <td class="p-2 border-b border-gray-700 text-gray-400">${t.account.email}</td>
-                    <td class="p-2 border-b border-gray-700 status-cell">
-                        <span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>
-                    </td>
-                    <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic truncate max-w-[100px]">-</td>
-                    <td class="p-2 border-b border-gray-700 text-center"><input type="checkbox"></td>
-                `;
-                tbody.appendChild(tr);
+                const safeName = t.fileName.replace(/[^a-zA-Z0-9]/g, '-');
+                const trId = `task-${safeName}`;
+                let tr = document.getElementById(trId);
+                const initialStatus = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
+
+                if (tr) {
+                    // CẬP NHẬT DÒNG CŨ (Khi Retry)
+                    tr.children[2].innerText = t.account.email; // Acc mới
+                    tr.children[2].classList.add("text-yellow-200", "font-bold");
+                    tr.querySelector('.status-cell').innerHTML = initialStatus;
+                    tr.querySelector('.msg-cell').innerText = "-";
+                    tr.className = "hover:bg-gray-700 transition";
+                    const cb = tr.querySelector('.task-checkbox');
+                    if(cb) { cb.checked = false; cb.disabled = true; }
+                } else {
+                    // TẠO DÒNG MỚI (Lần đầu chạy)
+                    tr = document.createElement('tr');
+                    tr.id = trId;
+                    tr.className = "hover:bg-gray-700 transition";
+                    tr.innerHTML = `
+                        <td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td>
+                        <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.fileName}">${t.fileName}</td>
+                        <td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.account.email}</td>
+                        <td class="p-2 border-b border-gray-700 status-cell w-24">${initialStatus}</td>
+                        <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">-</td>
+                        <td class="p-2 border-b border-gray-700 text-center">
+                            <input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" data-filename="${t.fileName}" onchange="updateRetryButton()">
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                }
             });
         });
 
-        // 2. Cập nhật trạng thái từng dòng
         socket.on('task_update', (data) => {
             const { fileName, status, message } = data;
-            const trId = `task-${fileName.replace(/\./g, '-')}`;
-            const tr = document.getElementById(trId);
+            const safeName = fileName.replace(/[^a-zA-Z0-9]/g, '-');
+            const tr = document.getElementById(`task-${safeName}`);
             if (!tr) return;
-
             const statusCell = tr.querySelector('.status-cell');
             const msgCell = tr.querySelector('.msg-cell');
-            msgCell.innerText = message;
-            msgCell.title = message; // tooltip
+            const checkbox = tr.querySelector('.task-checkbox');
 
-            // Reset classes
-            tr.classList.remove('bg-red-900', 'bg-green-900', 'bg-yellow-900');
+            msgCell.innerText = message;
+            tr.classList.remove('bg-red-900', 'bg-green-900', 'bg-yellow-900', 'bg-opacity-20', 'bg-opacity-30');
 
             if (status === 'processing') {
                 statusCell.innerHTML = `<span class="bg-yellow-600 text-white px-2 py-0.5 rounded text-[10px] blink">Running...</span>`;
-                tr.classList.add('bg-gray-800'); // Highlight nhẹ
+                tr.classList.add('bg-gray-800');
+                if(checkbox) checkbox.disabled = true;
             } else if (status === 'success') {
                 statusCell.innerHTML = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`;
                 tr.classList.add('bg-green-900', 'bg-opacity-20');
+                if(checkbox) { checkbox.checked = false; checkbox.disabled = false; }
             } else if (status === 'error') {
                 statusCell.innerHTML = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`;
                 tr.classList.add('bg-red-900', 'bg-opacity-30');
-                
-                // Đẩy hàng bị lỗi lên đầu bảng (Optional)
-                // tr.parentNode.prepend(tr); 
+                if(checkbox) { checkbox.checked = true; checkbox.disabled = false; }
+                updateRetryButton();
             }
         });
 
@@ -298,7 +430,7 @@
             const div = document.createElement('div');
             div.className = "log-line text-gray-400";
             if (msg.includes('✅')) div.classList.add("text-green-400");
-            if (msg.includes('❌')) div.classList.add("text-red-400");
+            if (msg.includes('❌') || msg.includes('⚠️')) div.classList.add("text-red-400");
             div.innerText = `> ${msg}`;
             const c = document.getElementById('logContent');
             c.appendChild(div);
@@ -308,6 +440,7 @@
         socket.on('process_finished', () => {
             updateStats();
             document.getElementById('btnRun').innerText = "✅ DONE";
+            document.getElementById('btnRun').disabled = false;
         });
 
         async function updateStats() {
