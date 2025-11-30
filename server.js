@@ -8,7 +8,7 @@ import mammoth from "mammoth";
 import fs from "fs";
 import { startAutomation } from "./engine.js";
 import { splitStringText } from "./countText.js";
-import { getAvailableAccounts } from "./src/utils/accountManager.js";
+import { getAvailableAccounts, getAllAccounts } from "./src/utils/accountManager.js"; 
 import { Document, Packer, Paragraph } from "docx"; 
 
 const app = express();
@@ -16,7 +16,6 @@ const httpServer = createServer(app);
 const io = new Server(httpServer);
 const __dirname = path.resolve();
 
-// Đảm bảo thư mục projects tồn tại
 if (!fs.existsSync("projects")) fs.mkdirSync("projects");
 
 const upload = multer({ storage: multer.memoryStorage() });
@@ -35,11 +34,10 @@ app.post("/api/extract-text", upload.single("docxFile"), async (req, res) => {
     }
 });
 
-// --- API 2: Cắt text & Tạo Folder Project ---
+// --- API 2: Split Text ---
 app.post("/api/split-text", async (req, res) => {
     try {
         const { textContent, storyName } = req.body;
-        
         const now = new Date();
         const timeStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
         const safeName = (storyName || "Story").replace(/[^a-zA-Z0-9]/g, "_");
@@ -48,10 +46,9 @@ app.post("/api/split-text", async (req, res) => {
 
         fs.mkdirSync(projectPath, { recursive: true });
 
-        // Cắt file
         const files = await splitStringText(textContent, projectPath); 
-        
         const stats = getAvailableAccounts();
+
         res.json({ 
             success: true, 
             filesCount: files.length, 
@@ -67,13 +64,11 @@ app.post("/api/split-text", async (req, res) => {
     }
 });
 
-// --- API 3: Cập nhật nội dung file con ---
+// --- API 3: Update Subfile ---
 app.post("/api/update-subfile", async (req, res) => {
     try {
         const { filePath, newContent } = req.body;
-        const doc = new Document({
-            sections: [{ children: [new Paragraph(newContent)] }],
-        });
+        const doc = new Document({ sections: [{ children: [new Paragraph(newContent)] }] });
         const buffer = await Packer.toBuffer(doc);
         fs.writeFileSync(filePath, buffer);
         res.json({ success: true, message: "Đã lưu thay đổi!" });
@@ -82,120 +77,95 @@ app.post("/api/update-subfile", async (req, res) => {
     }
 });
 
-// --- API 4: Lấy danh sách Project cũ ---
+// --- API 4: Get Projects ---
 app.get("/api/projects", (req, res) => {
     try {
         const projectsDir = path.join(__dirname, "projects");
         if (!fs.existsSync(projectsDir)) return res.json([]);
-        
         const projects = fs.readdirSync(projectsDir)
             .filter(file => fs.statSync(path.join(projectsDir, file)).isDirectory())
-            .sort().reverse(); // Mới nhất lên đầu
-            
+            .sort().reverse();
         res.json(projects);
     } catch (e) {
         res.json([]);
     }
 });
 
-// --- API 5: Load dữ liệu Project cũ ---
+// --- API 5: Load Project (Parse Report) ---
 app.post("/api/load-project", async (req, res) => {
     try {
         const { folderName } = req.body;
         const projectPath = path.join(__dirname, "projects", folderName);
         
-        if (!fs.existsSync(projectPath)) {
-            return res.json({ success: false, message: "Project không tồn tại" });
-        }
+        if (!fs.existsSync(projectPath)) return res.json({ success: false, message: "Project không tồn tại" });
 
-        // 1. Quét file docx
         const files = fs.readdirSync(projectPath).filter(f => f.endsWith(".docx")).sort();
         const filesList = [];
-
-        // 2. Đọc file report để lấy trạng thái cũ
         const reportPath = path.join(projectPath, "report_check.txt");
         let reportData = {}; 
 
         if (fs.existsSync(reportPath)) {
             const content = fs.readFileSync(reportPath, "utf-8");
-            const lines = content.split("\n");
-            
-            lines.forEach(line => {
-                // Parse dòng: "01_Name.docx → ✅ Có MP3 | 📧 email..."
+            content.split("\n").forEach(line => {
                 if (!line.includes("→")) return;
-
                 const parts = line.split("→");
                 const fileName = parts[0].trim();
                 const rest = parts[1]; 
-
                 let email = "";
                 let status = "pending";
                 let msg = "";
 
-                // Regex lấy email
                 const emailMatch = rest.match(/📧\s*([a-zA-Z0-9@._-]+)/);
                 if (emailMatch) email = emailMatch[1];
 
-                if (rest.includes("✅")) {
-                    status = "success";
-                    msg = "Đã có MP3";
-                } else if (rest.includes("❌")) {
-                    status = "error";
-                    msg = "Chưa có MP3";
-                }
+                if (rest.includes("✅")) { status = "success"; msg = "Đã có MP3"; }
+                else if (rest.includes("❌")) { status = "error"; msg = "Chưa có MP3"; }
                 reportData[fileName] = { email, status, msg };
             });
         }
 
-        // 3. Map dữ liệu
         for (const file of files) {
             const fullPath = path.join(projectPath, file);
-            let preview = "(Chưa load nội dung)";
-            
-            // Đọc nhanh text để preview (tùy chọn, có thể bỏ nếu chậm)
+            let preview = "(...)";
             try {
-                const result = await mammoth.extractRawText({ path: fullPath });
-                preview = result.value.substring(0, 80) + "...";
+                const r = await mammoth.extractRawText({ path: fullPath });
+                preview = r.value.substring(0, 80) + "...";
             } catch {}
 
             const info = reportData[file] || { email: "", status: "pending", msg: "" };
-
             filesList.push({
                 name: file,
                 path: fullPath,
                 contentPreview: preview,
-                assignedEmail: info.email, // Email từ report
-                lastStatus: info.status,   // Status từ report
+                assignedEmail: info.email, 
+                lastStatus: info.status,   
                 lastMsg: info.msg
             });
         }
-
-        const stats = getAvailableAccounts();
-        
-        res.json({
-            success: true,
-            filesList: filesList,
-            projectPath: projectPath,
-            folderName: folderName,
-            availableAcc: stats.available
-        });
-
+        res.json({ success: true, filesList, projectPath, folderName, availableAcc: getAvailableAccounts().available });
     } catch (e) {
-        console.error(e);
         res.json({ success: false, message: e.message });
     }
 });
 
-app.get("/api/account-stats", (req, res) => {
-    res.json(getAvailableAccounts());
-});
+app.get("/api/account-stats", (req, res) => res.json(getAvailableAccounts()));
 
-// --- SOCKET IO ---
+// --- GLOBAL VARIABLES FOR SOCKET ---
+// Biến để quản lý lệnh dừng. Mỗi khi chạy mới sẽ reset object này.
+let activeStopSignal = { stop: false };
+
+// --- SOCKET IO LOGIC ---
 io.on("connection", (socket) => {
   
-  // 1. Chạy tất cả (Lần đầu hoặc chạy lại toàn bộ)
+  // 1. CHẠY MỚI (START)
   socket.on("start_bot", async (data) => {
-    const { filesList, projectPath } = data;
+    // Reset lệnh dừng
+    activeStopSignal = { stop: false };
+
+    const { filesList, projectPath, threads } = data;
+    const concurrency = threads || 1;
+
+    // Lấy acc mới
     const selectedAccounts = getAvailableAccounts(filesList.length || 0);
     
     if (selectedAccounts.length === 0) {
@@ -204,25 +174,49 @@ io.on("connection", (socket) => {
         return;
     }
 
-    socket.emit("log_message", `🚀 Kích hoạt ${selectedAccounts.length} tài khoản.`);
-    await startAutomation(socket, selectedAccounts, projectPath, filesList);
+    socket.emit("log_message", `🚀 Kích hoạt ${concurrency} luồng song song (Account mới).`);
+    // Truyền activeStopSignal xuống engine
+    await startAutomation(socket, selectedAccounts, projectPath, filesList, concurrency, activeStopSignal);
   });
 
-  // 2. Chạy lại (Retry) các file được chọn
+  // 2. CHẠY LẠI (RETRY) - DÙNG ACC CŨ
   socket.on("retry_bot", async (data) => {
-    const { filesList, projectPath } = data;
-    
-    // Lấy tài khoản MỚI cho những file retry
-    const selectedAccounts = getAvailableAccounts(filesList.length || 0);
+    // Reset lệnh dừng
+    activeStopSignal = { stop: false };
 
-    if (selectedAccounts.length === 0) {
-        socket.emit("log_message", "❌ KHÔNG CÒN TÀI KHOẢN KHẢ DỤNG ĐỂ RETRY!");
+    const { filesList, projectPath, threads } = data;
+    const concurrency = threads || 1;
+    
+    // Tra cứu lại acc cũ từ CSV
+    const allAccounts = getAllAccounts();
+    const accountsForRetry = [];
+
+    filesList.forEach(file => {
+        const oldAccount = allAccounts.find(acc => acc.email === file.assignedEmail);
+        if (oldAccount) {
+            accountsForRetry.push(oldAccount);
+        } else {
+            const [newAcc] = getAvailableAccounts(1);
+            if (newAcc) accountsForRetry.push(newAcc);
+            else socket.emit("log_message", `⚠️ Không tìm thấy acc cho file: ${file.name}`);
+        }
+    });
+
+    if (accountsForRetry.length === 0) {
+        socket.emit("log_message", "❌ Không có tài khoản nào hợp lệ để chạy!");
         socket.emit("process_finished");
         return;
     }
 
-    socket.emit("log_message", `🔄 RETRY: Chạy lại ${filesList.length} file với tài khoản mới...`);
-    await startAutomation(socket, selectedAccounts, projectPath, filesList);
+    socket.emit("log_message", `🔄 RETRY: Chạy ${concurrency} luồng với ${accountsForRetry.length} tài khoản cũ...`);
+    await startAutomation(socket, accountsForRetry, projectPath, filesList, concurrency, activeStopSignal);
+  });
+
+  // 3. 🛑 LỆNH DỪNG (STOP)
+  socket.on("stop_bot", () => {
+      console.log("⚠️ NHẬN LỆNH DỪNG TỪ CLIENT!");
+      activeStopSignal.stop = true;
+      socket.emit("log_message", "⚠️ Đã nhận lệnh dừng! Đang đợi các tác vụ hiện tại kết thúc...");
   });
 
 });

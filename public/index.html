@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tool Auto Vbee Pro 3.0</title>
+    <title>Tool Auto Vbee Pro 3.0 (Multi-Thread)</title>
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -35,16 +35,13 @@
 
     <div class="grid grid-cols-12 gap-4 flex-1">
         <div class="col-span-12 lg:col-span-4 flex flex-col gap-4">
-            
             <div class="bg-gray-800 p-3 rounded border border-gray-700">
                 <h2 class="font-bold text-yellow-400 mb-2 text-sm">1. Nhập liệu & Cắt File</h2>
                 <input type="file" id="fileInput" accept=".docx" class="block w-full text-xs text-gray-400 mb-2
                     file:mr-2 file:py-1 file:px-2 file:rounded file:border-0
                     file:text-xs file:bg-blue-600 file:text-white hover:file:bg-blue-700"/>
-                
                 <textarea id="mainEditor" class="w-full h-32 bg-gray-900 text-gray-300 p-2 text-xs rounded border border-gray-700 mb-2" 
                     placeholder="Nội dung truyện..."></textarea>
-                
                 <button onclick="handleSplit()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-1 rounded text-sm font-bold">
                     ✂️ Tạo Project & Cắt
                 </button>
@@ -69,16 +66,29 @@
                         <span class="text-gray-400 text-xs">Project:</span>
                         <span id="currentProject" class="font-mono text-green-300 font-bold text-sm ml-1">Chưa có</span>
                     </div>
+                    
+                    <div class="flex items-center gap-2 border-l border-gray-600 pl-4">
+                        <label class="text-xs text-gray-300 font-bold">Số luồng:</label>
+                        <input type="number" id="threadCount" value="1" min="1" max="10" 
+                            class="w-12 bg-gray-900 text-white text-xs border border-gray-600 rounded px-1 py-1 text-center focus:border-blue-500 outline-none">
+                    </div>
+
                     <button id="btnRetry" onclick="retrySelected()" disabled 
                         class="hidden bg-orange-600 hover:bg-orange-700 text-white px-4 py-1.5 rounded font-bold text-xs transition flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
                         🔄 Chạy lại (<span id="selectedCount">0</span>)
                     </button>
                 </div>
 
-                <button id="btnRun" onclick="runBot()" disabled 
-                    class="bg-gray-600 text-white px-6 py-2 rounded font-bold text-sm transition cursor-not-allowed">
-                    🚫 Chờ cắt file
-                </button>
+                <div class="flex gap-2">
+                    <button id="btnStop" onclick="stopBot()" class="hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded font-bold text-sm shadow-lg border border-red-400">
+                        ⏹ DỪNG
+                    </button>
+
+                    <button id="btnRun" onclick="runBot()" disabled 
+                        class="bg-gray-600 text-white px-6 py-2 rounded font-bold text-sm transition cursor-not-allowed">
+                        🚫 Chờ cắt file
+                    </button>
+                </div>
             </div>
 
             <div class="bg-gray-800 rounded border border-gray-700 flex-1 flex flex-col min-h-[300px]">
@@ -90,7 +100,6 @@
                         <span class="text-yellow-400">● Đang chạy</span>
                     </div>
                 </div>
-                
                 <div class="overflow-auto flex-1">
                     <table class="w-full text-left border-collapse">
                         <thead class="bg-gray-700 text-gray-300 text-xs sticky top-0">
@@ -123,8 +132,7 @@
     <div id="projectModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
         <div class="bg-gray-800 rounded-lg w-96 border border-gray-600 p-4 max-h-[80vh] flex flex-col">
             <h3 class="text-lg font-bold text-blue-400 mb-4">📂 Chọn Project cũ</h3>
-            <div id="projectList" class="overflow-y-auto space-y-2 mb-4 flex-1">
-                </div>
+            <div id="projectList" class="overflow-y-auto space-y-2 mb-4 flex-1"></div>
             <div class="flex justify-end pt-2 border-t border-gray-700">
                 <button onclick="document.getElementById('projectModal').classList.add('hidden')" class="px-4 py-1 bg-gray-600 rounded hover:bg-gray-500 text-sm">Đóng</button>
             </div>
@@ -149,186 +157,36 @@
         let currentProjectPath = null;
         let currentEditingFile = null;
 
-        // --- 1. MỞ PROJECT CŨ ---
-        async function loadProjectList() {
-            const res = await fetch('/api/projects');
-            const projects = await res.json();
-            const list = document.getElementById('projectList');
-            list.innerHTML = "";
-            if(projects.length === 0) list.innerHTML = "<p class='text-gray-500 text-center text-xs'>Không có project nào.</p>";
-            
-            projects.forEach(p => {
-                const div = document.createElement('div');
-                div.className = "bg-gray-700 p-3 rounded cursor-pointer hover:bg-blue-600 text-xs text-gray-200 truncate transition";
-                div.innerText = p;
-                div.onclick = () => openProject(p);
-                list.appendChild(div);
-            });
-            document.getElementById('projectModal').classList.remove('hidden');
-        }
-
-        async function openProject(folderName) {
-            document.getElementById('projectModal').classList.add('hidden');
-            const res = await fetch('/api/load-project', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ folderName })
-            });
-            const data = await res.json();
-            if (data.success) {
-                currentFilesList = data.filesList;
-                currentProjectPath = data.projectPath;
-                document.getElementById('currentProject').innerText = data.folderName;
-
-                renderFileList(currentFilesList);
-                renderTableFromOldData(currentFilesList); // Render bảng với data cũ
-
-                const btnRun = document.getElementById('btnRun');
-                btnRun.disabled = false;
-                btnRun.innerText = "▶ CHẠY TẤT CẢ";
-                btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg";
-
-                updateStats();
-            } else {
-                alert("Lỗi: " + data.message);
-            }
-        }
-
-        // Hàm render đặc biệt cho Project cũ
-        function renderTableFromOldData(files) {
-            const tbody = document.getElementById('taskTableBody');
-            tbody.innerHTML = "";
-            
-            files.forEach((t, idx) => {
-                const safeName = t.name.replace(/[^a-zA-Z0-9]/g, '-');
-                const tr = document.createElement('tr');
-                tr.id = `task-${safeName}`;
-                
-                let statusHtml = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
-                let rowClass = "hover:bg-gray-700 transition";
-                let checkboxAttr = "";
-
-                // Logic khôi phục trạng thái
-                if (t.lastStatus === 'success') {
-                    statusHtml = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`;
-                    rowClass += " bg-green-900 bg-opacity-20";
-                } else if (t.lastStatus === 'error') {
-                    statusHtml = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`;
-                    rowClass += " bg-red-900 bg-opacity-30";
-                    checkboxAttr = "checked"; // Tự động tick file lỗi
-                }
-
-                const emailDisplay = t.assignedEmail || "Chưa gán";
-
-                tr.className = rowClass;
-                tr.innerHTML = `
-                    <td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td>
-                    <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.name}">${t.name}</td>
-                    <td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${emailDisplay}</td>
-                    <td class="p-2 border-b border-gray-700 status-cell w-24">${statusHtml}</td>
-                    <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">${t.lastMsg || '-'}</td>
-                    <td class="p-2 border-b border-gray-700 text-center">
-                        <input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" 
-                            data-filename="${t.name}" onchange="updateRetryButton()" ${checkboxAttr}>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-            updateRetryButton(); // Hiện nút retry ngay nếu có lỗi
-        }
-
-
-        // --- 2. UPLOAD & SPLIT (Code cũ) ---
-        document.getElementById('fileInput').addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const formData = new FormData();
-            formData.append("docxFile", file);
-            try {
-                const res = await fetch('/api/extract-text', { method: 'POST', body: formData });
-                const data = await res.json();
-                if(data.success) document.getElementById('mainEditor').value = data.text;
-            } catch (err) { console.error(err); }
-        });
-
-        async function handleSplit() {
-            const text = document.getElementById('mainEditor').value;
-            if (text.length < 10) return alert("Nội dung quá ngắn!");
-            const btn = document.querySelector('button[onclick="handleSplit()"]');
-            btn.innerText = "⏳ Đang xử lý..."; btn.disabled = true;
-
-            try {
-                const res = await fetch('/api/split-text', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ textContent: text, storyName: document.getElementById('fileInput').files[0]?.name })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    currentFilesList = data.filesList; currentProjectPath = data.projectPath;
-                    document.getElementById('currentProject').innerText = data.folderName;
-                    renderFileList(currentFilesList);
-                    
-                    const btnRun = document.getElementById('btnRun');
-                    if (data.availableAcc >= currentFilesList.length) {
-                        btnRun.disabled = false;
-                        btnRun.innerText = `▶ CHẠY NGAY (${currentFilesList.length} FILES)`;
-                        btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse";
-                    } else {
-                        btnRun.disabled = true;
-                        btnRun.innerText = `⚠️ Thiếu Acc (${currentFilesList.length}/${data.availableAcc})`;
-                        btnRun.className = "bg-red-900 text-white px-6 py-2 rounded font-bold text-sm cursor-not-allowed";
-                    }
-                    updateStats();
-                }
-            } catch (e) { alert(e.message); }
-            finally { btn.innerText = "✂️ Tạo Project & Cắt"; btn.disabled = false; }
-        }
-
-        function renderFileList(files) {
-            document.getElementById('fileCount').innerText = files.length;
-            const container = document.getElementById('fileListContainer');
-            container.innerHTML = "";
-            files.forEach(f => {
-                const div = document.createElement('div');
-                div.className = "bg-gray-700 p-2 rounded cursor-pointer hover:bg-gray-600 flex items-center justify-between group";
-                div.innerHTML = `
-                    <div class="truncate w-4/5">
-                        <div class="font-bold text-blue-300 text-[11px]">${f.name}</div>
-                        <div class="text-[10px] text-gray-400 truncate">${f.contentPreview || ''}</div>
-                    </div>
-                    <span class="text-xs text-gray-500 group-hover:text-white">✏️</span>
-                `;
-                div.onclick = () => openEditModal(f);
-                container.appendChild(div);
-            });
-        }
-
-        // --- 3. MODAL EDIT & RETRY LOGIC ---
-        function openEditModal(file) {
-            currentEditingFile = file;
-            document.getElementById('modalFileName').innerText = file.name;
-            document.getElementById('modalEditor').value = file.contentPreview; 
-            document.getElementById('editModal').classList.remove('hidden');
-        }
-        function closeModal() { document.getElementById('editModal').classList.add('hidden'); }
-        async function saveFileContent() {
-            const newContent = document.getElementById('modalEditor').value;
-            await fetch('/api/update-subfile', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ filePath: currentEditingFile.path, newContent })
-            });
-            alert("Đã lưu!"); closeModal();
-        }
-
-        function updateRetryButton() {
-            const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+        // --- UI STATES ---
+        function setRunningState(isRunning) {
+            const btnRun = document.getElementById('btnRun');
+            const btnStop = document.getElementById('btnStop');
             const btnRetry = document.getElementById('btnRetry');
-            document.getElementById('selectedCount').innerText = checkedBoxes.length;
-            if (checkedBoxes.length > 0) {
-                btnRetry.disabled = false; btnRetry.classList.remove('hidden');
+            
+            if (isRunning) {
+                btnRun.innerText = "Running..."; 
+                btnRun.classList.add('hidden'); // Ẩn nút Run
+                btnStop.classList.remove('hidden'); // Hiện nút Stop
+                
+                // Disable inputs
+                document.getElementById('threadCount').disabled = true;
+                btnRetry.disabled = true;
             } else {
-                btnRetry.disabled = true; btnRetry.classList.add('hidden');
+                btnRun.innerText = "▶ CHẠY TẤT CẢ"; 
+                btnRun.classList.remove('hidden'); // Hiện lại nút Run
+                btnStop.classList.add('hidden'); // Ẩn nút Stop
+                btnRun.disabled = false;
+                
+                document.getElementById('threadCount').disabled = false;
+                updateRetryButton(); // Check lại nút retry
             }
+        }
+
+        // --- BUTTON ACTIONS ---
+        function runBot() {
+            setRunningState(true);
+            const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
+            socket.emit('start_bot', { filesList: currentFilesList, projectPath: currentProjectPath, threads: threadCount });
         }
 
         function retrySelected() {
@@ -342,114 +200,172 @@
                 box.checked = false; 
             });
             updateRetryButton(); 
-            socket.emit('retry_bot', { filesList: filesToRetry, projectPath: currentProjectPath });
+            
+            setRunningState(true); // UI Running
+            const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
+            socket.emit('retry_bot', { filesList: filesToRetry, projectPath: currentProjectPath, threads: threadCount });
         }
 
-        function runBot() {
-            document.getElementById('btnRun').innerText = "Running..."; document.getElementById('btnRun').disabled = true;
-            socket.emit('start_bot', { filesList: currentFilesList, projectPath: currentProjectPath });
+        function stopBot() {
+            // Chỉ gửi lệnh, chờ server phản hồi process_stopped mới đổi UI
+            socket.emit('stop_bot'); 
+            const btnStop = document.getElementById('btnStop');
+            btnStop.innerText = "⏳ Đang dừng...";
+            btnStop.disabled = true;
         }
 
-        // --- 4. SOCKET EVENTS ---
+        // --- RETRY LOGIC HELPER ---
+        function updateRetryButton() {
+            const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+            const btnRetry = document.getElementById('btnRetry');
+            document.getElementById('selectedCount').innerText = checkedBoxes.length;
+            if (checkedBoxes.length > 0) {
+                btnRetry.disabled = false; btnRetry.classList.remove('hidden');
+            } else {
+                btnRetry.disabled = true; btnRetry.classList.add('hidden');
+            }
+        }
+
+        // --- PROJECT MANAGEMENT ---
+        async function loadProjectList() {
+            const res = await fetch('/api/projects');
+            const projects = await res.json();
+            const list = document.getElementById('projectList');
+            list.innerHTML = "";
+            projects.forEach(p => {
+                const div = document.createElement('div');
+                div.className = "bg-gray-700 p-3 rounded cursor-pointer hover:bg-blue-600 text-xs text-gray-200 truncate mb-1";
+                div.innerText = p;
+                div.onclick = () => openProject(p);
+                list.appendChild(div);
+            });
+            document.getElementById('projectModal').classList.remove('hidden');
+        }
+
+        async function openProject(folderName) {
+            document.getElementById('projectModal').classList.add('hidden');
+            const res = await fetch('/api/load-project', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ folderName }) });
+            const data = await res.json();
+            if (data.success) {
+                currentFilesList = data.filesList; currentProjectPath = data.projectPath;
+                document.getElementById('currentProject').innerText = data.folderName;
+                renderFileList(currentFilesList);
+                renderTableFromOldData(currentFilesList);
+                
+                const btnRun = document.getElementById('btnRun');
+                btnRun.disabled = false; btnRun.innerText = "▶ CHẠY TẤT CẢ";
+                btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg";
+                
+                updateStats();
+            }
+        }
+
+        function renderTableFromOldData(files) {
+            const tbody = document.getElementById('taskTableBody'); tbody.innerHTML = "";
+            files.forEach((t, idx) => {
+                const tr = document.createElement('tr');
+                const safeName = t.name.replace(/[^a-zA-Z0-9]/g, '-');
+                tr.id = `task-${safeName}`;
+                let statusHtml = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
+                let rowClass = "hover:bg-gray-700 transition";
+                let checkboxAttr = "";
+                if (t.lastStatus === 'success') { statusHtml = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`; rowClass += " bg-green-900 bg-opacity-20"; }
+                else if (t.lastStatus === 'error') { statusHtml = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`; rowClass += " bg-red-900 bg-opacity-30"; checkboxAttr = "checked"; }
+                
+                tr.className = rowClass;
+                tr.innerHTML = `
+                    <td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td>
+                    <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.name}">${t.name}</td>
+                    <td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.assignedEmail || 'Chưa gán'}</td>
+                    <td class="p-2 border-b border-gray-700 status-cell w-24">${statusHtml}</td>
+                    <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">${t.lastMsg || '-'}</td>
+                    <td class="p-2 border-b border-gray-700 text-center">
+                        <input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" 
+                            data-filename="${t.name}" onchange="updateRetryButton()" ${checkboxAttr}>
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+            updateRetryButton();
+        }
+
+        // --- UTILS: SPLIT, UPLOAD, EDIT ---
+        document.getElementById('fileInput').addEventListener('change', async (e) => { const file = e.target.files[0]; if(!file) return; const fd = new FormData(); fd.append("docxFile", file); try { const res = await fetch('/api/extract-text', { method: 'POST', body: fd }); const d = await res.json(); if(d.success) document.getElementById('mainEditor').value = d.text; } catch {} });
+        async function handleSplit() { const txt = document.getElementById('mainEditor').value; if(txt.length<10) return alert("Ngắn quá!"); const btn = document.querySelector('button[onclick="handleSplit()"]'); btn.innerText="Running..."; btn.disabled=true; try { const res = await fetch('/api/split-text', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({textContent:txt, storyName:document.getElementById('fileInput').files[0]?.name})}); const data = await res.json(); if(data.success) { currentFilesList=data.filesList; currentProjectPath=data.projectPath; document.getElementById('currentProject').innerText=data.folderName; renderFileList(currentFilesList); const btnRun=document.getElementById('btnRun'); btnRun.disabled=false; btnRun.innerText=`▶ CHẠY NGAY (${currentFilesList.length})`; btnRun.className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse"; updateStats(); } } catch(e){alert(e.message)} finally{btn.innerText="✂️ Tạo Project & Cắt"; btn.disabled=false;} }
+        function renderFileList(fs){ document.getElementById('fileCount').innerText=fs.length; const c=document.getElementById('fileListContainer'); c.innerHTML=""; fs.forEach(f=>{ const d=document.createElement('div'); d.className="bg-gray-700 p-2 rounded cursor-pointer hover:bg-gray-600 flex justify-between mb-1"; d.innerHTML=`<div class="truncate w-4/5"><div class="font-bold text-blue-300 text-[11px]">${f.name}</div><div class="text-[10px] text-gray-400 truncate">${f.contentPreview||''}</div></div><span>✏️</span>`; d.onclick=()=>openEditModal(f); c.appendChild(d); }); }
+        function openEditModal(f){ currentEditingFile=f; document.getElementById('modalFileName').innerText=f.name; document.getElementById('modalEditor').value=f.contentPreview; document.getElementById('editModal').classList.remove('hidden'); }
+        function closeModal(){ document.getElementById('editModal').classList.add('hidden'); }
+        async function saveFileContent(){ const nc=document.getElementById('modalEditor').value; await fetch('/api/update-subfile', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filePath:currentEditingFile.path, newContent:nc})}); alert("Saved!"); closeModal(); }
+        async function updateStats(){ const r=await fetch('/api/account-stats'); const d=await r.json(); document.getElementById('statTotal').innerText=d.total; document.getElementById('statUsed').innerText=d.used; document.getElementById('statAvail').innerText=d.available; }
+
+        // --- SOCKET HANDLERS ---
         socket.on('init_tasks', (tasks) => {
             const tbody = document.getElementById('taskTableBody');
-            
-            // Nếu số lượng task khác với hiện tại, hoặc bảng đang trống -> Clear để vẽ mới
-            // (Khi chạy mới, hoặc mở project khác)
             const existingRows = tbody.querySelectorAll('tr[id^="task-"]');
-            if (existingRows.length !== tasks.length && tasks.length > 0) {
-                 tbody.innerHTML = ""; 
-            } else if (existingRows.length === 0) {
-                 tbody.innerHTML = ""; 
-            }
-
+            if (existingRows.length !== tasks.length && tasks.length > 0) tbody.innerHTML = "";
+            else if (existingRows.length === 0) tbody.innerHTML = "";
             tasks.forEach((t, idx) => {
                 const safeName = t.fileName.replace(/[^a-zA-Z0-9]/g, '-');
                 const trId = `task-${safeName}`;
                 let tr = document.getElementById(trId);
                 const initialStatus = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
-
                 if (tr) {
-                    // CẬP NHẬT DÒNG CŨ (Khi Retry)
-                    tr.children[2].innerText = t.account.email; // Acc mới
-                    tr.children[2].classList.add("text-yellow-200", "font-bold");
-                    tr.querySelector('.status-cell').innerHTML = initialStatus;
-                    tr.querySelector('.msg-cell').innerText = "-";
-                    tr.className = "hover:bg-gray-700 transition";
-                    const cb = tr.querySelector('.task-checkbox');
-                    if(cb) { cb.checked = false; cb.disabled = true; }
+                    tr.children[2].innerText = t.account.email; tr.children[2].classList.add("text-yellow-200", "font-bold");
+                    tr.querySelector('.status-cell').innerHTML = initialStatus; tr.querySelector('.msg-cell').innerText = "-";
+                    tr.className = "hover:bg-gray-700 transition"; const cb = tr.querySelector('.task-checkbox'); if(cb){cb.checked=false; cb.disabled=true;}
                 } else {
-                    // TẠO DÒNG MỚI (Lần đầu chạy)
-                    tr = document.createElement('tr');
-                    tr.id = trId;
-                    tr.className = "hover:bg-gray-700 transition";
-                    tr.innerHTML = `
-                        <td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td>
-                        <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.fileName}">${t.fileName}</td>
-                        <td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.account.email}</td>
-                        <td class="p-2 border-b border-gray-700 status-cell w-24">${initialStatus}</td>
-                        <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">-</td>
-                        <td class="p-2 border-b border-gray-700 text-center">
-                            <input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" data-filename="${t.fileName}" onchange="updateRetryButton()">
-                        </td>
-                    `;
+                    tr = document.createElement('tr'); tr.id = trId; tr.className = "hover:bg-gray-700 transition";
+                    tr.innerHTML = `<td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td><td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.fileName}">${t.fileName}</td><td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.account.email}</td><td class="p-2 border-b border-gray-700 status-cell w-24">${initialStatus}</td><td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">-</td><td class="p-2 border-b border-gray-700 text-center"><input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" data-filename="${t.fileName}" onchange="updateRetryButton()"></td>`;
                     tbody.appendChild(tr);
                 }
             });
         });
 
-        socket.on('task_update', (data) => {
-            const { fileName, status, message } = data;
-            const safeName = fileName.replace(/[^a-zA-Z0-9]/g, '-');
-            const tr = document.getElementById(`task-${safeName}`);
-            if (!tr) return;
-            const statusCell = tr.querySelector('.status-cell');
-            const msgCell = tr.querySelector('.msg-cell');
-            const checkbox = tr.querySelector('.task-checkbox');
-
-            msgCell.innerText = message;
+        socket.on('task_update', (d) => {
+            const safeName = d.fileName.replace(/[^a-zA-Z0-9]/g, '-');
+            const tr = document.getElementById(`task-${safeName}`); if(!tr) return;
+            tr.querySelector('.msg-cell').innerText = d.message;
             tr.classList.remove('bg-red-900', 'bg-green-900', 'bg-yellow-900', 'bg-opacity-20', 'bg-opacity-30');
-
-            if (status === 'processing') {
-                statusCell.innerHTML = `<span class="bg-yellow-600 text-white px-2 py-0.5 rounded text-[10px] blink">Running...</span>`;
-                tr.classList.add('bg-gray-800');
-                if(checkbox) checkbox.disabled = true;
-            } else if (status === 'success') {
-                statusCell.innerHTML = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`;
-                tr.classList.add('bg-green-900', 'bg-opacity-20');
-                if(checkbox) { checkbox.checked = false; checkbox.disabled = false; }
-            } else if (status === 'error') {
-                statusCell.innerHTML = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`;
-                tr.classList.add('bg-red-900', 'bg-opacity-30');
-                if(checkbox) { checkbox.checked = true; checkbox.disabled = false; }
-                updateRetryButton();
+            const cb = tr.querySelector('.task-checkbox');
+            if (d.status === 'processing') {
+                tr.querySelector('.status-cell').innerHTML = `<span class="bg-yellow-600 text-white px-2 py-0.5 rounded text-[10px] blink">Running...</span>`;
+                tr.classList.add('bg-gray-800'); if(cb) cb.disabled=true;
+            } else if (d.status === 'success') {
+                tr.querySelector('.status-cell').innerHTML = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`;
+                tr.classList.add('bg-green-900', 'bg-opacity-20'); if(cb) {cb.checked=false; cb.disabled=false;}
+            } else if (d.status === 'error') {
+                tr.querySelector('.status-cell').innerHTML = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`;
+                tr.classList.add('bg-red-900', 'bg-opacity-30'); if(cb) {cb.checked=true; cb.disabled=false;} updateRetryButton();
             }
         });
 
         socket.on('log_message', (msg) => {
-            const div = document.createElement('div');
-            div.className = "log-line text-gray-400";
+            const div = document.createElement('div'); div.className = "log-line text-gray-400";
             if (msg.includes('✅')) div.classList.add("text-green-400");
             if (msg.includes('❌') || msg.includes('⚠️')) div.classList.add("text-red-400");
-            div.innerText = `> ${msg}`;
-            const c = document.getElementById('logContent');
-            c.appendChild(div);
-            c.scrollTop = c.scrollHeight;
+            div.innerText = `> ${msg}`; const c = document.getElementById('logContent'); c.appendChild(div); c.scrollTop = c.scrollHeight;
         });
 
-        socket.on('process_finished', () => {
+        // 🛑 Xử lý khi dừng/hoàn thành
+        socket.on('process_finished', () => { 
+            updateStats(); 
+            setRunningState(false); // Reset UI về trạng thái sẵn sàng
+        });
+
+        socket.on('process_stopped', () => {
+            const div = document.createElement('div');
+            div.className = "log-line text-yellow-400 font-bold";
+            div.innerText = `> 🛑 ĐÃ DỪNG CHƯƠNG TRÌNH THEO YÊU CẦU.`;
+            document.getElementById('logContent').appendChild(div);
+            
             updateStats();
-            document.getElementById('btnRun').innerText = "✅ DONE";
-            document.getElementById('btnRun').disabled = false;
+            setRunningState(false);
+            
+            // Reset nút Stop
+            const btnStop = document.getElementById('btnStop');
+            btnStop.innerText = "⏹ DỪNG";
+            btnStop.disabled = false;
         });
 
-        async function updateStats() {
-            const res = await fetch('/api/account-stats');
-            const data = await res.json();
-            document.getElementById('statTotal').innerText = data.total;
-            document.getElementById('statUsed').innerText = data.used;
-            document.getElementById('statAvail').innerText = data.available;
-        }
         updateStats();
     </script>
 </body>

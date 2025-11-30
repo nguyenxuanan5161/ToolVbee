@@ -4,7 +4,8 @@ import { parse } from "csv-parse/sync";
 const ACCOUNTS_FILE = "listacc.csv";
 const USED_FILE = "used_accounts.json";
 
-function getAllAccounts() {
+// ✅ QUAN TRỌNG: Phải có chữ 'export' ở đây
+export function getAllAccounts() {
     if (!fs.existsSync(ACCOUNTS_FILE)) return [];
     const content = fs.readFileSync(ACCOUNTS_FILE, "utf-8");
     return parse(content, { columns: true, skip_empty_lines: true });
@@ -18,7 +19,6 @@ function getUsedEmails() {
     return JSON.parse(fs.readFileSync(USED_FILE, "utf-8"));
 }
 
-// Lấy danh sách tài khoản chưa dùng
 export function getAvailableAccounts(limit = 0) {
     const all = getAllAccounts();
     const used = getUsedEmails();
@@ -28,7 +28,6 @@ export function getAvailableAccounts(limit = 0) {
     return available.slice(0, limit);
 }
 
-// Đánh dấu tài khoản đã dùng
 export function markAccountAsUsed(email) {
     const used = getUsedEmails();
     if (!used.includes(email)) {
