@@ -1,0 +1,9 @@
+# Xem thêm cách ignore file:
+# https://help.github.com/articles/ignoring-files/
+
+# Thư mục output và result
+/output/
+/result/
+/node_modules/
+*.docx
+*.txt

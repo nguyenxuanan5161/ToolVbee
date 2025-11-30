@@ -1,10 +1,11 @@
-const fs = require("fs");
-const path = require("path");
-const mammoth = require("mammoth");
-const { Document, Packer, Paragraph } = require("docx");
+import fs from "fs";
+import path from "path";
+import mammoth from "mammoth";
+import { Document, Packer, Paragraph } from "docx";
 
 const MAX_CHARS = 3000;
 const OUTPUT_DIR = "result";
+const INPUT_FILE = "input.docx";
 
 function splitTextIntoChunksBySentenceSingleLine(text, maxChars) {
   const sentenceRegex = /[^.?!…。”」']+[.?!…。”」']+/g;
@@ -17,76 +18,55 @@ function splitTextIntoChunksBySentenceSingleLine(text, maxChars) {
     if ((currentChunk + trimmed).length <= maxChars) {
       currentChunk += trimmed + " ";
     } else {
-      if (currentChunk.trim().length > 0) {
-        chunks.push(currentChunk.trim());
-      }
+      if (currentChunk.trim().length > 0) chunks.push(currentChunk.trim());
       currentChunk = trimmed + " ";
     }
   }
-
-  if (currentChunk.trim().length > 0) {
-    chunks.push(currentChunk.trim());
-  }
-
+  if (currentChunk.trim().length > 0) chunks.push(currentChunk.trim());
   return chunks;
 }
 
 function sanitizeFilenamePart(text) {
-  return text
-    .replace(/[^a-zA-Z0-9\u00C0-\u1EF9\s_-]/g, "")
-    .trim()
-    .replace(/\s+/g, "_")
-    .substring(0, 30);
+  return text.replace(/[^a-zA-Z0-9\u00C0-\u1EF9\s_-]/g, "").trim().replace(/\s+/g, "_").substring(0, 30);
 }
 
-// ✅ Xóa toàn bộ thư mục và tạo lại
 function clearOutputDirectory(dirPath) {
-  if (fs.existsSync(dirPath)) {
-    fs.readdirSync(dirPath).forEach((file) => {
-      const curPath = path.join(dirPath, file);
-      if (fs.lstatSync(curPath).isFile()) {
-        fs.unlinkSync(curPath);
-      }
-    });
-    console.log(`🧹 Đã dọn thư mục: ${dirPath}`);
-  } else {
+  if (!fs.existsSync(dirPath)) {
     fs.mkdirSync(dirPath);
-    console.log(`📁 Đã tạo thư mục mới: ${dirPath}`);
+  } else {
+    fs.readdirSync(dirPath).forEach((file) => {
+      if (file.endsWith(".docx")) fs.unlinkSync(path.join(dirPath, file));
+    });
   }
 }
 
-mammoth
-  .extractRawText({ path: "input.docx" })
-  .then(async (result) => {
-    const fullText = result.value.replace(/\r?\n/g, " ").trim();
-    const chunks = splitTextIntoChunksBySentenceSingleLine(fullText, MAX_CHARS);
+// Hàm này sẽ được export để Server gọi
+export async function splitDocx() {
+  if (!fs.existsSync(INPUT_FILE)) {
+    throw new Error("Không tìm thấy file input.docx trong thư mục gốc!");
+  }
 
-    clearOutputDirectory(OUTPUT_DIR); // 🔄 Làm mới thư mục
+  const result = await mammoth.extractRawText({ path: INPUT_FILE });
+  const fullText = result.value.replace(/\r?\n/g, " ").trim();
+  
+  if (!fullText) throw new Error("File input.docx rỗng!");
 
-    for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i];
-      const firstWords = sanitizeFilenamePart(chunk);
-      const filename = `${String(i + 1).padStart(2, "0")}_${firstWords}.docx`;
+  const chunks = splitTextIntoChunksBySentenceSingleLine(fullText, MAX_CHARS);
+  clearOutputDirectory(OUTPUT_DIR);
 
-      const doc = new Document({
-        creator: "Bạn",
-        title: "Tách đoạn 3000 ký tự - không ngắt câu",
-        sections: [
-          {
-            properties: {},
-            children: [new Paragraph(chunk)],
-          },
-        ],
-      });
+  let createdFiles = 0;
+  for (let i = 0; i < chunks.length; i++) {
+    const chunk = chunks[i];
+    const filename = `${String(i + 1).padStart(2, "0")}_${sanitizeFilenamePart(chunk)}.docx`;
+    
+    const doc = new Document({
+      sections: [{ children: [new Paragraph(chunk)] }],
+    });
 
-      const buffer = await Packer.toBuffer(doc);
-      const filePath = path.join(OUTPUT_DIR, filename);
-      fs.writeFileSync(filePath, buffer);
-      console.log(`✅ Tạo file: ${filePath}`);
-    }
+    const buffer = await Packer.toBuffer(doc);
+    fs.writeFileSync(path.join(OUTPUT_DIR, filename), buffer);
+    createdFiles++;
+  }
 
-    console.log("🎉 Hoàn tất chia file!");
-  })
-  .catch((err) => {
-    console.error("❌ Lỗi:", err);
-  });
+  return createdFiles; // Trả về số lượng file đã tạo
+}
