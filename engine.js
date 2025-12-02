@@ -45,6 +45,16 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
 
     // --- MAIN LOOP (RETRY) ---
     while (tasksToProcess.length > 0 && attempt <= MAX_RETRIES) {
+
+        // --- LOGIC PAUSE MỚI ---
+        while (stopSignal && stopSignal.pause) {
+            // Nếu đang pause, lặp vô tận mỗi 1s để chờ
+            if (stopSignal.stop) break; // Ưu tiên lệnh stop
+            await new Promise(r => setTimeout(r, 1000));
+            // Có thể emit log 'Đang tạm dừng...' nếu muốn, nhưng đừng spam log
+        }
+        // -----------------------
+        
         // 🛑 KIỂM TRA STOP TRƯỚC KHI CHẠY LOOP
         if (stopSignal && stopSignal.stop) {
             logToWeb(socket, "🛑 Đã dừng theo yêu cầu (Vòng lặp ngoài).");

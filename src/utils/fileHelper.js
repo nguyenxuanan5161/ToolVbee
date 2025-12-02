@@ -4,6 +4,13 @@ import path from "path";
 import { parse } from "csv-parse/sync";
 import mammoth from "mammoth";
 
+export function toNonAccentVietnamese(str) {
+  return str.normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "") // xóa dấu
+            .replace(/đ/g, "d")
+            .replace(/Đ/g, "D");
+}
+
 export function loadAccounts(csvPath) {
   const csvContent = fs.readFileSync(csvPath);
   return parse(csvContent, { columns: true, skip_empty_lines: true });

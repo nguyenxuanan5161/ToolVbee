@@ -1,3 +1,4 @@
+// [File: src/utils/reportHelper.js]
 import fs from "fs";
 import path from "path";
 
@@ -8,14 +9,38 @@ const GLOBAL_LOG_FILE = "global_history.json";
 // 1. Khởi tạo report ngay khi bắt đầu chạy (lưu email ngay lập tức)
 export function initReportFile(projectPath, tasks) {
     const reportPath = path.join(projectPath, "report_check.txt");
-    let content = "📋 Báo cáo kiểm tra file MP3\n====================================\n\n";
+    let content = "";
     
+    // Nếu file đã tồn tại, đọc nội dung cũ
+    if (fs.existsSync(reportPath)) {
+        content = fs.readFileSync(reportPath, "utf-8");
+    } else {
+        content = "📋 Báo cáo kiểm tra file MP3\n====================================\n\n";
+    }
+
     tasks.forEach(task => {
-        // Mặc định ghi trạng thái Pending
-        content += `${task.fileName}  →  ⏳ Đang chờ xử lý | 📧 ${task.account.email}\n`;
+        // Kiểm tra xem file này đã có trong report chưa
+        // Regex tìm dòng bắt đầu bằng tên file
+        const safeName = task.fileName.replace(/\./g, '\\.');
+        const regex = new RegExp(`^${safeName}\\s+→`, "m");
+        
+        if (!content.match(regex)) {
+            // Nếu chưa có thì thêm mới vào cuối file
+            content += `${task.fileName}  →  ⏳ Đang chờ xử lý | 📧 ${task.account.email}\n`;
+        } else {
+            // Nếu đã có (trường hợp chạy lại), cập nhật lại trạng thái thành đang chờ và email mới (nếu có thay đổi)
+            // Tuy nhiên, để giữ lịch sử, ta có thể chỉ update dòng đó
+            // Ở đây tôi chọn cách update dòng cũ để người dùng biết nó đang chạy lại
+            const regexLine = new RegExp(`(${safeName}.*?\\| 📧).*`, "g");
+            content = content.replace(regexLine, `$1 ${task.account.email} (Retry)`);
+        }
     });
 
-    content += `\n📊 Tổng: ${tasks.length} file | (Đang khởi tạo...)\n`;
+    // Cập nhật lại thống kê tổng (nếu cần, hoặc chỉ ghi log)
+    if (!content.includes("📊 Tổng:")) {
+         content += `\n📊 Tổng: ${tasks.length} file (Initial logs)\n`;
+    }
+
     fs.writeFileSync(reportPath, content, "utf8");
 }
 

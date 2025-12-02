@@ -92,7 +92,12 @@
                     <button id="btnStop" onclick="stopBot()" class="hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded font-bold text-sm shadow-lg border border-red-400">
                         ⏹ DỪNG
                     </button>
-
+                    <button id="btnPause" onclick="pauseBot()" class="hidden bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold text-sm border border-yellow-400 mr-2">
+                        ⏸ Tạm dừng
+                    </button>
+                    <button id="btnResume" onclick="resumeBot()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold text-sm border border-green-400 mr-2">
+                        ▶ Tiếp tục
+                    </button>
                     <button id="btnRun" onclick="runBot()" disabled 
                         class="bg-gray-600 text-white px-6 py-2 rounded font-bold text-sm transition cursor-not-allowed">
                         🚫 Chờ cắt file
@@ -128,6 +133,10 @@
                 </div>
             </div>
 
+            <button onclick="openSelectAccModal()" class="bg-teal-700 hover:bg-teal-600 text-white px-3 py-1 rounded text-xs border border-gray-500">
+                ✅ Chọn Acc chạy
+            </button>
+            <span id="selectedAccInfo" class="text-xs text-teal-400 font-bold ml-2 hidden">Đã chọn: <span id="countSelectedAcc">0</span></span>
             <div id="finishActions" class="hidden flex justify-end">
                  <button onclick="openCurrentFolder()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold text-sm flex items-center gap-2 shadow-lg border border-green-500">
                     📂 Mở Thư Mục Kết Quả
@@ -169,6 +178,97 @@
     <script>
         // --- TÍNH NĂNG MỚI ---
 
+        // 1. Hàm chọn nhanh theo số lượng (Logic chính bạn cần)
+        function applyAutoSelect() {
+            const num = parseInt(document.getElementById('autoSelectNum').value) || 0;
+            if (num <= 0) return;
+
+            // Lấy tất cả checkbox chưa bị disable (tức là acc chưa dùng)
+            const checkboxes = document.querySelectorAll('.acc-select-cb:not([disabled])');
+            
+            // Reset trước
+            checkboxes.forEach(cb => cb.checked = false);
+
+            // Duyệt và tick chọn đủ số lượng
+            let count = 0;
+            for (let i = 0; i < checkboxes.length; i++) {
+                if (count >= num) break;
+                checkboxes[i].checked = true;
+                count++;
+            }
+            
+            // Cập nhật số hiển thị
+            updateModalCount();
+        }
+
+        // 2. Hàm update số lượng đang chọn trong modal
+        function updateModalCount() {
+            const count = document.querySelectorAll('.acc-select-cb:checked').length;
+            document.getElementById('modalSelectedCount').innerText = count;
+        }
+
+        let manualSelectedAccounts = []; // Lưu danh sách email đã chọn thủ công
+
+        async function openSelectAccModal() {
+            const res = await fetch('/api/account-stats'); // Lấy danh sách acc (cần sửa API này chút để trả về full list)
+            const data = await res.json();
+            // Giả sử API trả về { total, used, available, details: [...] } 
+            // Chúng ta cần sửa API server trả về list chi tiết ở Bước 1.4
+            
+            if(!data.details) return alert("Cần cập nhật Server để lấy danh sách chi tiết!");
+
+            const c = document.getElementById('accListContainer');
+            c.innerHTML = "";
+            
+            data.details.forEach(acc => {
+                // Chỉ hiện acc chưa dùng (hoặc tùy logic bạn)
+                const isUsed = data.usedList.includes(acc.email);
+                const div = document.createElement('div');
+                // Thêm màu nền khác biệt nếu acc đã chọn trước đó (nếu muốn giữ trạng thái)
+                const isPreSelected = manualSelectedAccounts.includes(acc.email);
+                div.className = `flex items-center p-2 rounded border ${isUsed ? 'border-red-900 bg-red-900 bg-opacity-10 opacity-60' : 'border-gray-700 bg-gray-800 hover:bg-gray-700'}`;
+                
+                div.innerHTML = `
+                    <input type="checkbox" class="acc-select-cb w-4 h-4 mr-2 cursor-pointer" 
+                        value="${acc.email}" 
+                        ${isUsed ? 'disabled' : ''} 
+                        ${isPreSelected ? 'checked' : ''}
+                        onchange="updateModalCount()"> 
+                    
+                    <div class="overflow-hidden cursor-pointer" onclick="this.previousElementSibling.click()">
+                        <div class="text-xs font-bold ${isUsed ? 'text-red-500 line-through' : 'text-green-400'}">${acc.email}</div>
+                        <div class="text-[10px] text-gray-500">${isUsed ? 'Đã dùng hôm nay' : 'Sẵn sàng'}</div>
+                    </div>
+                `;
+                c.appendChild(div);
+            });
+            
+            updateModalCount(); // Update số ban đầu
+            document.getElementById('selectAccModal').classList.remove('hidden');
+            document.getElementById('autoSelectNum').value = ""; // Reset ô nhập
+            document.getElementById('autoSelectNum').focus();
+        }
+
+        function selectAllAccs(checked) {
+            document.querySelectorAll('.acc-select-cb:not([disabled])').forEach(cb => cb.checked = checked);
+            updateModalCount();
+        }
+
+        function confirmSelectedAccs() {
+            manualSelectedAccounts = [];
+            document.querySelectorAll('.acc-select-cb:checked').forEach(cb => {
+                manualSelectedAccounts.push(cb.value);
+            });
+            
+            if(manualSelectedAccounts.length > 0) {
+                document.getElementById('selectedAccInfo').classList.remove('hidden');
+                document.getElementById('countSelectedAcc').innerText = manualSelectedAccounts.length;
+            } else {
+                document.getElementById('selectedAccInfo').classList.add('hidden');
+            }
+            document.getElementById('selectAccModal').classList.add('hidden');
+        }
+
         // 1. Đếm từ
         function updateWordCount() {
             const text = document.getElementById('mainEditor').value;
@@ -202,6 +302,7 @@
             document.getElementById('logModal').classList.remove('hidden');
             loadServerLogs();
         }
+
         async function loadServerLogs() {
             const res = await fetch('/api/server-logs');
             const logs = await res.json();
@@ -235,6 +336,7 @@
                 // Disable inputs
                 document.getElementById('threadCount').disabled = true;
                 btnRetry.disabled = true;
+                document.getElementById('btnPause').classList.remove('hidden');
             } else {
                 btnRun.innerText = "▶ CHẠY TẤT CẢ"; 
                 btnRun.classList.remove('hidden'); // Hiện lại nút Run
@@ -243,6 +345,8 @@
                 
                 document.getElementById('threadCount').disabled = false;
                 updateRetryButton(); // Check lại nút retry
+                document.getElementById('btnPause').classList.add('hidden');
+                document.getElementById('btnResume').classList.add('hidden');
             }
         }
 
@@ -250,7 +354,13 @@
         function runBot() {
             setRunningState(true);
             const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
-            socket.emit('start_bot', { filesList: currentFilesList, projectPath: currentProjectPath, threads: threadCount });
+            // Gửi kèm manualAccounts
+            socket.emit('start_bot', { 
+                filesList: currentFilesList, 
+                projectPath: currentProjectPath, 
+                threads: threadCount,
+                specificAccounts: manualSelectedAccounts // <--- Thêm dòng này
+            });
         }
 
         function retrySelected() {
@@ -276,6 +386,18 @@
             const btnStop = document.getElementById('btnStop');
             btnStop.innerText = "⏳ Đang dừng...";
             btnStop.disabled = true;
+        }
+
+        function pauseBot() {
+            socket.emit('pause_bot');
+            document.getElementById('btnPause').classList.add('hidden');
+            document.getElementById('btnResume').classList.remove('hidden');
+        }
+
+        function resumeBot() {
+            socket.emit('resume_bot');
+            document.getElementById('btnResume').classList.add('hidden');
+            document.getElementById('btnPause').classList.remove('hidden');
         }
 
         // --- RETRY LOGIC HELPER ---
@@ -353,7 +475,7 @@
         }
 
         // --- UTILS: SPLIT, UPLOAD, EDIT ---
-        document.getElementById('fileInput').addEventListener('change', async (e) => { const file = e.target.files[0]; if(!file) return; const fd = new FormData(); fd.append("docxFile", file); try { const res = await fetch('/api/extract-text', { method: 'POST', body: fd }); const d = await res.json(); if(d.success) document.getElementById('mainEditor').value = d.text; } catch {} });
+        document.getElementById('fileInput').addEventListener('change', async (e) => { const file = e.target.files[0]; if(!file) return; const fd = new FormData(); fd.append("docxFile", file); try { const res = await fetch('/api/extract-text', { method: 'POST', body: fd }); const d = await res.json(); if(d.success) document.getElementById('mainEditor').value = d.text; updateWordCount();} catch {} });
         async function handleSplit() { const txt = document.getElementById('mainEditor').value; if(txt.length<10) return alert("Ngắn quá!"); const btn = document.querySelector('button[onclick="handleSplit()"]'); btn.innerText="Running..."; btn.disabled=true; try { const res = await fetch('/api/split-text', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({textContent:txt, storyName:document.getElementById('fileInput').files[0]?.name})}); const data = await res.json(); if(data.success) { currentFilesList=data.filesList; currentProjectPath=data.projectPath; document.getElementById('currentProject').innerText=data.folderName; renderFileList(currentFilesList); const btnRun=document.getElementById('btnRun'); btnRun.disabled=false; btnRun.innerText=`▶ CHẠY NGAY (${currentFilesList.length})`; btnRun.className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse"; updateStats(); } } catch(e){alert(e.message)} finally{btn.innerText="✂️ Tạo Project & Cắt"; btn.disabled=false;} }
         function renderFileList(fs){ document.getElementById('fileCount').innerText=fs.length; const c=document.getElementById('fileListContainer'); c.innerHTML=""; fs.forEach(f=>{ const d=document.createElement('div'); d.className="bg-gray-700 p-2 rounded cursor-pointer hover:bg-gray-600 flex justify-between mb-1"; d.innerHTML=`<div class="truncate w-4/5"><div class="font-bold text-blue-300 text-[11px]">${f.name}</div><div class="text-[10px] text-gray-400 truncate">${f.contentPreview||''}</div></div><span>✏️</span>`; d.onclick=()=>openEditModal(f); c.appendChild(d); }); }
         function openEditModal(f){ currentEditingFile=f; document.getElementById('modalFileName').innerText=f.name; document.getElementById('modalEditor').value=f.contentPreview; document.getElementById('editModal').classList.remove('hidden'); }
@@ -433,6 +555,16 @@
             btnStop.disabled = false;
         });
 
+        socket.on("pause_bot", () => {
+            activeStopSignal.pause = true; // Set cờ pause
+            socket.emit("log_message", "⏸ Đã nhận lệnh TẠM DỪNG. Bot sẽ dừng sau tác vụ hiện tại.");
+        });
+
+        socket.on("resume_bot", () => {
+            activeStopSignal.pause = false; // Bỏ cờ pause
+            socket.emit("log_message", "▶ Đã nhận lệnh TIẾP TỤC.");
+        });
+
         updateStats();
     </script>
     <div id="accModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
@@ -449,6 +581,40 @@
             <h3 class="text-lg font-bold text-indigo-400 mb-4">📜 Server History Logs</h3>
             <div id="serverLogContainer" class="flex-1 overflow-auto bg-gray-900 p-2 text-xs font-mono text-gray-300 border border-gray-700 rounded mb-4"></div>
             <button onclick="document.getElementById('logModal').classList.add('hidden')" class="bg-gray-600 hover:bg-gray-500 text-white py-2 rounded w-32 ml-auto">Đóng</button>
+        </div>
+    </div>
+
+    <div id="selectAccModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg w-1/2 h-3/4 border border-gray-600 p-4 flex flex-col">
+            <h3 class="text-lg font-bold text-teal-400 mb-2">✅ Chọn Tài Khoản</h3>
+            
+            <div class="bg-gray-700 p-2 rounded mb-2 flex items-center gap-2 border border-gray-600">
+                <span class="text-xs font-bold text-white">⚡ Chọn nhanh:</span>
+                <input type="number" id="autoSelectNum" placeholder="SL" class="w-16 bg-gray-900 text-white text-xs border border-gray-500 rounded px-2 py-1 outline-none focus:border-teal-500">
+                <button onclick="applyAutoSelect()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs px-3 py-1 rounded font-bold">
+                    Áp dụng
+                </button>
+                <span class="text-[10px] text-gray-400 ml-2 border-l border-gray-500 pl-2">
+                    (Tự động lấy acc khả dụng từ trên xuống)
+                </span>
+                
+                <div class="ml-auto flex gap-2 text-xs">
+                    <button onclick="selectAllAccs(false)" class="text-red-300 hover:text-red-200 underline">Bỏ chọn hết</button>
+                </div>
+            </div>
+
+            <div id="accListContainer" class="flex-1 overflow-auto bg-gray-900 p-2 border border-gray-700 rounded mb-4 grid grid-cols-2 gap-2 content-start">
+                </div>
+
+            <div class="flex justify-between items-center pt-2 border-t border-gray-700">
+                <div class="text-xs text-gray-400">
+                    Đang chọn: <span id="modalSelectedCount" class="text-teal-400 font-bold text-sm">0</span> account
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="document.getElementById('selectAccModal').classList.add('hidden')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-white text-xs">Đóng</button>
+                    <button onclick="confirmSelectedAccs()" class="bg-teal-600 hover:bg-teal-500 px-4 py-2 rounded text-white font-bold text-xs">Xác nhận dùng</button>
+                </div>
+            </div>
         </div>
     </div>
 </body>

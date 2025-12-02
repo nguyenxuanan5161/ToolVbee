@@ -11,6 +11,7 @@ import { splitStringText } from "./countText.js";
 import { getAvailableAccounts, getAllAccounts, clearUsedAccounts } from "./src/utils/accountManager.js"; // Import thêm clearUsedAccounts
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./src/utils/reportHelper.js"; // Import mới
+import { toNonAccentVietnamese } from "./src/utils/fileHelper.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -41,7 +42,8 @@ app.post("/api/split-text", async (req, res) => {
         const { textContent, storyName } = req.body;
         const now = new Date();
         const timeStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
-        const safeName = (storyName || "Story").replace(/[^a-zA-Z0-9]/g, "_");
+        const noAccentName = toNonAccentVietnamese(storyName || "Story");
+        const safeName = noAccentName.replace(/[^a-zA-Z0-9]/g, "_");
         const folderName = `${timeStr}_${safeName}`;
         const projectPath = path.join("projects", folderName);
 
@@ -191,13 +193,22 @@ io.on("connection", (socket) => {
   // 1. CHẠY MỚI (START)
   socket.on("start_bot", async (data) => {
     // Reset lệnh dừng
-    activeStopSignal = { stop: false };
+    activeStopSignal = { stop: false, pause: false }; // Reset cả pause
 
-    const { filesList, projectPath, threads } = data;
+    const { filesList, projectPath, threads, specificAccounts } = data; // Nhận thêm specificAccounts
     const concurrency = threads || 1;
 
-    // Lấy acc mới
-    const selectedAccounts = getAvailableAccounts(filesList.length || 0);
+    let selectedAccounts = [];
+
+    if (specificAccounts && specificAccounts.length > 0) {
+        // Nếu người dùng đã chọn tay
+        const all = getAllAccounts();
+        selectedAccounts = all.filter(acc => specificAccounts.includes(acc.email));
+        socket.emit("log_message", `🎯 Sử dụng ${selectedAccounts.length} tài khoản được chỉ định.`);
+    } else {
+        // Nếu không chọn thì lấy tự động như cũ
+        selectedAccounts = getAvailableAccounts(filesList.length || 0);
+    }
     
     if (selectedAccounts.length === 0) {
         socket.emit("log_message", "❌ HẾT TÀI KHOẢN KHẢ DỤNG!");

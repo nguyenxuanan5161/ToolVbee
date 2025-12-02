@@ -46,20 +46,17 @@ export function getAvailableAccounts(limit = 0) {
     const used = getUsedEmails(); // List này đã được trim sạch ở hàm trên
     
     // 🛠️ FIX 3: Logic lọc chặt chẽ hơn
-    const available = all.filter(acc => {
-        // Lấy email và xóa khoảng trắng
-        const email = cleanString(acc.email);
-        
-        // Nếu dòng này không có email -> Bỏ qua (coi như đã dùng để không lấy vào)
-        if (!email) return false;
+    const available = all.filter(acc => !used.includes(cleanString(acc.email)));
 
-        // Chỉ lấy những email KHÔNG nằm trong danh sách used
-        return !used.includes(email);
-    });
-    
     console.log(`📊 Stats: Tổng ${all.length} | Đã dùng ${used.length} | Khả dụng ${available.length}`);
 
-    if (limit === 0) return { total: all.length, used: used.length, available: available.length };
+    if (limit === 0) return { 
+        total: all.length, 
+        used: used.length, 
+        available: available.length,
+        details: all,       // Trả về full danh sách cho UI
+        usedList: used      // Trả về list đã dùng
+    };
     return available.slice(0, limit);
 }
 
