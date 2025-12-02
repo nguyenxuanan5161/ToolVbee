@@ -1,5 +1,234 @@
 [
   {
+    "time": "10:31:59 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "10_02101900_Tiếng_cười_nghẹn_trong_gối_có_.docx",
+    "email": "nguyenkhanhngoc1419@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:31:02 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "01_02101900_Chào_mừng_bạn_đã_đến_với_Hồ_Ti.docx",
+    "email": "hag985272@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:30:10 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "14_02101900_Không_rời_xa_chú_ở_đây_chú_sẽ_.docx",
+    "email": "tkha8742@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:29:20 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "13_02101900_Phần_thân_xe_bên_phải_đã_bị_va.docx",
+    "email": "ynhu92148@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:28:31 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "12_02101900_Trần_Triết_hùng_hổ_đi_đến_trướ.docx",
+    "email": "anhquan11157@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:27:42 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "11_02101900_Cháu_không_nên_lấy_mạng_mình_r.docx",
+    "email": "caijnhin132@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:26:53 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "10_02101900_Tiếng_cười_nghẹn_trong_gối_có_.docx",
+    "email": "nguyenkhanhngoc1419@gmail.com",
+    "status": "error",
+    "message": "no such element: Unable to locate element: {\"method\":\"xpath\",\"selector\":\"//p[text()='Đăng nhập']/parent::a\"}\n  (Session info: chrome=142.0.7444.176)"
+  },
+  {
+    "time": "10:26:43 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "09_02101900_Nói_xong_bà_ấy_cúi_người_nhìn_.docx",
+    "email": "daib41824@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:25:53 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "08_02101900_Lời_Đoàn_Hoài_còn_chưa_nói_xon.docx",
+    "email": "hdai3055@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:25:04 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "07_02101900_Đầu_đau_như_búa_bổ_trên_người_.docx",
+    "email": "kanh38893@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:24:16 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "06_02101900_Cửa_sau_bị_tôi_tông_mở_nhưng_m.docx",
+    "email": "anhn63548@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:23:29 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "05_02101900_Dù_sao_thì_tôi_thật_sự_đã_quên.docx",
+    "email": "nnns00736@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:22:39 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "04_02101900_May_mà_không_sâu_chỉ_chảy_một_.docx",
+    "email": "ln9488967@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:21:45 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "03_02101900_Thằng_nhóc_này_không_biết_lấy_.docx",
+    "email": "cn2834960@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:20:53 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "02_02101900_Lúc_đó_tôi_chỉ_gật_đầu_lia_lịa.docx",
+    "email": "rado56833@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:20:01 2/12/2025",
+    "project": "20251202_1019_Chua_Dat_Ten_16_docx",
+    "file": "01_02101900_Chào_mừng_bạn_đã_đến_với_Hồ_Ti.docx",
+    "email": "hag985272@gmail.com",
+    "status": "error",
+    "message": "element click intercepted: Element <div data-offset-key=\"aspaf-0-0\" class=\"public-DraftStyleDefault-block public-DraftStyleDefault-ltr\">...</div> is not clickable at point (638, 250). Other element would receive the click: <p class=\"MuiTypography-root MuiTypography-body1 css-kfvr17\">...</p>\n  (Session info: chrome=142.0.7444.176)"
+  },
+  {
+    "time": "10:07:13 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "08_02095356_Dù_không_rõ_Kỳ_Nhạc_tại_sao_lạ.docx",
+    "email": "anthonyharris74654@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:06:28 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "05_02095356_Tôi_vẫn_đang_cố_gắng_lục_lọi_t.docx",
+    "email": "charlotte.pra.t.t883@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:05:27 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "04_02095356_Nhìn_kỹ_khuôn_mặt_cậu_ta_tôi_c.docx",
+    "email": "bakshif.hr.amdx@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:04:40 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "03_02095356_Hai_đứa_lại_đứng_trước_cổng_tr.docx",
+    "email": "dylanwamr0.9.1.9.9.6@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:03:41 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "12_02095356_Tôi_sẽ_tăng_tốc_làm_thủ_tục_tr.docx",
+    "email": "ninap.e.c.k8.2.8.7@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:02:57 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "11_02095356_Chớp_mắt_sau_đó_tiếng_thét_như.docx",
+    "email": "paislee.sn.o.50.1@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:02:10 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "10_02095356_Tôi_lập_tức_ra_bài_tập_thay_ch.docx",
+    "email": "ednadavidso.n.224.62@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:01:25 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "09_02095356_Mấy_hôm_nay_cậu_ta_học_đầy_đủ_.docx",
+    "email": "paulafie.l.ds57.1.40@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "10:00:30 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "08_02095356_Dù_không_rõ_Kỳ_Nhạc_tại_sao_lạ.docx",
+    "email": "anthonyharris74654@gmail.com",
+    "status": "error"
+  },
+  {
+    "time": "09:59:20 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "07_02095356_Theo_lý_mà_nói_loại_nam_chính_.docx",
+    "email": "erinflem.ing508.35@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "09:58:32 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "06_02095356_Bạn_cậu_ta_kéo_nhẹ_Dạo_này_thầ.docx",
+    "email": "lylakh.a.8.5.8@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "09:57:49 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "05_02095356_Tôi_vẫn_đang_cố_gắng_lục_lọi_t.docx",
+    "email": "charlotte.pra.t.t883@gmail.com",
+    "status": "error",
+    "message": "element click intercepted: Element <div data-offset-key=\"1irkc-0-0\" class=\"public-DraftStyleDefault-block public-DraftStyleDefault-ltr\">...</div> is not clickable at point (630, 219). Other element would receive the click: <p class=\"MuiTypography-root MuiTypography-body1 css-kfvr17\">...</p>\n  (Session info: chrome=142.0.7444.176)"
+  },
+  {
+    "time": "09:57:15 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "04_02095356_Nhìn_kỹ_khuôn_mặt_cậu_ta_tôi_c.docx",
+    "email": "bakshif.hr.amdx@gmail.com",
+    "status": "error",
+    "message": "Waiting for element to be located By(xpath, //div[@class='use-now-btn' and span[text()='Sử dụng ngay']])\nWait timed out after 10017ms"
+  },
+  {
+    "time": "09:56:55 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "03_02095356_Hai_đứa_lại_đứng_trước_cổng_tr.docx",
+    "email": "dylanwamr0.9.1.9.9.6@gmail.com",
+    "status": "error",
+    "message": "element click intercepted: Element <div data-offset-key=\"2i7po-0-0\" class=\"public-DraftStyleDefault-block public-DraftStyleDefault-ltr\">...</div> is not clickable at point (630, 219). Other element would receive the click: <p class=\"MuiTypography-root MuiTypography-body1 css-kfvr17\">...</p>\n  (Session info: chrome=142.0.7444.176)"
+  },
+  {
+    "time": "09:56:19 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "02_02095356_Không_mua_được_gói_hack_hả_Vấn.docx",
+    "email": "bentieshageo.r.g.e.19.7.2@gmail.com",
+    "status": "success"
+  },
+  {
+    "time": "09:55:28 2/12/2025",
+    "project": "20251202_0953_Chua_Dat_Ten_20_docx",
+    "file": "01_02095356_Chào_mừng_bạn_đã_đến_với_Hồ_Ti.docx",
+    "email": "patgraham.45.15.7@gmail.com",
+    "status": "success"
+  },
+  {
     "time": "09:23:24 2/12/2025",
     "project": "20251202_0908_Chua_Dat_Ten_19_docx",
     "file": "03_02090857_một_tiếng_không_nói_thêm_Thấy_.docx",

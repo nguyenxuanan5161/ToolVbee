@@ -74,8 +74,38 @@ export function markAccountAsUsed(email) {
     }
 }
 
-// Hàm xóa danh sách đã dùng (API gọi)
 export function clearUsedAccounts() {
+    // 1. Đọc danh sách hiện tại trước khi xóa
+    const currentUsed = getUsedEmails();
+    
+    if (currentUsed.length > 0) {
+        // 2. Lưu vào file lịch sử backup (account_reset_history.json)
+        const HISTORY_FILE = "account_reset_history.json";
+        let history = [];
+        if (fs.existsSync(HISTORY_FILE)) {
+            try { history = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8")); } catch {}
+        }
+
+        history.unshift({
+            time: new Date().toLocaleString("vi-VN"),
+            count: currentUsed.length,
+            accounts: currentUsed
+        });
+
+        // Giữ lại 50 lần reset gần nhất
+        if (history.length > 50) history = history.slice(0, 50);
+        fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2), "utf-8");
+        console.log(`💾 Đã backup ${currentUsed.length} acc vào lịch sử.`);
+    }
+
+    // 3. Xóa danh sách used
     fs.writeFileSync(USED_FILE, JSON.stringify([]), "utf-8");
     console.log("♻️ Đã reset danh sách tài khoản đã dùng.");
+}
+
+// [Thêm hàm mới ngay bên dưới để lấy lịch sử backup]
+export function getResetHistory() {
+    const HISTORY_FILE = "account_reset_history.json";
+    if (!fs.existsSync(HISTORY_FILE)) return [];
+    try { return JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8")); } catch { return []; }
 }

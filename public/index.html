@@ -3,619 +3,247 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tool Auto Vbee Pro 3.0 (Multi-Thread)</title>
+    <title>Tool Auto Vbee Pro 3.0 (Redesigned)</title>
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .log-line { font-family: monospace; font-size: 0.8rem; border-bottom: 1px solid #333; padding: 2px 0;}
-        ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #1f2937; }
-        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #111827; }
+        ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
         .blink { animation: blinker 1.5s linear infinite; }
         @keyframes blinker { 50% { opacity: 0.5; } }
+        /* Hiệu ứng kính mờ cho đẹp */
+        .glass-panel { background: rgba(31, 41, 55, 0.7); backdrop-filter: blur(10px); }
     </style>
 </head>
-<body class="bg-gray-900 text-white min-h-screen p-4 flex flex-col">
+<body class="bg-gray-950 text-gray-200 min-h-screen p-3 flex flex-col font-sans text-sm">
 
-    <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-2">
-        <div class="flex items-center gap-4">
-            <h1 class="text-xl font-bold text-blue-400">🚀 Auto Vbee - Project Manager</h1>
-            <button onclick="loadProjectList()" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded text-xs border border-gray-500 flex items-center gap-2">
-                📂 Project Cũ
+    <header class="flex justify-between items-center mb-3 bg-gray-900 border border-gray-800 p-2 rounded-lg shadow-md">
+        <div class="flex items-center gap-3">
+            <h1 class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+                🚀 Auto Vbee Manager
+            </h1>
+            <div class="h-6 w-px bg-gray-700 mx-2"></div>
+            <button onclick="loadProjectList()" class="hover:bg-gray-800 text-gray-300 px-3 py-1.5 rounded transition flex items-center gap-2 text-xs font-medium border border-gray-700">
+                📂 Load Project
             </button>
-            <button onclick="openAccManager()" class="bg-purple-700 hover:bg-purple-600 text-white px-3 py-1 rounded text-xs border border-gray-500">
-                👥 Quản lý Acc
-            </button>
-            <button onclick="openServerLog()" class="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-1 rounded text-xs border border-gray-500">
-                📜 Server Log
+            <button onclick="openServerLog()" class="hover:bg-gray-800 text-gray-300 px-3 py-1.5 rounded transition flex items-center gap-2 text-xs font-medium border border-gray-700">
+                📜 Logs
             </button>
         </div>
         
-        <div class="flex gap-4 text-sm">
-            <div>Tổng Acc: <span id="statTotal" class="font-bold">0</span></div>
-            <div>Đã dùng: <span id="statUsed" class="font-bold text-red-400">0</span></div>
-            <div>Còn lại: <span id="statAvail" class="font-bold text-green-400">0</span></div>
+        <div class="flex gap-4 text-xs bg-gray-950 px-3 py-1.5 rounded border border-gray-800">
+            <div>Tổng: <span id="statTotal" class="font-bold text-white">0</span></div>
+            <div>Used: <span id="statUsed" class="font-bold text-red-400">0</span></div>
+            <div>Free: <span id="statAvail" class="font-bold text-green-400">0</span></div>
         </div>
-    </div>
+    </header>
 
-    <div class="grid grid-cols-12 gap-4 flex-1">
-        <div class="col-span-12 lg:col-span-4 flex flex-col gap-4">
-            <div class="bg-gray-800 p-3 rounded border border-gray-700">
-                <h2 class="font-bold text-yellow-400 mb-2 text-sm">1. Nhập liệu & Cắt File</h2>
-                <input type="file" id="fileInput" accept=".docx" class="block w-full text-xs text-gray-400 mb-2
-                    file:mr-2 file:py-1 file:px-2 file:rounded file:border-0
-                    file:text-xs file:bg-blue-600 file:text-white hover:file:bg-blue-700"/>
-                <textarea id="mainEditor" oninput="updateWordCount()" class="w-full h-32 bg-gray-900 text-gray-300 p-2 text-xs rounded border border-gray-700 mb-2" 
-                    placeholder="Nội dung truyện..."></textarea>
-                <div class="text-right text-[10px] text-gray-400 mb-2">
-                    Ký tự: <span id="charCount" class="text-yellow-400">0</span> | Từ: <span id="wordCount" class="text-yellow-400">0</span>
+    <div class="grid grid-cols-12 gap-3 flex-1 overflow-hidden">
+        
+        <div class="col-span-12 lg:col-span-3 flex flex-col gap-3">
+            <div class="bg-gray-900 p-3 rounded-lg border border-gray-800 shadow-sm flex flex-col gap-2">
+                <div class="flex justify-between items-center mb-1">
+                    <h2 class="font-bold text-yellow-500 text-xs uppercase tracking-wider flex items-center gap-2">
+                        1. Nhập liệu
+                    </h2>
+                    
+                    <div class="flex gap-2">
+                        <div class="bg-gray-800 border border-gray-600 px-2 py-0.5 rounded text-[10px] flex items-center gap-2 shadow-sm">
+                            <span class="text-gray-400">📝 Ký tự:</span>
+                            <span id="charCount" class="font-bold text-green-400 font-mono text-xs drop-shadow-md">0</span>
+                        </div>
+                        
+                        <div class="bg-gray-800 border border-gray-600 px-2 py-0.5 rounded text-[10px] flex items-center gap-2 shadow-sm">
+                            <span class="text-gray-400">🔤 Từ:</span>
+                            <span id="wordCount" class="font-bold text-cyan-400 font-mono text-xs drop-shadow-md">0</span>
+                        </div>
+                    </div>
                 </div>
-                <button onclick="handleSplit()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-1 rounded text-sm font-bold">
-                    ✂️ Tạo Project & Cắt
+                
+                <input type="file" id="fileInput" accept=".docx" class="block w-full text-xs text-gray-400
+                    file:mr-2 file:py-1 file:px-2 file:rounded file:border-0
+                    file:text-[10px] file:bg-blue-900 file:text-blue-200 hover:file:bg-blue-800 cursor-pointer"/>
+                
+                <textarea id="mainEditor" oninput="updateWordCount()" class="w-full h-32 bg-gray-950 text-gray-300 p-2 text-xs rounded border border-gray-700 focus:border-blue-500 outline-none resize-none" 
+                    placeholder="Paste nội dung vào đây..."></textarea>
+                
+                <button onclick="handleSplit()" class="w-full bg-gradient-to-r from-yellow-700 to-yellow-600 hover:from-yellow-600 hover:to-yellow-500 text-white py-1.5 rounded text-xs font-bold shadow transition">
+                    ✂️ Phân Tách & Tạo Project
                 </button>
             </div>
 
-            <div class="bg-gray-800 p-3 rounded border border-gray-700 flex-1 flex flex-col min-h-[300px]">
-                <h2 class="font-bold text-green-400 mb-2 text-sm flex justify-between">
-                    <span>2. Danh sách File (<span id="fileCount">0</span>)</span>
-                    <span class="text-gray-500 text-xs font-normal">Click để xem/sửa</span>
+            <div class="bg-gray-900 p-3 rounded-lg border border-gray-800 shadow-sm flex-1 flex flex-col min-h-0">
+                <h2 class="font-bold text-green-500 text-xs uppercase tracking-wider mb-2 flex justify-between">
+                    <span>2. Danh sách (<span id="fileCount">0</span>)</span>
                 </h2>
-                <div id="fileListContainer" class="flex-1 overflow-y-auto space-y-1 pr-1">
-                    <p class="text-gray-500 text-xs italic text-center mt-10">Chưa có file nào.</p>
+                <div id="fileListContainer" class="flex-1 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
+                    <p class="text-gray-600 text-[10px] italic text-center mt-10">Danh sách trống.</p>
                 </div>
             </div>
         </div>
 
-        <div class="col-span-12 lg:col-span-8 flex flex-col gap-4">
+        <div class="col-span-12 lg:col-span-9 flex flex-col gap-3 h-full">
             
-            <div class="bg-gray-800 p-3 rounded border border-gray-700 flex justify-between items-center sticky top-0 z-10">
-                <div class="flex items-center gap-4">
-                    <div>
-                        <span class="text-gray-400 text-xs">Project:</span>
-                        <span id="currentProject" class="font-mono text-green-300 font-bold text-sm ml-1">Chưa có</span>
+            <div class="bg-gray-900 p-2 rounded-lg border border-gray-800 shadow-sm flex flex-wrap justify-between items-center gap-2">
+                
+                <div class="flex items-center gap-3 pl-2">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] text-gray-500 uppercase font-bold">Current Project</span>
+                        <div class="flex items-center gap-2">
+                            <span id="currentProject" class="font-mono text-blue-300 font-bold text-sm">---</span>
+                            <div id="finishActions" class="hidden">
+                                <button onclick="openCurrentFolder()" title="Mở thư mục kết quả" class="bg-gray-800 hover:bg-gray-700 text-green-400 p-1 rounded border border-gray-700 transition">
+                                    📂
+                                </button>
+                            </div>
+                        </div>
                     </div>
-                    
-                    <div class="flex items-center gap-2 border-l border-gray-600 pl-4">
-                        <label class="text-xs text-gray-300 font-bold">Số luồng:</label>
-                        <input type="number" id="threadCount" value="1" min="1" max="10" 
-                            class="w-12 bg-gray-900 text-white text-xs border border-gray-600 rounded px-1 py-1 text-center focus:border-blue-500 outline-none">
-                    </div>
-
-                    <button id="btnRetry" onclick="retrySelected()" disabled 
-                        class="hidden bg-orange-600 hover:bg-orange-700 text-white px-4 py-1.5 rounded font-bold text-xs transition flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
-                        🔄 Chạy lại (<span id="selectedCount">0</span>)
-                    </button>
                 </div>
 
-                <div class="flex gap-2">
-                    <button id="btnStop" onclick="stopBot()" class="hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded font-bold text-sm shadow-lg border border-red-400">
-                        ⏹ DỪNG
-                    </button>
-                    <button id="btnPause" onclick="pauseBot()" class="hidden bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded font-bold text-sm border border-yellow-400 mr-2">
-                        ⏸ Tạm dừng
-                    </button>
-                    <button id="btnResume" onclick="resumeBot()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold text-sm border border-green-400 mr-2">
-                        ▶ Tiếp tục
-                    </button>
-                    <button id="btnRun" onclick="runBot()" disabled 
-                        class="bg-gray-600 text-white px-6 py-2 rounded font-bold text-sm transition cursor-not-allowed">
-                        🚫 Chờ cắt file
-                    </button>
+                <div class="flex items-center gap-2 bg-gray-950 p-1.5 rounded border border-gray-800">
+                    
+                    <div class="flex items-center gap-2 pr-3 border-r border-gray-800">
+                        <button onclick="openSelectAccModal()" class="flex items-center gap-1 bg-teal-900/30 hover:bg-teal-900/50 text-teal-400 px-2 py-1 rounded text-xs border border-teal-900/50 transition">
+                            ✅ <span class="hidden sm:inline">Chọn Acc</span>
+                            <span id="selectedAccInfo" class="ml-1 bg-teal-600 text-white text-[9px] px-1 rounded-full hidden" id="countSelectedAccParent"><span id="countSelectedAcc">0</span></span>
+                        </button>
+
+                        <div class="flex items-center gap-1 bg-gray-900 rounded px-2 py-1 border border-gray-800">
+                            <span class="text-[10px] text-gray-400">Luồng:</span>
+                            <input type="number" id="threadCount" value="1" min="1" max="10" 
+                                class="w-8 bg-transparent text-white text-xs text-center outline-none font-bold">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pl-1">
+                        <button id="btnRetry" onclick="retrySelected()" disabled 
+                            class="hidden bg-orange-600/80 hover:bg-orange-600 text-white px-3 py-1 rounded font-bold text-xs transition flex items-center gap-1 disabled:opacity-50">
+                            🔄 Retry (<span id="selectedCount">0</span>)
+                        </button>
+                        
+                        <button id="btnStop" onclick="stopBot()" class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded font-bold text-xs border border-red-500">⏹ Stop</button>
+                        <button id="btnPause" onclick="pauseBot()" class="hidden bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-1 rounded font-bold text-xs border border-yellow-500">⏸ Pause</button>
+                        <button id="btnResume" onclick="resumeBot()" class="hidden bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded font-bold text-xs border border-green-500">▶ Resume</button>
+                        
+                        <button id="btnRun" onclick="runBot()" disabled 
+                            class="bg-blue-700 hover:bg-blue-600 text-white px-5 py-1.5 rounded font-bold text-xs shadow transition disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed">
+                            ▶ START
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="bg-gray-800 rounded border border-gray-700 flex-1 flex flex-col min-h-[300px]">
-                <div class="p-2 border-b border-gray-700 bg-gray-750 flex justify-between items-center">
-                    <h2 class="font-bold text-purple-400 text-sm">3. Bảng điều khiển tác vụ</h2>
-                    <div class="text-xs space-x-2">
-                        <span class="text-green-400">● Thành công</span>
-                        <span class="text-red-400">● Thất bại</span>
-                        <span class="text-yellow-400">● Đang chạy</span>
+            <div class="bg-gray-900 rounded-lg border border-gray-800 shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden relative">
+                <div class="p-2 border-b border-gray-800 bg-gray-900 flex justify-between items-center z-10">
+                    <h2 class="font-bold text-purple-400 text-xs uppercase tracking-wider">3. Danh sách tác vụ</h2>
+                    <div class="text-[10px] flex gap-2">
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500"></span>OK</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500"></span>Fail</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-yellow-500"></span>Run</span>
                     </div>
                 </div>
-                <div class="overflow-auto flex-1">
+                
+                <div class="overflow-auto flex-1 custom-scrollbar bg-gray-950/50">
                     <table class="w-full text-left border-collapse">
-                        <thead class="bg-gray-700 text-gray-300 text-xs sticky top-0">
+                        <thead class="bg-gray-800 text-gray-400 text-[11px] sticky top-0 z-0 font-medium">
                             <tr>
-                                <th class="p-2 w-10">#</th>
+                                <th class="p-2 w-10 text-center">#</th>
                                 <th class="p-2">Tên File</th>
-                                <th class="p-2">Tài khoản (Email)</th>
-                                <th class="p-2 w-32">Trạng thái</th>
-                                <th class="p-2">Ghi chú</th>
-                                <th class="p-2 w-10 text-center">Chọn</th>
+                                <th class="p-2">Account</th>
+                                <th class="p-2 w-28">Status</th>
+                                <th class="p-2">Message</th>
+                                <th class="p-2 w-10 text-center">Tick</th>
                             </tr>
                         </thead>
-                        <tbody id="taskTableBody" class="text-xs text-gray-300 divide-y divide-gray-700">
-                            <tr><td colspan="6" class="p-4 text-center text-gray-500">Chưa có tác vụ. Vui lòng bấm chạy.</td></tr>
+                        <tbody id="taskTableBody" class="text-[11px] text-gray-300 divide-y divide-gray-800/50">
+                            <tr><td colspan="6" class="p-8 text-center text-gray-600 italic">Vui lòng nhập liệu và cắt file để bắt đầu.</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            <button onclick="openSelectAccModal()" class="bg-teal-700 hover:bg-teal-600 text-white px-3 py-1 rounded text-xs border border-gray-500">
-                ✅ Chọn Acc chạy
-            </button>
-            <span id="selectedAccInfo" class="text-xs text-teal-400 font-bold ml-2 hidden">Đã chọn: <span id="countSelectedAcc">0</span></span>
-            <div id="finishActions" class="hidden flex justify-end">
-                 <button onclick="openCurrentFolder()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold text-sm flex items-center gap-2 shadow-lg border border-green-500">
-                    📂 Mở Thư Mục Kết Quả
+            <div class="bg-black rounded-lg border border-gray-800 flex flex-col h-32 shadow-inner">
+                <div class="bg-gray-900 px-2 py-1 border-b border-gray-800 flex justify-between items-center rounded-t-lg">
+                    <span class="text-[10px] font-bold text-gray-500 uppercase">Terminal Output</span>
+                    <button onclick="document.getElementById('logContent').innerHTML=''" class="text-[10px] text-red-400 hover:text-red-300">Clear</button>
+                </div>
+                <div id="logContent" class="flex-1 p-2 overflow-y-auto font-mono text-[10px] text-gray-400 space-y-1"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="projectModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-lg w-96 border border-gray-700 p-4 max-h-[80vh] flex flex-col shadow-2xl">
+            <h3 class="text-base font-bold text-blue-400 mb-3 border-b border-gray-800 pb-2">📂 Project Cũ</h3>
+            <div id="projectList" class="overflow-y-auto space-y-1 mb-4 flex-1 pr-1"></div>
+            <button onclick="document.getElementById('projectModal').classList.add('hidden')" class="py-1.5 bg-gray-800 rounded hover:bg-gray-700 text-xs text-gray-300 border border-gray-700">Đóng</button>
+        </div>
+    </div>
+
+    <div id="editModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-lg w-3/4 max-w-2xl border border-gray-700 p-4 shadow-2xl">
+            <h3 class="text-base font-bold text-blue-400 mb-2">Chỉnh sửa nội dung</h3>
+            <div class="text-xs text-gray-500 mb-2 font-mono" id="modalFileName">file.docx</div>
+            <textarea id="modalEditor" class="w-full h-80 bg-black text-gray-300 p-3 text-xs rounded border border-gray-700 mb-4 focus:border-blue-500 outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal()" class="px-4 py-1.5 bg-gray-800 rounded hover:bg-gray-700 text-xs border border-gray-600">Hủy</button>
+                <button onclick="saveFileContent()" class="px-4 py-1.5 bg-blue-700 rounded hover:bg-blue-600 text-white font-bold text-xs shadow">Lưu lại</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="logModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-lg w-3/4 h-3/4 border border-gray-700 p-4 flex flex-col shadow-2xl">
+            <h3 class="text-base font-bold text-indigo-400 mb-3">📜 Server History</h3>
+            <div id="serverLogContainer" class="flex-1 overflow-auto bg-black p-3 text-[10px] font-mono text-gray-400 border border-gray-800 rounded mb-4"></div>
+            <button onclick="document.getElementById('logModal').classList.add('hidden')" class="bg-gray-800 hover:bg-gray-700 text-gray-300 py-2 rounded w-32 ml-auto text-xs border border-gray-700">Đóng</button>
+        </div>
+    </div>
+
+    <div id="selectAccModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-lg w-2/3 h-4/5 border border-gray-700 p-4 flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center mb-3 border-b border-gray-700 pb-2">
+                <h3 class="text-base font-bold text-teal-400 flex items-center gap-2">
+                    ✅ Chọn Tài Khoản
+                </h3>
+                <button onclick="clearUsedAccs()" class="bg-red-900/40 hover:bg-red-800 text-red-300 text-[10px] px-2 py-1 rounded border border-red-800 flex items-center gap-1 transition">
+                    🗑 Reset & Backup Acc
                 </button>
             </div>
-
-            <div class="bg-black rounded border border-gray-700 flex flex-col h-40">
-                <div class="bg-gray-800 px-2 py-1 border-b border-gray-700 flex justify-between">
-                    <span class="text-xs font-bold text-gray-300">Terminal Log</span>
-                    <button onclick="document.getElementById('logContent').innerHTML=''" class="text-xs text-red-400">Clear</button>
-                </div>
-                <div id="logContent" class="flex-1 p-2 overflow-y-auto font-mono text-xs"></div>
-            </div>
-        </div>
-    </div>
-
-    <div id="projectModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
-        <div class="bg-gray-800 rounded-lg w-96 border border-gray-600 p-4 max-h-[80vh] flex flex-col">
-            <h3 class="text-lg font-bold text-blue-400 mb-4">📂 Chọn Project cũ</h3>
-            <div id="projectList" class="overflow-y-auto space-y-2 mb-4 flex-1"></div>
-            <div class="flex justify-end pt-2 border-t border-gray-700">
-                <button onclick="document.getElementById('projectModal').classList.add('hidden')" class="px-4 py-1 bg-gray-600 rounded hover:bg-gray-500 text-sm">Đóng</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
-        <div class="bg-gray-800 rounded-lg w-3/4 max-w-2xl border border-gray-600 p-4">
-            <h3 class="text-lg font-bold text-blue-400 mb-2">Chỉnh sửa nội dung file</h3>
-            <div class="text-xs text-gray-400 mb-2" id="modalFileName">file_name.docx</div>
-            <textarea id="modalEditor" class="w-full h-64 bg-gray-900 text-white p-2 text-sm rounded border border-gray-600 mb-4"></textarea>
-            <div class="flex justify-end gap-2">
-                <button onclick="closeModal()" class="px-4 py-1 bg-gray-600 rounded hover:bg-gray-500">Hủy</button>
-                <button onclick="saveFileContent()" class="px-4 py-1 bg-blue-600 rounded hover:bg-blue-500 font-bold">Lưu thay đổi</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // --- TÍNH NĂNG MỚI ---
-
-        // 1. Hàm chọn nhanh theo số lượng (Logic chính bạn cần)
-        function applyAutoSelect() {
-            const num = parseInt(document.getElementById('autoSelectNum').value) || 0;
-            if (num <= 0) return;
-
-            // Lấy tất cả checkbox chưa bị disable (tức là acc chưa dùng)
-            const checkboxes = document.querySelectorAll('.acc-select-cb:not([disabled])');
             
-            // Reset trước
-            checkboxes.forEach(cb => cb.checked = false);
-
-            // Duyệt và tick chọn đủ số lượng
-            let count = 0;
-            for (let i = 0; i < checkboxes.length; i++) {
-                if (count >= num) break;
-                checkboxes[i].checked = true;
-                count++;
-            }
-            
-            // Cập nhật số hiển thị
-            updateModalCount();
-        }
-
-        // 2. Hàm update số lượng đang chọn trong modal
-        function updateModalCount() {
-            const count = document.querySelectorAll('.acc-select-cb:checked').length;
-            document.getElementById('modalSelectedCount').innerText = count;
-        }
-
-        let manualSelectedAccounts = []; // Lưu danh sách email đã chọn thủ công
-
-        async function openSelectAccModal() {
-            const res = await fetch('/api/account-stats'); // Lấy danh sách acc (cần sửa API này chút để trả về full list)
-            const data = await res.json();
-            // Giả sử API trả về { total, used, available, details: [...] } 
-            // Chúng ta cần sửa API server trả về list chi tiết ở Bước 1.4
-            
-            if(!data.details) return alert("Cần cập nhật Server để lấy danh sách chi tiết!");
-
-            const c = document.getElementById('accListContainer');
-            c.innerHTML = "";
-            
-            data.details.forEach(acc => {
-                // Chỉ hiện acc chưa dùng (hoặc tùy logic bạn)
-                const isUsed = data.usedList.includes(acc.email);
-                const div = document.createElement('div');
-                // Thêm màu nền khác biệt nếu acc đã chọn trước đó (nếu muốn giữ trạng thái)
-                const isPreSelected = manualSelectedAccounts.includes(acc.email);
-                div.className = `flex items-center p-2 rounded border ${isUsed ? 'border-red-900 bg-red-900 bg-opacity-10 opacity-60' : 'border-gray-700 bg-gray-800 hover:bg-gray-700'}`;
-                
-                div.innerHTML = `
-                    <input type="checkbox" class="acc-select-cb w-4 h-4 mr-2 cursor-pointer" 
-                        value="${acc.email}" 
-                        ${isUsed ? 'disabled' : ''} 
-                        ${isPreSelected ? 'checked' : ''}
-                        onchange="updateModalCount()"> 
-                    
-                    <div class="overflow-hidden cursor-pointer" onclick="this.previousElementSibling.click()">
-                        <div class="text-xs font-bold ${isUsed ? 'text-red-500 line-through' : 'text-green-400'}">${acc.email}</div>
-                        <div class="text-[10px] text-gray-500">${isUsed ? 'Đã dùng hôm nay' : 'Sẵn sàng'}</div>
-                    </div>
-                `;
-                c.appendChild(div);
-            });
-            
-            updateModalCount(); // Update số ban đầu
-            document.getElementById('selectAccModal').classList.remove('hidden');
-            document.getElementById('autoSelectNum').value = ""; // Reset ô nhập
-            document.getElementById('autoSelectNum').focus();
-        }
-
-        function selectAllAccs(checked) {
-            document.querySelectorAll('.acc-select-cb:not([disabled])').forEach(cb => cb.checked = checked);
-            updateModalCount();
-        }
-
-        function confirmSelectedAccs() {
-            manualSelectedAccounts = [];
-            document.querySelectorAll('.acc-select-cb:checked').forEach(cb => {
-                manualSelectedAccounts.push(cb.value);
-            });
-            
-            if(manualSelectedAccounts.length > 0) {
-                document.getElementById('selectedAccInfo').classList.remove('hidden');
-                document.getElementById('countSelectedAcc').innerText = manualSelectedAccounts.length;
-            } else {
-                document.getElementById('selectedAccInfo').classList.add('hidden');
-            }
-            document.getElementById('selectAccModal').classList.add('hidden');
-        }
-
-        // 1. Đếm từ
-        function updateWordCount() {
-            const text = document.getElementById('mainEditor').value;
-            document.getElementById('charCount').innerText = text.length;
-            document.getElementById('wordCount').innerText = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
-        }
-
-        // 2. Mở thư mục
-        async function openCurrentFolder() {
-            if (!currentProjectPath) return alert("Chưa có project nào!");
-            await fetch('/api/open-folder', { 
-                method: 'POST', 
-                headers: {'Content-Type': 'application/json'}, 
-                body: JSON.stringify({ path: currentProjectPath }) 
-            });
-        }
-
-        // 3. Quản lý Acc
-        function openAccManager() { document.getElementById('accModal').classList.remove('hidden'); }
-        async function clearUsedAccs() {
-            if(!confirm("Bạn chắc chắn muốn reset danh sách đã dùng?")) return;
-            const res = await fetch('/api/clear-used-accounts', { method: 'POST' });
-            const data = await res.json();
-            alert(data.message);
-            updateStats(); // Refresh số liệu trên header
-            document.getElementById('accModal').classList.add('hidden');
-        }
-
-        // 4. Server Logs
-        function openServerLog() {
-            document.getElementById('logModal').classList.remove('hidden');
-            loadServerLogs();
-        }
-
-        async function loadServerLogs() {
-            const res = await fetch('/api/server-logs');
-            const logs = await res.json();
-            const c = document.getElementById('serverLogContainer');
-            c.innerHTML = "";
-            logs.forEach(l => {
-                const color = l.status === 'success' ? 'text-green-400' : 'text-red-400';
-                const div = document.createElement('div');
-                div.className = "border-b border-gray-800 py-1";
-                div.innerHTML = `<span class="text-gray-500">[${l.time}]</span> <span class="text-blue-300 font-bold">${l.project}</span> | ${l.file} | <span class="${color}">${l.status.toUpperCase()}</span> | ${l.email} | ${l.message}`;
-                c.appendChild(div);
-            });
-        }
-
-        const socket = io();
-        let currentFilesList = [];
-        let currentProjectPath = null;
-        let currentEditingFile = null;
-
-        // --- UI STATES ---
-        function setRunningState(isRunning) {
-            const btnRun = document.getElementById('btnRun');
-            const btnStop = document.getElementById('btnStop');
-            const btnRetry = document.getElementById('btnRetry');
-            
-            if (isRunning) {
-                btnRun.innerText = "Running..."; 
-                btnRun.classList.add('hidden'); // Ẩn nút Run
-                btnStop.classList.remove('hidden'); // Hiện nút Stop
-                
-                // Disable inputs
-                document.getElementById('threadCount').disabled = true;
-                btnRetry.disabled = true;
-                document.getElementById('btnPause').classList.remove('hidden');
-            } else {
-                btnRun.innerText = "▶ CHẠY TẤT CẢ"; 
-                btnRun.classList.remove('hidden'); // Hiện lại nút Run
-                btnStop.classList.add('hidden'); // Ẩn nút Stop
-                btnRun.disabled = false;
-                
-                document.getElementById('threadCount').disabled = false;
-                updateRetryButton(); // Check lại nút retry
-                document.getElementById('btnPause').classList.add('hidden');
-                document.getElementById('btnResume').classList.add('hidden');
-            }
-        }
-
-        // --- BUTTON ACTIONS ---
-        function runBot() {
-            setRunningState(true);
-            const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
-            // Gửi kèm manualAccounts
-            socket.emit('start_bot', { 
-                filesList: currentFilesList, 
-                projectPath: currentProjectPath, 
-                threads: threadCount,
-                specificAccounts: manualSelectedAccounts // <--- Thêm dòng này
-            });
-        }
-
-        function retrySelected() {
-            const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
-            if (checkedBoxes.length === 0) return;
-            const filesToRetry = [];
-            checkedBoxes.forEach(box => {
-                const fileName = box.getAttribute('data-filename');
-                const originalFile = currentFilesList.find(f => f.name === fileName);
-                if (originalFile) filesToRetry.push(originalFile);
-                box.checked = false; 
-            });
-            updateRetryButton(); 
-            
-            setRunningState(true); // UI Running
-            const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
-            socket.emit('retry_bot', { filesList: filesToRetry, projectPath: currentProjectPath, threads: threadCount });
-        }
-
-        function stopBot() {
-            // Chỉ gửi lệnh, chờ server phản hồi process_stopped mới đổi UI
-            socket.emit('stop_bot'); 
-            const btnStop = document.getElementById('btnStop');
-            btnStop.innerText = "⏳ Đang dừng...";
-            btnStop.disabled = true;
-        }
-
-        function pauseBot() {
-            socket.emit('pause_bot');
-            document.getElementById('btnPause').classList.add('hidden');
-            document.getElementById('btnResume').classList.remove('hidden');
-        }
-
-        function resumeBot() {
-            socket.emit('resume_bot');
-            document.getElementById('btnResume').classList.add('hidden');
-            document.getElementById('btnPause').classList.remove('hidden');
-        }
-
-        // --- RETRY LOGIC HELPER ---
-        function updateRetryButton() {
-            const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
-            const btnRetry = document.getElementById('btnRetry');
-            document.getElementById('selectedCount').innerText = checkedBoxes.length;
-            if (checkedBoxes.length > 0) {
-                btnRetry.disabled = false; btnRetry.classList.remove('hidden');
-            } else {
-                btnRetry.disabled = true; btnRetry.classList.add('hidden');
-            }
-        }
-
-        // --- PROJECT MANAGEMENT ---
-        async function loadProjectList() {
-            const res = await fetch('/api/projects');
-            const projects = await res.json();
-            const list = document.getElementById('projectList');
-            list.innerHTML = "";
-            projects.forEach(p => {
-                const div = document.createElement('div');
-                div.className = "bg-gray-700 p-3 rounded cursor-pointer hover:bg-blue-600 text-xs text-gray-200 truncate mb-1";
-                div.innerText = p;
-                div.onclick = () => openProject(p);
-                list.appendChild(div);
-            });
-            document.getElementById('projectModal').classList.remove('hidden');
-        }
-
-        async function openProject(folderName) {
-            document.getElementById('projectModal').classList.add('hidden');
-            const res = await fetch('/api/load-project', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ folderName }) });
-            const data = await res.json();
-            if (data.success) {
-                currentFilesList = data.filesList; currentProjectPath = data.projectPath;
-                document.getElementById('currentProject').innerText = data.folderName;
-                renderFileList(currentFilesList);
-                renderTableFromOldData(currentFilesList);
-                
-                const btnRun = document.getElementById('btnRun');
-                btnRun.disabled = false; btnRun.innerText = "▶ CHẠY TẤT CẢ";
-                btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg";
-                
-                updateStats();
-            }
-        }
-
-        function renderTableFromOldData(files) {
-            const tbody = document.getElementById('taskTableBody'); tbody.innerHTML = "";
-            files.forEach((t, idx) => {
-                const tr = document.createElement('tr');
-                const safeName = t.name.replace(/[^a-zA-Z0-9]/g, '-');
-                tr.id = `task-${safeName}`;
-                let statusHtml = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
-                let rowClass = "hover:bg-gray-700 transition";
-                let checkboxAttr = "";
-                if (t.lastStatus === 'success') { statusHtml = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`; rowClass += " bg-green-900 bg-opacity-20"; }
-                else if (t.lastStatus === 'error') { statusHtml = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`; rowClass += " bg-red-900 bg-opacity-30"; checkboxAttr = "checked"; }
-                
-                tr.className = rowClass;
-                tr.innerHTML = `
-                    <td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td>
-                    <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.name}">${t.name}</td>
-                    <td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.assignedEmail || 'Chưa gán'}</td>
-                    <td class="p-2 border-b border-gray-700 status-cell w-24">${statusHtml}</td>
-                    <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">${t.lastMsg || '-'}</td>
-                    <td class="p-2 border-b border-gray-700 text-center">
-                        <input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" 
-                            data-filename="${t.name}" onchange="updateRetryButton()" ${checkboxAttr}>
-                    </td>`;
-                tbody.appendChild(tr);
-            });
-            updateRetryButton();
-        }
-
-        // --- UTILS: SPLIT, UPLOAD, EDIT ---
-        document.getElementById('fileInput').addEventListener('change', async (e) => { const file = e.target.files[0]; if(!file) return; const fd = new FormData(); fd.append("docxFile", file); try { const res = await fetch('/api/extract-text', { method: 'POST', body: fd }); const d = await res.json(); if(d.success) document.getElementById('mainEditor').value = d.text; updateWordCount();} catch {} });
-        async function handleSplit() { const txt = document.getElementById('mainEditor').value; if(txt.length<10) return alert("Ngắn quá!"); const btn = document.querySelector('button[onclick="handleSplit()"]'); btn.innerText="Running..."; btn.disabled=true; try { const res = await fetch('/api/split-text', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({textContent:txt, storyName:document.getElementById('fileInput').files[0]?.name})}); const data = await res.json(); if(data.success) { currentFilesList=data.filesList; currentProjectPath=data.projectPath; document.getElementById('currentProject').innerText=data.folderName; renderFileList(currentFilesList); const btnRun=document.getElementById('btnRun'); btnRun.disabled=false; btnRun.innerText=`▶ CHẠY NGAY (${currentFilesList.length})`; btnRun.className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse"; updateStats(); } } catch(e){alert(e.message)} finally{btn.innerText="✂️ Tạo Project & Cắt"; btn.disabled=false;} }
-        function renderFileList(fs){ document.getElementById('fileCount').innerText=fs.length; const c=document.getElementById('fileListContainer'); c.innerHTML=""; fs.forEach(f=>{ const d=document.createElement('div'); d.className="bg-gray-700 p-2 rounded cursor-pointer hover:bg-gray-600 flex justify-between mb-1"; d.innerHTML=`<div class="truncate w-4/5"><div class="font-bold text-blue-300 text-[11px]">${f.name}</div><div class="text-[10px] text-gray-400 truncate">${f.contentPreview||''}</div></div><span>✏️</span>`; d.onclick=()=>openEditModal(f); c.appendChild(d); }); }
-        function openEditModal(f){ currentEditingFile=f; document.getElementById('modalFileName').innerText=f.name; document.getElementById('modalEditor').value=f.contentPreview; document.getElementById('editModal').classList.remove('hidden'); }
-        function closeModal(){ document.getElementById('editModal').classList.add('hidden'); }
-        async function saveFileContent(){ const nc=document.getElementById('modalEditor').value; await fetch('/api/update-subfile', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filePath:currentEditingFile.path, newContent:nc})}); alert("Saved!"); closeModal(); }
-        async function updateStats(){ const r=await fetch('/api/account-stats'); const d=await r.json(); document.getElementById('statTotal').innerText=d.total; document.getElementById('statUsed').innerText=d.used; document.getElementById('statAvail').innerText=d.available; }
-
-        // --- SOCKET HANDLERS ---
-        socket.on('init_tasks', (tasks) => {
-            const tbody = document.getElementById('taskTableBody');
-            const existingRows = tbody.querySelectorAll('tr[id^="task-"]');
-            if (existingRows.length !== tasks.length && tasks.length > 0) tbody.innerHTML = "";
-            else if (existingRows.length === 0) tbody.innerHTML = "";
-            tasks.forEach((t, idx) => {
-                const safeName = t.fileName.replace(/[^a-zA-Z0-9]/g, '-');
-                const trId = `task-${safeName}`;
-                let tr = document.getElementById(trId);
-                const initialStatus = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
-                if (tr) {
-                    tr.children[2].innerText = t.account.email; tr.children[2].classList.add("text-yellow-200", "font-bold");
-                    tr.querySelector('.status-cell').innerHTML = initialStatus; tr.querySelector('.msg-cell').innerText = "-";
-                    tr.className = "hover:bg-gray-700 transition"; const cb = tr.querySelector('.task-checkbox'); if(cb){cb.checked=false; cb.disabled=true;}
-                } else {
-                    tr = document.createElement('tr'); tr.id = trId; tr.className = "hover:bg-gray-700 transition";
-                    tr.innerHTML = `<td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td><td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.fileName}">${t.fileName}</td><td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.account.email}</td><td class="p-2 border-b border-gray-700 status-cell w-24">${initialStatus}</td><td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">-</td><td class="p-2 border-b border-gray-700 text-center"><input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" data-filename="${t.fileName}" onchange="updateRetryButton()"></td>`;
-                    tbody.appendChild(tr);
-                }
-            });
-        });
-
-        socket.on('task_update', (d) => {
-            const safeName = d.fileName.replace(/[^a-zA-Z0-9]/g, '-');
-            const tr = document.getElementById(`task-${safeName}`); if(!tr) return;
-            tr.querySelector('.msg-cell').innerText = d.message;
-            tr.classList.remove('bg-red-900', 'bg-green-900', 'bg-yellow-900', 'bg-opacity-20', 'bg-opacity-30');
-            const cb = tr.querySelector('.task-checkbox');
-            if (d.status === 'processing') {
-                tr.querySelector('.status-cell').innerHTML = `<span class="bg-yellow-600 text-white px-2 py-0.5 rounded text-[10px] blink">Running...</span>`;
-                tr.classList.add('bg-gray-800'); if(cb) cb.disabled=true;
-            } else if (d.status === 'success') {
-                tr.querySelector('.status-cell').innerHTML = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`;
-                tr.classList.add('bg-green-900', 'bg-opacity-20'); if(cb) {cb.checked=false; cb.disabled=false;}
-            } else if (d.status === 'error') {
-                tr.querySelector('.status-cell').innerHTML = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`;
-                tr.classList.add('bg-red-900', 'bg-opacity-30'); if(cb) {cb.checked=true; cb.disabled=false;} updateRetryButton();
-            }
-        });
-
-        socket.on('log_message', (msg) => {
-            const div = document.createElement('div'); div.className = "log-line text-gray-400";
-            if (msg.includes('✅')) div.classList.add("text-green-400");
-            if (msg.includes('❌') || msg.includes('⚠️')) div.classList.add("text-red-400");
-            div.innerText = `> ${msg}`; const c = document.getElementById('logContent'); c.appendChild(div); c.scrollTop = c.scrollHeight;
-        });
-        
-        // 🛑 Xử lý khi dừng/hoàn thành
-        socket.on('process_finished', () => { 
-            updateStats(); 
-            setRunningState(false);
-            // Hiện nút mở folder
-            document.getElementById('finishActions').classList.remove('hidden');
-            alert("🎉 Quá trình xử lý hoàn tất!");
-        });
-
-        socket.on('process_stopped', () => {
-            const div = document.createElement('div');
-            div.className = "log-line text-yellow-400 font-bold";
-            div.innerText = `> 🛑 ĐÃ DỪNG CHƯƠNG TRÌNH THEO YÊU CẦU.`;
-            document.getElementById('logContent').appendChild(div);
-            
-            updateStats();
-            setRunningState(false);
-            
-            // Reset nút Stop
-            const btnStop = document.getElementById('btnStop');
-            btnStop.innerText = "⏹ DỪNG";
-            btnStop.disabled = false;
-        });
-
-        socket.on("pause_bot", () => {
-            activeStopSignal.pause = true; // Set cờ pause
-            socket.emit("log_message", "⏸ Đã nhận lệnh TẠM DỪNG. Bot sẽ dừng sau tác vụ hiện tại.");
-        });
-
-        socket.on("resume_bot", () => {
-            activeStopSignal.pause = false; // Bỏ cờ pause
-            socket.emit("log_message", "▶ Đã nhận lệnh TIẾP TỤC.");
-        });
-
-        updateStats();
-    </script>
-    <div id="accModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
-        <div class="bg-gray-800 rounded-lg w-96 border border-gray-600 p-4">
-            <h3 class="text-lg font-bold text-purple-400 mb-4">👥 Quản lý Tài khoản</h3>
-            <p class="text-sm text-gray-300 mb-4">Xóa danh sách đã dùng để reset credit ngày mới.</p>
-            <button onclick="clearUsedAccs()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded font-bold mb-2">🗑 Xóa 'Used Accounts'</button>
-            <button onclick="document.getElementById('accModal').classList.add('hidden')" class="w-full bg-gray-600 hover:bg-gray-500 text-white py-2 rounded">Đóng</button>
-        </div>
-    </div>
-
-    <div id="logModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
-        <div class="bg-gray-800 rounded-lg w-3/4 h-3/4 border border-gray-600 p-4 flex flex-col">
-            <h3 class="text-lg font-bold text-indigo-400 mb-4">📜 Server History Logs</h3>
-            <div id="serverLogContainer" class="flex-1 overflow-auto bg-gray-900 p-2 text-xs font-mono text-gray-300 border border-gray-700 rounded mb-4"></div>
-            <button onclick="document.getElementById('logModal').classList.add('hidden')" class="bg-gray-600 hover:bg-gray-500 text-white py-2 rounded w-32 ml-auto">Đóng</button>
-        </div>
-    </div>
-
-    <div id="selectAccModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
-        <div class="bg-gray-800 rounded-lg w-1/2 h-3/4 border border-gray-600 p-4 flex flex-col">
-            <h3 class="text-lg font-bold text-teal-400 mb-2">✅ Chọn Tài Khoản</h3>
-            
-            <div class="bg-gray-700 p-2 rounded mb-2 flex items-center gap-2 border border-gray-600">
-                <span class="text-xs font-bold text-white">⚡ Chọn nhanh:</span>
-                <input type="number" id="autoSelectNum" placeholder="SL" class="w-16 bg-gray-900 text-white text-xs border border-gray-500 rounded px-2 py-1 outline-none focus:border-teal-500">
-                <button onclick="applyAutoSelect()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs px-3 py-1 rounded font-bold">
+            <div class="bg-gray-800 p-2 rounded mb-3 flex items-center gap-2 border border-gray-700">
+                <span class="text-xs font-bold text-gray-300">⚡ Chọn nhanh:</span>
+                <input type="number" id="autoSelectNum" placeholder="SL" class="w-16 bg-black text-white text-xs border border-gray-600 rounded px-2 py-1 outline-none focus:border-teal-500">
+                <button onclick="applyAutoSelect()" class="bg-teal-700 hover:bg-teal-600 text-white text-xs px-3 py-1 rounded font-bold transition">
                     Áp dụng
                 </button>
-                <span class="text-[10px] text-gray-400 ml-2 border-l border-gray-500 pl-2">
-                    (Tự động lấy acc khả dụng từ trên xuống)
-                </span>
                 
-                <div class="ml-auto flex gap-2 text-xs">
-                    <button onclick="selectAllAccs(false)" class="text-red-300 hover:text-red-200 underline">Bỏ chọn hết</button>
+                <div class="ml-auto flex gap-3 text-xs">
+                    <button onclick="selectAllAccs(true)" class="text-blue-400 hover:text-blue-300">Chọn tất cả</button>
+                    <span class="text-gray-600">|</span>
+                    <button onclick="selectAllAccs(false)" class="text-red-400 hover:text-red-300">Bỏ chọn</button>
                 </div>
             </div>
 
-            <div id="accListContainer" class="flex-1 overflow-auto bg-gray-900 p-2 border border-gray-700 rounded mb-4 grid grid-cols-2 gap-2 content-start">
+            <div id="accListContainer" class="flex-1 overflow-auto bg-black p-3 border border-gray-800 rounded mb-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 content-start custom-scrollbar">
                 </div>
 
-            <div class="flex justify-between items-center pt-2 border-t border-gray-700">
+            <div class="flex justify-between items-center pt-3 border-t border-gray-800">
                 <div class="text-xs text-gray-400">
-                    Đang chọn: <span id="modalSelectedCount" class="text-teal-400 font-bold text-sm">0</span> account
+                    Đã chọn: <span id="modalSelectedCount" class="text-teal-400 font-bold text-sm">0</span> account
                 </div>
                 <div class="flex gap-2">
-                    <button onclick="document.getElementById('selectAccModal').classList.add('hidden')" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-white text-xs">Đóng</button>
-                    <button onclick="confirmSelectedAccs()" class="bg-teal-600 hover:bg-teal-500 px-4 py-2 rounded text-white font-bold text-xs">Xác nhận dùng</button>
+                    <button onclick="document.getElementById('selectAccModal').classList.add('hidden')" class="bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded text-gray-300 text-xs border border-gray-700">Đóng</button>
+                    <button onclick="confirmSelectedAccs()" class="bg-teal-700 hover:bg-teal-600 px-6 py-2 rounded text-white font-bold text-xs shadow-lg shadow-teal-900/50">Xác nhận</button>
                 </div>
             </div>
         </div>
     </div>
+
+    <script src="script.js"></script>
 </body>
 </html>

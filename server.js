@@ -12,6 +12,7 @@ import { getAvailableAccounts, getAllAccounts, clearUsedAccounts } from "./src/u
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./src/utils/reportHelper.js"; // Import mới
 import { toNonAccentVietnamese } from "./src/utils/fileHelper.js";
+import { getResetHistory } from "./src/utils/accountManager.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -179,6 +180,11 @@ app.post("/api/open-folder", async (req, res) => {
     } catch (e) {
         res.json({ success: false, message: e.message });
     }
+});
+
+// API 9: Lấy lịch sử reset acc
+app.get("/api/reset-history", (req, res) => {
+    res.json(getResetHistory());
 });
 
 app.get("/api/account-stats", (req, res) => res.json(getAvailableAccounts()));

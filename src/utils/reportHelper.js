@@ -81,33 +81,40 @@ export function updateReportLine(projectPath, fileName, email, status, mp3Name =
 // --- XỬ LÝ GLOBAL SERVER LOG ---
 
 export function addToGlobalLog(projectName, fileName, email, status, message) {
-    let logs = [];
+    let data = {}; // Cấu trúc mới: { "Tên_Project": [Array logs], ... }
+    
     if (fs.existsSync(GLOBAL_LOG_FILE)) {
         try {
-            logs = JSON.parse(fs.readFileSync(GLOBAL_LOG_FILE, "utf-8"));
+            const raw = fs.readFileSync(GLOBAL_LOG_FILE, "utf-8");
+            // Kiểm tra nếu file cũ là Array (dạng cũ) thì reset thành Object
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) data = parsed;
         } catch {}
     }
 
+    const safeProjName = path.basename(projectName); // Lấy tên folder
+    if (!data[safeProjName]) data[safeProjName] = [];
+
     const newLog = {
         time: new Date().toLocaleString("vi-VN"),
-        project: path.basename(projectName),
         file: fileName,
         email: email,
-        status: status, // 'success' | 'error'
+        status: status,
         message: message
     };
 
-    logs.unshift(newLog); // Thêm vào đầu
+    data[safeProjName].unshift(newLog); // Thêm vào đầu mảng của project đó
 
-    // Giới hạn log (tùy chọn, ví dụ giữ 2000 dòng mới nhất)
-    if (logs.length > 2000) logs = logs.slice(0, 2000);
+    // (Tùy chọn) Giới hạn mỗi project 500 dòng log
+    if (data[safeProjName].length > 500) data[safeProjName] = data[safeProjName].slice(0, 500);
 
-    fs.writeFileSync(GLOBAL_LOG_FILE, JSON.stringify(logs, null, 2), "utf-8");
+    fs.writeFileSync(GLOBAL_LOG_FILE, JSON.stringify(data, null, 2), "utf-8");
 }
 
 export function getGlobalLogs() {
-    if (!fs.existsSync(GLOBAL_LOG_FILE)) return [];
+    if (!fs.existsSync(GLOBAL_LOG_FILE)) return {}; // Trả về Object rỗng
     try {
-        return JSON.parse(fs.readFileSync(GLOBAL_LOG_FILE, "utf-8"));
-    } catch { return []; }
+        const data = JSON.parse(fs.readFileSync(GLOBAL_LOG_FILE, "utf-8"));
+        return Array.isArray(data) ? {} : data; // Nếu là data cũ (Array) thì trả về rỗng để tránh lỗi UI
+    } catch { return {}; }
 }
