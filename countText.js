@@ -27,7 +27,7 @@ function sanitizeFilenamePart(text) {
   return text.replace(/[^a-zA-Z0-9\u00C0-\u1EF9\s_-]/g, "").trim().replace(/\s+/g, "_").substring(0, 30);
 }
 
-// ✅ Cập nhật: Trả về danh sách object file thay vì số lượng
+// ✅ Cập nhật: Trả về danh sách object file thay vì số lượng, Cập nhật logic đặt tên file có Timestamp
 export async function splitStringText(textStr, outputDir) {
   if (!textStr || !textStr.trim()) throw new Error("Nội dung trống!");
 
@@ -36,11 +36,16 @@ export async function splitStringText(textStr, outputDir) {
   }
 
   const chunks = splitTextIntoChunksBySentenceSingleLine(textStr, MAX_CHARS);
-  const createdFiles = []; // Mảng chứa thông tin file
+  const createdFiles = [];
+
+  // Tạo timestamp ngắn: ngày_giờ_phút_giây (VD: 01121630)
+  const now = new Date();
+  const timeStamp = `${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
 
   for (let i = 0; i < chunks.length; i++) {
     const chunk = chunks[i];
-    const filename = `${String(i + 1).padStart(2, "0")}_${sanitizeFilenamePart(chunk)}.docx`;
+    // Sửa format tên file: 01_01121630_Ten_File.docx
+    const filename = `${String(i + 1).padStart(2, "0")}_${timeStamp}_${sanitizeFilenamePart(chunk)}.docx`;
     const fullPath = path.join(outputDir, filename);
 
     const doc = new Document({
@@ -50,12 +55,11 @@ export async function splitStringText(textStr, outputDir) {
     const buffer = await Packer.toBuffer(doc);
     fs.writeFileSync(fullPath, buffer);
     
-    // Lưu thông tin để trả về UI
     createdFiles.push({
         index: i,
         name: filename,
         path: fullPath,
-        contentPreview: chunk.substring(0, 100) + "..." // Lấy 1 đoạn để xem trước
+        contentPreview: chunk.substring(0, 100) + "..."
     });
   }
 

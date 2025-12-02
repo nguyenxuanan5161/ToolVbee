@@ -22,7 +22,13 @@
         <div class="flex items-center gap-4">
             <h1 class="text-xl font-bold text-blue-400">🚀 Auto Vbee - Project Manager</h1>
             <button onclick="loadProjectList()" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded text-xs border border-gray-500 flex items-center gap-2">
-                📂 Mở Project cũ
+                📂 Project Cũ
+            </button>
+            <button onclick="openAccManager()" class="bg-purple-700 hover:bg-purple-600 text-white px-3 py-1 rounded text-xs border border-gray-500">
+                👥 Quản lý Acc
+            </button>
+            <button onclick="openServerLog()" class="bg-indigo-700 hover:bg-indigo-600 text-white px-3 py-1 rounded text-xs border border-gray-500">
+                📜 Server Log
             </button>
         </div>
         
@@ -40,8 +46,11 @@
                 <input type="file" id="fileInput" accept=".docx" class="block w-full text-xs text-gray-400 mb-2
                     file:mr-2 file:py-1 file:px-2 file:rounded file:border-0
                     file:text-xs file:bg-blue-600 file:text-white hover:file:bg-blue-700"/>
-                <textarea id="mainEditor" class="w-full h-32 bg-gray-900 text-gray-300 p-2 text-xs rounded border border-gray-700 mb-2" 
+                <textarea id="mainEditor" oninput="updateWordCount()" class="w-full h-32 bg-gray-900 text-gray-300 p-2 text-xs rounded border border-gray-700 mb-2" 
                     placeholder="Nội dung truyện..."></textarea>
+                <div class="text-right text-[10px] text-gray-400 mb-2">
+                    Ký tự: <span id="charCount" class="text-yellow-400">0</span> | Từ: <span id="wordCount" class="text-yellow-400">0</span>
+                </div>
                 <button onclick="handleSplit()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-1 rounded text-sm font-bold">
                     ✂️ Tạo Project & Cắt
                 </button>
@@ -119,6 +128,12 @@
                 </div>
             </div>
 
+            <div id="finishActions" class="hidden flex justify-end">
+                 <button onclick="openCurrentFolder()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold text-sm flex items-center gap-2 shadow-lg border border-green-500">
+                    📂 Mở Thư Mục Kết Quả
+                </button>
+            </div>
+
             <div class="bg-black rounded border border-gray-700 flex flex-col h-40">
                 <div class="bg-gray-800 px-2 py-1 border-b border-gray-700 flex justify-between">
                     <span class="text-xs font-bold text-gray-300">Terminal Log</span>
@@ -152,6 +167,55 @@
     </div>
 
     <script>
+        // --- TÍNH NĂNG MỚI ---
+
+        // 1. Đếm từ
+        function updateWordCount() {
+            const text = document.getElementById('mainEditor').value;
+            document.getElementById('charCount').innerText = text.length;
+            document.getElementById('wordCount').innerText = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+        }
+
+        // 2. Mở thư mục
+        async function openCurrentFolder() {
+            if (!currentProjectPath) return alert("Chưa có project nào!");
+            await fetch('/api/open-folder', { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({ path: currentProjectPath }) 
+            });
+        }
+
+        // 3. Quản lý Acc
+        function openAccManager() { document.getElementById('accModal').classList.remove('hidden'); }
+        async function clearUsedAccs() {
+            if(!confirm("Bạn chắc chắn muốn reset danh sách đã dùng?")) return;
+            const res = await fetch('/api/clear-used-accounts', { method: 'POST' });
+            const data = await res.json();
+            alert(data.message);
+            updateStats(); // Refresh số liệu trên header
+            document.getElementById('accModal').classList.add('hidden');
+        }
+
+        // 4. Server Logs
+        function openServerLog() {
+            document.getElementById('logModal').classList.remove('hidden');
+            loadServerLogs();
+        }
+        async function loadServerLogs() {
+            const res = await fetch('/api/server-logs');
+            const logs = await res.json();
+            const c = document.getElementById('serverLogContainer');
+            c.innerHTML = "";
+            logs.forEach(l => {
+                const color = l.status === 'success' ? 'text-green-400' : 'text-red-400';
+                const div = document.createElement('div');
+                div.className = "border-b border-gray-800 py-1";
+                div.innerHTML = `<span class="text-gray-500">[${l.time}]</span> <span class="text-blue-300 font-bold">${l.project}</span> | ${l.file} | <span class="${color}">${l.status.toUpperCase()}</span> | ${l.email} | ${l.message}`;
+                c.appendChild(div);
+            });
+        }
+
         const socket = io();
         let currentFilesList = [];
         let currentProjectPath = null;
@@ -344,11 +408,14 @@
             if (msg.includes('❌') || msg.includes('⚠️')) div.classList.add("text-red-400");
             div.innerText = `> ${msg}`; const c = document.getElementById('logContent'); c.appendChild(div); c.scrollTop = c.scrollHeight;
         });
-
+        
         // 🛑 Xử lý khi dừng/hoàn thành
         socket.on('process_finished', () => { 
             updateStats(); 
-            setRunningState(false); // Reset UI về trạng thái sẵn sàng
+            setRunningState(false);
+            // Hiện nút mở folder
+            document.getElementById('finishActions').classList.remove('hidden');
+            alert("🎉 Quá trình xử lý hoàn tất!");
         });
 
         socket.on('process_stopped', () => {
@@ -368,5 +435,21 @@
 
         updateStats();
     </script>
+    <div id="accModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg w-96 border border-gray-600 p-4">
+            <h3 class="text-lg font-bold text-purple-400 mb-4">👥 Quản lý Tài khoản</h3>
+            <p class="text-sm text-gray-300 mb-4">Xóa danh sách đã dùng để reset credit ngày mới.</p>
+            <button onclick="clearUsedAccs()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded font-bold mb-2">🗑 Xóa 'Used Accounts'</button>
+            <button onclick="document.getElementById('accModal').classList.add('hidden')" class="w-full bg-gray-600 hover:bg-gray-500 text-white py-2 rounded">Đóng</button>
+        </div>
+    </div>
+
+    <div id="logModal" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50">
+        <div class="bg-gray-800 rounded-lg w-3/4 h-3/4 border border-gray-600 p-4 flex flex-col">
+            <h3 class="text-lg font-bold text-indigo-400 mb-4">📜 Server History Logs</h3>
+            <div id="serverLogContainer" class="flex-1 overflow-auto bg-gray-900 p-2 text-xs font-mono text-gray-300 border border-gray-700 rounded mb-4"></div>
+            <button onclick="document.getElementById('logModal').classList.add('hidden')" class="bg-gray-600 hover:bg-gray-500 text-white py-2 rounded w-32 ml-auto">Đóng</button>
+        </div>
+    </div>
 </body>
 </html>

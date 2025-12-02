@@ -8,8 +8,9 @@ import mammoth from "mammoth";
 import fs from "fs";
 import { startAutomation } from "./engine.js";
 import { splitStringText } from "./countText.js";
-import { getAvailableAccounts, getAllAccounts } from "./src/utils/accountManager.js"; 
+import { getAvailableAccounts, getAllAccounts, clearUsedAccounts } from "./src/utils/accountManager.js"; // Import thêm clearUsedAccounts
 import { Document, Packer, Paragraph } from "docx"; 
+import { getGlobalLogs } from "./src/utils/reportHelper.js"; // Import mới
 
 const app = express();
 const httpServer = createServer(app);
@@ -143,6 +144,36 @@ app.post("/api/load-project", async (req, res) => {
             });
         }
         res.json({ success: true, filesList, projectPath, folderName, availableAcc: getAvailableAccounts().available });
+    } catch (e) {
+        res.json({ success: false, message: e.message });
+    }
+});
+
+// API 6: Lấy Server Logs
+app.get("/api/server-logs", (req, res) => {
+    res.json(getGlobalLogs());
+});
+
+// API 7: Xóa danh sách Used Accounts
+app.post("/api/clear-used-accounts", (req, res) => {
+    try {
+        clearUsedAccounts();
+        res.json({ success: true, message: "Đã reset danh sách tài khoản đã dùng!" });
+    } catch (e) {
+        res.json({ success: false, message: e.message });
+    }
+});
+
+// API 8: Mở thư mục Project
+app.post("/api/open-folder", async (req, res) => {
+    try {
+        const { path: folderPath } = req.body;
+        if (folderPath && fs.existsSync(folderPath)) {
+            await open(folderPath);
+            res.json({ success: true });
+        } else {
+            res.json({ success: false, message: "Thư mục không tồn tại" });
+        }
     } catch (e) {
         res.json({ success: false, message: e.message });
     }

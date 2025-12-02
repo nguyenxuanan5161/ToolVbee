@@ -5,6 +5,7 @@ import { logResult } from "./src/utils/fileHelper.js";
 import { checkMp3Status } from "./src/checkMp3Status.js";
 import { markAccountAsUsed } from "./src/utils/accountManager.js";
 import { processFile } from "./src/utils/processFile.js";
+import { initReportFile, updateReportLine, addToGlobalLog } from "./src/utils/reportHelper.js";
 
 function logToWeb(socket, message) {
   console.log(message);
@@ -35,6 +36,10 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
             status: 'pending' 
         });
     }
+
+    // ✅ MỚI: Ghi file report ngay lập tức với Email đã gán
+    initReportFile(projectPath, tasksToProcess);
+    logToWeb(socket, "📝 Đã khởi tạo file Report với danh sách Email.");
 
     socket.emit("init_tasks", tasksToProcess);
 
@@ -77,6 +82,10 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
                 await processFile(driver, task.filePath, task.account, (f, e, success, msg) => {
                     const status = success ? "success" : "error";
                     updateTaskStatus(socket, task.fileName, status, msg);
+
+                    // ✅ MỚI: Cập nhật Report Text & Global Log ngay khi xong 1 file
+                    updateReportLine(projectPath, task.fileName, e, status, success ? "MP3_OK" : "");
+                    addToGlobalLog(projectPath, task.fileName, e, status, msg);
                     
                     if (success) {
                         markAccountAsUsed(e);
@@ -85,7 +94,11 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
                     logResult(f, e, success, msg);
                 });
             } catch (err) {
+                // ✅ MỚI: Log lỗi cũng update report
                 updateTaskStatus(socket, task.fileName, "error", err.message);
+                updateReportLine(projectPath, task.fileName, task.account.email, "error");
+                addToGlobalLog(projectPath, task.fileName, task.account.email, "error", err.message);
+                
                 logResult(task.fileName, task.account.email, false, err.message);
             }
             return taskResult;
