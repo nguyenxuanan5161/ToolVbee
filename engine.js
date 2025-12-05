@@ -156,7 +156,7 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
             // Update UI
             missing.forEach(m => updateTaskStatus(socket, path.basename(m.path), "error", "Chưa có MP3"));
 
-            if (attempt < MAX_RETRIES) {
+            if (attempt <= MAX_RETRIES) {
                 logToWeb(socket, `⚠️ Còn ${missing.length} file lỗi. Chạy lại sau 5s...`);
                 tasksToProcess = tasksToProcess.filter(task => 
                     missing.some(m => path.basename(m.path) === task.fileName)
