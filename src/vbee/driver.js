@@ -1,4 +1,4 @@
-import { Builder } from "selenium-webdriver";
+import { Builder, logging } from "selenium-webdriver";
 import * as chrome from "selenium-webdriver/chrome.js";
 import fs from "fs";
 import path from "path";
@@ -29,6 +29,12 @@ export async function createDriver(customDownloadDir) {
     "profile.default_content_setting_values.notifications": 2,
     "safebrowsing.enabled": true // Tự động tải file an toàn
   });
+
+  // 🔥 [MỚI] Bật Log Performance để bắt Token (Giống Tool 2)
+  const prefs = new logging.Preferences();
+  prefs.setLevel(logging.Type.PERFORMANCE, logging.Level.ALL);
+  options.setLoggingPrefs(prefs);
+  options.setPerfLoggingPrefs({ enableNetwork: true });
 
   return new Builder()
     .forBrowser("chrome")

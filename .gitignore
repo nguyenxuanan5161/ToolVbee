@@ -6,3 +6,5 @@ account_reset_history.json
 used_accounts.json
 report.txt
 .DS_Store
+listacc.csv
+accounts.json
