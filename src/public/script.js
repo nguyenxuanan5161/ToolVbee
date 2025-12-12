@@ -1,0 +1,476 @@
+// Khởi tạo socket
+const socket = io();
+
+// Các biến toàn cục
+let currentFilesList = [];
+let currentProjectPath = null;
+let currentEditingFile = null;
+let manualSelectedAccounts = []; // Lưu danh sách email đã chọn thủ công
+
+// --- CÁC HÀM UI / INTERFACE ---
+
+// 1. Hàm chọn nhanh theo số lượng
+function applyAutoSelect() {
+    const num = parseInt(document.getElementById('autoSelectNum').value) || 0;
+    if (num <= 0) return;
+
+    // Lấy tất cả checkbox chưa bị disable (tức là acc chưa dùng)
+    const checkboxes = document.querySelectorAll('.acc-select-cb:not([disabled])');
+    
+    // Reset trước
+    checkboxes.forEach(cb => cb.checked = false);
+
+    // Duyệt và tick chọn đủ số lượng
+    let count = 0;
+    for (let i = 0; i < checkboxes.length; i++) {
+        if (count >= num) break;
+        checkboxes[i].checked = true;
+        count++;
+    }
+    
+    // Cập nhật số hiển thị
+    updateModalCount();
+}
+
+// 2. Hàm update số lượng đang chọn trong modal
+function updateModalCount() {
+    const count = document.querySelectorAll('.acc-select-cb:checked').length;
+    document.getElementById('modalSelectedCount').innerText = count;
+}
+
+async function openSelectAccModal() {
+    const res = await fetch('/api/account-stats'); 
+    const data = await res.json();
+    
+    if(!data.details) return alert("Cần cập nhật Server để lấy danh sách chi tiết!");
+
+    const c = document.getElementById('accListContainer');
+    c.innerHTML = "";
+    
+    data.details.forEach(acc => {
+        const isUsed = data.usedList.includes(acc.email);
+        const div = document.createElement('div');
+        const isPreSelected = manualSelectedAccounts.includes(acc.email);
+        div.className = `flex items-center p-2 rounded border ${isUsed ? 'border-red-900 bg-red-900 bg-opacity-10 opacity-60' : 'border-gray-700 bg-gray-800 hover:bg-gray-700'}`;
+        
+        div.innerHTML = `
+            <input type="checkbox" class="acc-select-cb w-4 h-4 mr-2 cursor-pointer" 
+                value="${acc.email}" 
+                ${isUsed ? 'disabled' : ''} 
+                ${isPreSelected ? 'checked' : ''}
+                onchange="updateModalCount()"> 
+            
+            <div class="overflow-hidden cursor-pointer" onclick="this.previousElementSibling.click()">
+                <div class="text-xs font-bold ${isUsed ? 'text-red-500 line-through' : 'text-green-400'}">${acc.email}</div>
+                <div class="text-[10px] text-gray-500">${isUsed ? 'Đã dùng hôm nay' : 'Sẵn sàng'}</div>
+            </div>
+        `;
+        c.appendChild(div);
+    });
+    
+    updateModalCount(); 
+    document.getElementById('selectAccModal').classList.remove('hidden');
+    document.getElementById('autoSelectNum').value = ""; 
+    document.getElementById('autoSelectNum').focus();
+}
+
+function selectAllAccs(checked) {
+    document.querySelectorAll('.acc-select-cb:not([disabled])').forEach(cb => cb.checked = checked);
+    updateModalCount();
+}
+
+function confirmSelectedAccs() {
+    manualSelectedAccounts = [];
+    document.querySelectorAll('.acc-select-cb:checked').forEach(cb => {
+        manualSelectedAccounts.push(cb.value);
+    });
+    
+    if(manualSelectedAccounts.length > 0) {
+        document.getElementById('selectedAccInfo').classList.remove('hidden');
+        document.getElementById('countSelectedAcc').innerText = manualSelectedAccounts.length;
+    } else {
+        document.getElementById('selectedAccInfo').classList.add('hidden');
+    }
+    document.getElementById('selectAccModal').classList.add('hidden');
+}
+
+// 1. Đếm từ
+function updateWordCount() {
+    const text = document.getElementById('mainEditor').value;
+    
+    // Format số có dấu chấm (ví dụ: 1.000) cho dễ nhìn
+    const charLen = text.length;
+    const wordLen = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+
+    document.getElementById('charCount').innerText = charLen.toLocaleString('vi-VN');
+    
+    // Kiểm tra xem element wordCount có tồn tại không trước khi gán (tránh lỗi nếu HTML chưa cập nhật kịp)
+    const wordEl = document.getElementById('wordCount');
+    if(wordEl) wordEl.innerText = wordLen.toLocaleString('vi-VN');
+}
+
+// 2. Mở thư mục
+async function openCurrentFolder() {
+    if (!currentProjectPath) return alert("Chưa có project nào!");
+    await fetch('/api/open-folder', { 
+        method: 'POST', 
+        headers: {'Content-Type': 'application/json'}, 
+        body: JSON.stringify({ path: currentProjectPath }) 
+    });
+}
+
+// 3. Quản lý Acc
+async function clearUsedAccs() {
+    const isConfirmed = confirm("⚠️ CẢNH BÁO: \n\nBạn có chắc chắn muốn XÓA danh sách Acc đã dùng?\n\nHệ thống sẽ tự động BACKUP lại danh sách cũ trước khi xóa để bạn có thể khôi phục nếu cần.");
+    
+    if (!isConfirmed) return;
+
+    try {
+        const res = await fetch('/api/clear-used-accounts', { method: 'POST' });
+        const data = await res.json();
+        
+        if(data.success) {
+            alert(data.message + "\n(Đã lưu file backup thành công)");
+            // Refresh lại modal chọn acc để thấy acc xanh trở lại
+            openSelectAccModal(); 
+        } else {
+            alert("Lỗi: " + data.message);
+        }
+    } catch(e) {
+        alert("Lỗi kết nối server: " + e.message);
+    }
+}
+
+// 4. Server Logs
+function openServerLog() {
+    document.getElementById('logModal').classList.remove('hidden');
+    loadServerLogs();
+}
+
+async function loadServerLogs() {
+    const c = document.getElementById('serverLogContainer');
+    c.innerHTML = '<div class="text-center text-gray-500">Đang tải...</div>';
+
+    try {
+        // 1. Lấy Log Project (Tree)
+        const resLogs = await fetch('/api/server-logs');
+        const logsData = await resLogs.json(); // Dạng Object { ProjectName: [Array] }
+
+        // 2. Lấy Log Reset Backup
+        const resReset = await fetch('/api/reset-history');
+        const resetData = await resReset.json();
+
+        c.innerHTML = "";
+
+        // --- PHẦN 1: LOG BACKUP RESET ---
+        if (resetData && resetData.length > 0) {
+            const resetDetails = document.createElement('details');
+            resetDetails.className = "mb-4 border border-red-900/50 rounded bg-red-900/10";
+            resetDetails.innerHTML = `
+                <summary class="cursor-pointer p-2 text-red-400 font-bold text-xs select-none flex justify-between">
+                    <span>♻️ LỊCH SỬ RESET TÀI KHOẢN (${resetData.length})</span>
+                    <span class="text-[10px] font-normal italic">Click để xem backup</span>
+                </summary>
+                <div class="p-2 space-y-2 bg-black/50 text-[10px] font-mono max-h-40 overflow-auto">
+                    ${resetData.map(r => `
+                        <div class="border-b border-gray-700 pb-1 mb-1">
+                            <div class="text-gray-400">🕒 ${r.time} - Đã xóa <b>${r.count}</b> acc</div>
+                            <div class="text-gray-600 truncate text-[9px]">${r.accounts.join(', ')}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            c.appendChild(resetDetails);
+        }
+
+        // --- PHẦN 2: LOG PROJECT (TREE) ---
+        const projectNames = Object.keys(logsData).sort().reverse(); // Mới nhất lên đầu
+        
+        if (projectNames.length === 0) {
+            c.innerHTML += '<div class="text-gray-500 text-center italic p-4">Chưa có log project nào.</div>';
+            return;
+        }
+
+        projectNames.forEach(proj => {
+            const pLogs = logsData[proj];
+            const details = document.createElement('details');
+            details.open = false; // Mặc định đóng
+            details.className = "mb-2 border border-gray-800 rounded bg-gray-900/50";
+            
+            // Tính toán màu sắc trạng thái tổng quan
+            const errCount = pLogs.filter(l => l.status === 'error').length;
+            const statusColor = errCount > 0 ? "text-red-400" : "text-green-400";
+
+            details.innerHTML = `
+                <summary class="cursor-pointer p-2 text-xs font-bold text-blue-300 select-none hover:bg-gray-800 transition flex justify-between items-center">
+                    <span>📁 ${proj}</span>
+                    <span class="${statusColor} text-[10px]">(${pLogs.length} logs ${errCount > 0 ? `| ${errCount} errors` : ''})</span>
+                </summary>
+                <div class="p-2 bg-black/80 space-y-1 text-[10px] font-mono overflow-auto max-h-60 custom-scrollbar">
+                    ${pLogs.map(l => {
+                        const color = l.status === 'success' ? 'text-green-400' : 'text-red-400';
+                        return `<div class="border-b border-gray-800 py-1 flex gap-2">
+                            <span class="text-gray-600 w-24 shrink-0">[${l.time.split(' ')[1]}]</span>
+                            <span class="${color} font-bold w-12 shrink-0">${l.status.toUpperCase()}</span>
+                            <span class="text-gray-300 shrink-0 w-48 truncate" title="${l.file}">${l.file}</span>
+                            <span class="text-gray-500 flex-1 break-all">${l.message} (${l.email})</span>
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+            c.appendChild(details);
+        });
+
+    } catch (err) {
+        c.innerHTML = `<div class="text-red-500">Lỗi tải logs: ${err.message}</div>`;
+    }
+}
+
+// --- UI STATES ---
+function setRunningState(isRunning) {
+    const btnRun = document.getElementById('btnRun');
+    const btnStop = document.getElementById('btnStop');
+    const btnRetry = document.getElementById('btnRetry');
+    
+    if (isRunning) {
+        btnRun.innerText = "Running..."; 
+        btnRun.classList.add('hidden'); 
+        btnStop.classList.remove('hidden'); 
+        
+        document.getElementById('threadCount').disabled = true;
+        btnRetry.disabled = true;
+        document.getElementById('btnPause').classList.remove('hidden');
+    } else {
+        btnRun.innerText = "▶ CHẠY TẤT CẢ"; 
+        btnRun.classList.remove('hidden'); 
+        btnStop.classList.add('hidden'); 
+        btnRun.disabled = false;
+        
+        document.getElementById('threadCount').disabled = false;
+        updateRetryButton(); 
+        document.getElementById('btnPause').classList.add('hidden');
+        document.getElementById('btnResume').classList.add('hidden');
+    }
+}
+
+// --- BUTTON ACTIONS ---
+function runBot() {
+    setRunningState(true);
+    const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
+    socket.emit('start_bot', { 
+        filesList: currentFilesList, 
+        projectPath: currentProjectPath, 
+        threads: threadCount,
+        specificAccounts: manualSelectedAccounts
+    });
+}
+
+function retrySelected() {
+    const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+    if (checkedBoxes.length === 0) return;
+    const filesToRetry = [];
+    checkedBoxes.forEach(box => {
+        const fileName = box.getAttribute('data-filename');
+        const originalFile = currentFilesList.find(f => f.name === fileName);
+        if (originalFile) filesToRetry.push(originalFile);
+        box.checked = false; 
+    });
+    updateRetryButton(); 
+    
+    setRunningState(true);
+    const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
+    socket.emit('retry_bot', { filesList: filesToRetry, projectPath: currentProjectPath, threads: threadCount });
+}
+
+function stopBot() {
+    socket.emit('stop_bot'); 
+    const btnStop = document.getElementById('btnStop');
+    btnStop.innerText = "⏳ Đang dừng...";
+    btnStop.disabled = true;
+}
+
+function pauseBot() {
+    socket.emit('pause_bot');
+    document.getElementById('btnPause').classList.add('hidden');
+    document.getElementById('btnResume').classList.remove('hidden');
+}
+
+function resumeBot() {
+    socket.emit('resume_bot');
+    document.getElementById('btnResume').classList.add('hidden');
+    document.getElementById('btnPause').classList.remove('hidden');
+}
+
+// --- RETRY LOGIC HELPER ---
+function updateRetryButton() {
+    const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
+    const btnRetry = document.getElementById('btnRetry');
+    document.getElementById('selectedCount').innerText = checkedBoxes.length;
+    if (checkedBoxes.length > 0) {
+        btnRetry.disabled = false; btnRetry.classList.remove('hidden');
+    } else {
+        btnRetry.disabled = true; btnRetry.classList.add('hidden');
+    }
+}
+
+// --- PROJECT MANAGEMENT ---
+async function loadProjectList() {
+    const res = await fetch('/api/projects');
+    const projects = await res.json();
+    const list = document.getElementById('projectList');
+    list.innerHTML = "";
+    projects.forEach(p => {
+        const div = document.createElement('div');
+        div.className = "bg-gray-700 p-3 rounded cursor-pointer hover:bg-blue-600 text-xs text-gray-200 truncate mb-1";
+        div.innerText = p;
+        div.onclick = () => openProject(p);
+        list.appendChild(div);
+    });
+    document.getElementById('projectModal').classList.remove('hidden');
+}
+
+async function openProject(folderName) {
+    document.getElementById('projectModal').classList.add('hidden');
+    const res = await fetch('/api/load-project', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ folderName }) });
+    const data = await res.json();
+    if (data.success) {
+        currentFilesList = data.filesList; currentProjectPath = data.projectPath;
+        document.getElementById('currentProject').innerText = data.folderName;
+        renderFileList(currentFilesList);
+        renderTableFromOldData(currentFilesList);
+        
+        const btnRun = document.getElementById('btnRun');
+        btnRun.disabled = false; btnRun.innerText = "▶ CHẠY TẤT CẢ";
+        btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg";
+        
+        updateStats();
+    }
+}
+
+function renderTableFromOldData(files) {
+    const tbody = document.getElementById('taskTableBody'); tbody.innerHTML = "";
+    files.forEach((t, idx) => {
+        const tr = document.createElement('tr');
+        const safeName = t.name.replace(/[^a-zA-Z0-9]/g, '-');
+        tr.id = `task-${safeName}`;
+        let statusHtml = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
+        let rowClass = "hover:bg-gray-700 transition";
+        let checkboxAttr = "";
+        if (t.lastStatus === 'success') { statusHtml = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`; rowClass += " bg-green-900 bg-opacity-20"; }
+        else if (t.lastStatus === 'error') { statusHtml = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`; rowClass += " bg-red-900 bg-opacity-30"; checkboxAttr = "checked"; }
+        
+        tr.className = rowClass;
+        tr.innerHTML = `
+            <td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td>
+            <td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.name}">${t.name}</td>
+            <td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.assignedEmail || 'Chưa gán'}</td>
+            <td class="p-2 border-b border-gray-700 status-cell w-24">${statusHtml}</td>
+            <td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">${t.lastMsg || '-'}</td>
+            <td class="p-2 border-b border-gray-700 text-center">
+                <input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" 
+                    data-filename="${t.name}" onchange="updateRetryButton()" ${checkboxAttr}>
+            </td>`;
+        tbody.appendChild(tr);
+    });
+    updateRetryButton();
+}
+
+// --- UTILS: SPLIT, UPLOAD, EDIT ---
+document.getElementById('fileInput').addEventListener('change', async (e) => { const file = e.target.files[0]; if(!file) return; const fd = new FormData(); fd.append("docxFile", file); try { const res = await fetch('/api/extract-text', { method: 'POST', body: fd }); const d = await res.json(); if(d.success) document.getElementById('mainEditor').value = d.text; updateWordCount();} catch {} });
+async function handleSplit() { const txt = document.getElementById('mainEditor').value; if(txt.length<10) return alert("Ngắn quá!"); const btn = document.querySelector('button[onclick="handleSplit()"]'); btn.innerText="Running..."; btn.disabled=true; try { const res = await fetch('/api/split-text', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({textContent:txt, storyName:document.getElementById('fileInput').files[0]?.name})}); const data = await res.json(); if(data.success) { currentFilesList=data.filesList; currentProjectPath=data.projectPath; document.getElementById('currentProject').innerText=data.folderName; renderFileList(currentFilesList); const btnRun=document.getElementById('btnRun'); btnRun.disabled=false; btnRun.innerText=`▶ CHẠY NGAY (${currentFilesList.length})`; btnRun.className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse"; updateStats(); } } catch(e){alert(e.message)} finally{btn.innerText="✂️ Tạo Project & Cắt"; btn.disabled=false;} }
+function renderFileList(fs){ document.getElementById('fileCount').innerText=fs.length; const c=document.getElementById('fileListContainer'); c.innerHTML=""; fs.forEach(f=>{ const d=document.createElement('div'); d.className="bg-gray-700 p-2 rounded cursor-pointer hover:bg-gray-600 flex justify-between mb-1"; d.innerHTML=`<div class="truncate w-4/5"><div class="font-bold text-blue-300 text-[11px]">${f.name}</div><div class="text-[10px] text-gray-400 truncate">${f.contentPreview||''}</div></div><span>✏️</span>`; d.onclick=()=>openEditModal(f); c.appendChild(d); }); }
+function openEditModal(f){ currentEditingFile=f; document.getElementById('modalFileName').innerText=f.name; document.getElementById('modalEditor').value=f.contentPreview; document.getElementById('editModal').classList.remove('hidden'); }
+function closeModal(){ document.getElementById('editModal').classList.add('hidden'); }
+async function saveFileContent(){ const nc=document.getElementById('modalEditor').value; await fetch('/api/update-subfile', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filePath:currentEditingFile.path, newContent:nc})}); alert("Saved!"); closeModal(); }
+async function updateStats(){ const r=await fetch('/api/account-stats'); const d=await r.json(); document.getElementById('statTotal').innerText=d.total; document.getElementById('statUsed').innerText=d.used; document.getElementById('statAvail').innerText=d.available; }
+
+// --- SOCKET HANDLERS ---
+socket.on('init_tasks', (tasks) => {
+    const tbody = document.getElementById('taskTableBody');
+    const existingRows = tbody.querySelectorAll('tr[id^="task-"]');
+    if (existingRows.length !== tasks.length && tasks.length > 0) tbody.innerHTML = "";
+    else if (existingRows.length === 0) tbody.innerHTML = "";
+    tasks.forEach((t, idx) => {
+        const safeName = t.fileName.replace(/[^a-zA-Z0-9]/g, '-');
+        const trId = `task-${safeName}`;
+        let tr = document.getElementById(trId);
+        const initialStatus = `<span class="bg-gray-600 text-white px-2 py-0.5 rounded text-[10px]">Pending</span>`;
+        if (tr) {
+            tr.children[2].innerText = t.account.email; tr.children[2].classList.add("text-yellow-200", "font-bold");
+            tr.querySelector('.status-cell').innerHTML = initialStatus; tr.querySelector('.msg-cell').innerText = "-";
+            tr.className = "hover:bg-gray-700 transition"; const cb = tr.querySelector('.task-checkbox'); if(cb){cb.checked=false; cb.disabled=true;}
+        } else {
+            tr = document.createElement('tr'); tr.id = trId; tr.className = "hover:bg-gray-700 transition";
+            tr.innerHTML = `<td class="p-2 border-b border-gray-700 text-center">${idx + 1}</td><td class="p-2 border-b border-gray-700 font-bold text-blue-300 truncate max-w-[200px]" title="${t.fileName}">${t.fileName}</td><td class="p-2 border-b border-gray-700 text-gray-400 font-mono text-[11px]">${t.account.email}</td><td class="p-2 border-b border-gray-700 status-cell w-24">${initialStatus}</td><td class="p-2 border-b border-gray-700 msg-cell text-gray-500 italic text-xs truncate max-w-[150px]">-</td><td class="p-2 border-b border-gray-700 text-center"><input type="checkbox" class="task-checkbox w-4 h-4 cursor-pointer" data-filename="${t.fileName}" onchange="updateRetryButton()"></td>`;
+            tbody.appendChild(tr);
+        }
+    });
+});
+
+socket.on('task_update', (d) => {
+    const safeName = d.fileName.replace(/[^a-zA-Z0-9]/g, '-');
+    const tr = document.getElementById(`task-${safeName}`); if(!tr) return;
+    tr.querySelector('.msg-cell').innerText = d.message;
+    tr.classList.remove('bg-red-900', 'bg-green-900', 'bg-yellow-900', 'bg-opacity-20', 'bg-opacity-30');
+    const cb = tr.querySelector('.task-checkbox');
+    if (d.status === 'processing') {
+        tr.querySelector('.status-cell').innerHTML = `<span class="bg-yellow-600 text-white px-2 py-0.5 rounded text-[10px] blink">Running...</span>`;
+        tr.classList.add('bg-gray-800'); if(cb) cb.disabled=true;
+    } else if (d.status === 'success') {
+        tr.querySelector('.status-cell').innerHTML = `<span class="bg-green-600 text-white px-2 py-0.5 rounded text-[10px]">Success</span>`;
+        tr.classList.add('bg-green-900', 'bg-opacity-20'); if(cb) {cb.checked=false; cb.disabled=false;}
+    } else if (d.status === 'error') {
+        tr.querySelector('.status-cell').innerHTML = `<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px]">Failed</span>`;
+        tr.classList.add('bg-red-900', 'bg-opacity-30'); if(cb) {cb.checked=true; cb.disabled=false;} updateRetryButton();
+    }
+});
+
+socket.on('log_message', (msg) => {
+    const div = document.createElement('div'); div.className = "log-line text-gray-400";
+    if (msg.includes('✅')) div.classList.add("text-green-400");
+    if (msg.includes('❌') || msg.includes('⚠️')) div.classList.add("text-red-400");
+    div.innerText = `> ${msg}`; const c = document.getElementById('logContent'); c.appendChild(div); c.scrollTop = c.scrollHeight;
+});
+
+// 🛑 Xử lý khi dừng/hoàn thành
+socket.on('process_finished', () => { 
+    updateStats(); 
+    setRunningState(false);
+    // Hiện nút mở folder
+    document.getElementById('finishActions').classList.remove('hidden');
+    alert("🎉 Quá trình xử lý hoàn tất!");
+});
+
+socket.on('process_stopped', () => {
+    const div = document.createElement('div');
+    div.className = "log-line text-yellow-400 font-bold";
+    div.innerText = `> 🛑 ĐÃ DỪNG CHƯƠNG TRÌNH THEO YÊU CẦU.`;
+    document.getElementById('logContent').appendChild(div);
+    
+    updateStats();
+    setRunningState(false);
+    
+    // Reset nút Stop
+    const btnStop = document.getElementById('btnStop');
+    btnStop.innerText = "⏹ DỪNG";
+    btnStop.disabled = false;
+});
+
+// Note: Biến activeStopSignal không được định nghĩa trong file này. 
+// Nếu logic client cần truy cập nó, bạn cần khai báo nó ở đầu file (ví dụ: let activeStopSignal = { pause: false };)
+// Đoạn dưới đây được giữ nguyên theo source cũ.
+socket.on("pause_bot", () => {
+    try {
+        if(typeof activeStopSignal !== 'undefined') activeStopSignal.pause = true; 
+    } catch(e) { console.warn("Missing activeStopSignal variable"); }
+    socket.emit("log_message", "⏸ Đã nhận lệnh TẠM DỪNG. Bot sẽ dừng sau tác vụ hiện tại.");
+});
+
+socket.on("resume_bot", () => {
+    try {
+        if(typeof activeStopSignal !== 'undefined') activeStopSignal.pause = false; 
+    } catch(e) { console.warn("Missing activeStopSignal variable"); }
+    socket.emit("log_message", "▶ Đã nhận lệnh TIẾP TỤC.");
+});
+
+updateStats();

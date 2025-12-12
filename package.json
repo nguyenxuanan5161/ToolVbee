@@ -1,0 +1,25 @@
+{
+  "name": "toolvbeepro",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "clipboardy": "^5.0.1",
+    "csv-parse": "^6.1.0",
+    "docx": "^9.5.1",
+    "express": "^5.2.1",
+    "mammoth": "^1.11.0",
+    "multer": "^2.0.2",
+    "open": "^11.0.0",
+    "selenium-webdriver": "^4.39.0",
+    "socket.io": "^4.8.1"
+  }
+}
