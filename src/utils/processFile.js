@@ -1,5 +1,5 @@
 import { By, until } from "selenium-webdriver";
-import { safeClick, waitForPageLoad } from "../utils/waitHelper.js"; // Kiểm tra lại đường dẫn này trong project của bạn
+import { waitForPageLoad } from "../utils/waitHelper.js"; // Kiểm tra lại đường dẫn này trong project của bạn
 import { loginStep } from "../vbee/steps/loginStep.js";
 import path from "path";
 import { extractDocxText } from "./fileHelper.js";

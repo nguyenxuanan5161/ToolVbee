@@ -1,7 +1,4 @@
 // # hành động chính trên web (login, upload, set speed,...)
-import { By, until, Key } from "selenium-webdriver";
-import clipboard from "clipboardy";
-import { closePopupLoop } from "./popupHandler.js";
 import { waitForPageLoad } from "../utils/waitHelper.js";
 import { loginStep } from "./steps/loginStep.js";
 import { convertVbee } from "./steps/convertVbee.js";

@@ -1,11 +1,11 @@
 import fs from "fs";
 import path from "path";
-import { createDriver } from "./src/vbee/driver.js";
-import { logResult } from "./src/utils/fileHelper.js";
-import { checkMp3Status } from "./src/checkMp3Status.js";
-import { markAccountAsUsed } from "./src/utils/accountManager.js";
-import { processFile } from "./src/utils/processFile.js";
-import { initReportFile, updateReportLine, addToGlobalLog } from "./src/utils/reportHelper.js";
+import { createDriver } from "./vbee/driver.js";
+import { logResult } from "./utils/fileHelper.js";
+import { checkMp3Status } from "./checkMp3Status.js";
+import { markAccountAsUsed } from "./utils/accountManager.js";
+import { processFile } from "./utils/processFile.js";
+import { initReportFile, updateReportLine, addToGlobalLog } from "./utils/reportHelper.js";
 
 function logToWeb(socket, message) {
   console.log(message);

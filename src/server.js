@@ -8,11 +8,10 @@ import mammoth from "mammoth";
 import fs from "fs";
 import { startAutomation } from "./engine.js";
 import { splitStringText } from "./countText.js";
-import { getAvailableAccounts, getAllAccounts, clearUsedAccounts } from "./src/utils/accountManager.js"; // Import thêm clearUsedAccounts
+import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistory } from "./utils/accountManager.js"
 import { Document, Packer, Paragraph } from "docx"; 
-import { getGlobalLogs } from "./src/utils/reportHelper.js"; // Import mới
-import { toNonAccentVietnamese } from "./src/utils/fileHelper.js";
-import { getResetHistory } from "./src/utils/accountManager.js";
+import { getGlobalLogs } from "./utils/reportHelper.js"; // Import mới
+import { toNonAccentVietnamese } from "./utils/fileHelper.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -23,7 +22,7 @@ if (!fs.existsSync("projects")) fs.mkdirSync("projects");
 
 const upload = multer({ storage: multer.memoryStorage() });
 
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "src", "public")));
 app.use(express.json({ limit: '50mb' }));
 
 // --- API 1: Extract Text ---
