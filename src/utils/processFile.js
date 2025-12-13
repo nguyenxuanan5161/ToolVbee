@@ -39,7 +39,7 @@ export async function processFile(driver, filePath, account, logCallback) {
     }
 
     // 4️⃣ BƯỚC 4: Chia văn bản thành 3 phần cân đối
-    const chunks = splitTextInto3BalancedParts(fullText);
+    const chunks = splitTextIntoNBalancedParts(fullText, 3);
     console.log(`   ✂️  File "${baseName}" được chia thành ${chunks.length} phần (API Mode).`);
 
     // 5️⃣ BƯỚC 5: Gửi API từng phần
@@ -84,7 +84,7 @@ export async function processFile(driver, filePath, account, logCallback) {
 /**
  * Hàm tách văn bản thành 3 phần cân đối (Giống Tool 2)
  */
-function splitTextInto3BalancedParts(text) {
+function splitTextIntoNBalancedParts(text, n = 3) {
   // Regex tìm câu kết thúc bằng dấu chấm, chấm than, hỏi chấm hoặc xuống dòng
   // Giữ lại dấu câu
   const allSentences = text.match(/[^.?!…。”」\n]+[.?!…。”」\n]+["']?|[^.?!…。”」\n]+$/g);
@@ -93,24 +93,20 @@ function splitTextInto3BalancedParts(text) {
 
   const totalLength = text.length;
   // Mục tiêu: Chia đều độ dài cho 3
-  const targetLengthPerPart = Math.ceil(totalLength / 3);
+  const targetLengthPerPart = Math.ceil(totalLength / n);
   
-  const parts = ["", "", ""];
+  const parts = Array.from({ length: n }, () => "");
   let currentPartIndex = 0;
 
   for (const sentence of allSentences) {
-    // Logic chuyển bucket:
-    // Nếu chưa phải bucket cuối (index 2)
-    // VÀ (độ dài hiện tại + câu mới > mục tiêu)
-    // VÀ bucket hiện tại không được rỗng
     if (
-      currentPartIndex < 2 &&
+      currentPartIndex < n - 1 &&
       (parts[currentPartIndex].length + sentence.length > targetLengthPerPart) &&
-      parts[currentPartIndex].length > 0 
+      parts[currentPartIndex].length > 0
     ) {
-      currentPartIndex++; 
+      currentPartIndex++;
     }
-    
+
     parts[currentPartIndex] += sentence;
   }
 
