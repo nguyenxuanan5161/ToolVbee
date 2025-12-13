@@ -473,4 +473,50 @@ socket.on("resume_bot", () => {
     socket.emit("log_message", "▶ Đã nhận lệnh TIẾP TỤC.");
 });
 
+// --- AUTO CUT FUNCTION ---
+async function runAutoCut() {
+    if (!currentProjectPath) return alert("Chưa có project nào được chọn!");
+    
+    const btn = document.querySelector('button[onclick="runAutoCut()"]');
+    const originalText = btn.innerHTML;
+    
+    // Hiệu ứng loading
+    btn.disabled = true;
+    btn.innerHTML = "⏳ Running...";
+    
+    // Log thông báo ra màn hình terminal web
+    const logContent = document.getElementById('logContent');
+    const div = document.createElement('div');
+    div.className = "log-line text-pink-400";
+    div.innerText = `> ✂️ Đang chạy Auto Cut cho thư mục: ${currentProjectPath}...`;
+    logContent.appendChild(div);
+
+    try {
+        const res = await fetch('/api/run-autocut', { 
+            method: 'POST', 
+            headers: {'Content-Type': 'application/json'}, 
+            body: JSON.stringify({ projectPath: currentProjectPath }) 
+        });
+        const data = await res.json();
+        
+        if(data.success) {
+            alert("✅ " + data.message);
+            
+            // Log kết quả vào terminal
+            const successDiv = document.createElement('div');
+            successDiv.className = "log-line text-green-400";
+            successDiv.innerText = `> ✅ Auto Cut hoàn tất!`;
+            logContent.appendChild(successDiv);
+        } else {
+            alert("❌ Lỗi: " + data.message);
+        }
+    } catch(e) {
+        alert("Lỗi kết nối: " + e.message);
+    } finally {
+        // Trả lại trạng thái nút
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
+
 updateStats();

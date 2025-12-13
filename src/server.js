@@ -10,8 +10,9 @@ import { startAutomation } from "./engine.js";
 import { splitStringText } from "./countText.js";
 import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistory } from "./utils/accountManager.js"
 import { Document, Packer, Paragraph } from "docx"; 
-import { getGlobalLogs } from "./utils/reportHelper.js"; // Import mới
+import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
+import { startAutoCut } from "./utils/autoCut.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -24,6 +25,21 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 app.use(express.static(path.join(__dirname, "src", "public")));
 app.use(express.json({ limit: '50mb' }));
+
+app.post("/api/run-autocut", async (req, res) => {
+    try {
+        const { projectPath } = req.body;
+        if (!projectPath) return res.json({ success: false, message: "Không xác định được thư mục Project." });
+        
+        // Gọi hàm xử lý
+        const resultLog = await startAutoCut(projectPath);
+        
+        res.json({ success: true, message: resultLog });
+    } catch (e) {
+        console.error(e);
+        res.json({ success: false, message: e.message });
+    }
+});
 
 // --- API 1: Extract Text ---
 app.post("/api/extract-text", upload.single("docxFile"), async (req, res) => {
