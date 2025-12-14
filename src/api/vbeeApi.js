@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { analyzeMp3Background } from "../utils/autoCut.js";
 
 // Cấu hình Endpoint
 const API_SEND = "https://vbee.vn/api/v1/synthesis";
@@ -120,4 +121,8 @@ export async function processTextToMp3ByAPI(token, text, savePath) {
 
     fs.writeFileSync(savePath, buffer);
     console.log(`      ✅ Đã lưu file thành công: ${path.basename(savePath)}`);
+    // 🔥 [MỚI] Kích hoạt quét ngầm ngay lập tức (KHÔNG DÙNG AWAIT ĐỂ TRÁNH CHẶN LUỒNG)
+    // Hệ thống sẽ tự động chạy Python ở background để phân tích file này
+    const projectPath = path.dirname(savePath); // Lấy thư mục project cha
+    analyzeMp3Background(savePath, projectPath);
 }

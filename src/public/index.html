@@ -94,12 +94,12 @@
                         <span class="text-[10px] text-gray-500 uppercase font-bold">Current Project</span>
                         <div class="flex items-center gap-2">
                             <span id="currentProject" class="font-mono text-blue-300 font-bold text-sm">---</span>
-                            <div id="finishActions" class="hidden flex gap-1">
+                            <div id="finishActions" class="flex gap-1">
                                 <button onclick="openCurrentFolder()" title="Mở thư mục kết quả" class="bg-gray-800 hover:bg-gray-700 text-green-400 p-1 rounded border border-gray-700 transition">
                                     📂
                                 </button>
-                                <button onclick="runAutoCut()" title="Tự động cắt Watermark" class="bg-gray-800 hover:bg-pink-700 text-pink-400 hover:text-white px-2 py-1 rounded border border-gray-700 transition text-[10px] font-bold flex items-center gap-1">
-                                    ✂️ Auto Cut
+                                <button onclick="openAutoCutModal()" title="Kiểm tra & Cắt Watermark" class="bg-gray-800 hover:bg-pink-700 text-pink-400 hover:text-white px-2 py-1 rounded border border-gray-700 transition text-[10px] font-bold flex items-center gap-1">
+                                    ✂️ Xử lý Watermark
                                 </button>
                             </div>
                         </div>
@@ -243,6 +243,56 @@
                     <button onclick="document.getElementById('selectAccModal').classList.add('hidden')" class="bg-gray-800 hover:bg-gray-700 px-4 py-2 rounded text-gray-300 text-xs border border-gray-700">Đóng</button>
                     <button onclick="confirmSelectedAccs()" class="bg-teal-700 hover:bg-teal-600 px-6 py-2 rounded text-white font-bold text-xs shadow-lg shadow-teal-900/50">Xác nhận</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cutModal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-gray-900 rounded-lg w-3/4 h-3/4 border border-gray-700 flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-gray-800 px-4 py-3 border-b border-gray-700 flex justify-between items-center">
+                <h3 class="text-sm font-bold text-pink-400 flex items-center gap-2">
+                    ✂️ Auto Cut Manager <span class="text-gray-500 text-[10px] font-normal">(Whisper AI Detect)</span>
+                </h3>
+                <button onclick="document.getElementById('cutModal').classList.add('hidden')" class="text-gray-400 hover:text-white">✕</button>
+            </div>
+
+            <div class="flex-1 overflow-hidden flex flex-col p-4">
+                
+                <div id="cutStartScreen" class="flex flex-col items-center justify-center h-full text-center space-y-4">
+                    <div class="text-4xl">🕵️‍♀️</div>
+                    <p class="text-gray-400 text-xs">Hệ thống sẽ dùng AI quét đoạn cuối của tất cả các file MP3<br>để tìm nội dung quảng cáo.</p>
+                    <button onclick="runScanWatermark()" class="bg-pink-700 hover:bg-pink-600 text-white px-6 py-2 rounded font-bold text-xs shadow-lg transition flex items-center gap-2">
+                        🚀 Bắt đầu Quét (Scan)
+                    </button>
+                    <p id="scanStatus" class="text-yellow-500 text-[10px] animate-pulse hidden">Đang xử lý... Vui lòng đợi (Có thể mất vài phút)...</p>
+                </div>
+
+                <div id="cutResultScreen" class="hidden flex flex-col h-full min-h-0">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs text-gray-400">Kết quả quét: <b id="scanCountInfo" class="text-white">0</b> file.</span>
+                        <div class="text-[10px] text-gray-500 italic">* Các dòng màu đỏ là nghi vấn có Watermark</div>
+                    </div>
+                    
+                    <div class="flex-1 overflow-auto border border-gray-700 rounded bg-black/50 custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-gray-800 text-gray-400 text-[10px] sticky top-0">
+                                <tr>
+                                    <th class="p-2 w-10 text-center"><input type="checkbox" onchange="toggleAllCut(this)"></th>
+                                    <th class="p-2">Tên File</th>
+                                    <th class="p-2 w-20">Cắt tại</th>
+                                    <th class="p-2">Câu thoại cuối (Detected)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cutTableBody" class="text-[11px] text-gray-300 divide-y divide-gray-800/50">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cutFooter" class="bg-gray-800 p-3 border-t border-gray-700 flex justify-end gap-2 hidden">
+                <button onclick="document.getElementById('cutStartScreen').classList.remove('hidden'); document.getElementById('cutResultScreen').classList.add('hidden'); document.getElementById('cutFooter').classList.add('hidden');" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded text-xs">Quét lại</button>
+                <button onclick="executeCutAction()" class="bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded font-bold text-xs shadow">✂️ CẮT CÁC FILE ĐÃ CHỌN</button>
             </div>
         </div>
     </div>

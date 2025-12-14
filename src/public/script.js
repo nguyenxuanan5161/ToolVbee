@@ -473,49 +473,140 @@ socket.on("resume_bot", () => {
     socket.emit("log_message", "▶ Đã nhận lệnh TIẾP TỤC.");
 });
 
-// --- AUTO CUT FUNCTION ---
-async function runAutoCut() {
-    if (!currentProjectPath) return alert("Chưa có project nào được chọn!");
+// --- NEW AUTO CUT LOGIC ---
+let scanResults = []; // Lưu kết quả quét tạm thời
+
+function openAutoCutModal() {
+    document.getElementById('cutModal').classList.remove('hidden');
+    // Reset view
+    document.getElementById('cutStartScreen').classList.remove('hidden');
+    document.getElementById('cutResultScreen').classList.add('hidden');
+    document.getElementById('cutFooter').classList.add('hidden');
+    document.getElementById('scanStatus').classList.add('hidden');
+}
+
+async function runScanWatermark() {
+    if (!currentProjectPath) return alert("Chưa có project!");
     
-    const btn = document.querySelector('button[onclick="runAutoCut()"]');
-    const originalText = btn.innerHTML;
+    const btn = document.querySelector('button[onclick="runScanWatermark()"]');
+    const status = document.getElementById('scanStatus');
     
-    // Hiệu ứng loading
-    btn.disabled = true;
-    btn.innerHTML = "⏳ Running...";
-    
-    // Log thông báo ra màn hình terminal web
-    const logContent = document.getElementById('logContent');
-    const div = document.createElement('div');
-    div.className = "log-line text-pink-400";
-    div.innerText = `> ✂️ Đang chạy Auto Cut cho thư mục: ${currentProjectPath}...`;
-    logContent.appendChild(div);
+    btn.disabled = true; btn.classList.add('opacity-50');
+    status.classList.remove('hidden');
 
     try {
-        const res = await fetch('/api/run-autocut', { 
-            method: 'POST', 
-            headers: {'Content-Type': 'application/json'}, 
-            body: JSON.stringify({ projectPath: currentProjectPath }) 
+        const res = await fetch('/api/scan-watermarks', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ projectPath: currentProjectPath })
         });
         const data = await res.json();
         
-        if(data.success) {
-            alert("✅ " + data.message);
+        if (data.success) {
+            scanResults = data.data; // Lưu data
+            renderCutTable(scanResults);
             
-            // Log kết quả vào terminal
-            const successDiv = document.createElement('div');
-            successDiv.className = "log-line text-green-400";
-            successDiv.innerText = `> ✅ Auto Cut hoàn tất!`;
-            logContent.appendChild(successDiv);
+            // Chuyển view
+            document.getElementById('cutStartScreen').classList.add('hidden');
+            document.getElementById('cutResultScreen').classList.remove('hidden');
+            document.getElementById('cutFooter').classList.remove('hidden');
         } else {
-            alert("❌ Lỗi: " + data.message);
+            alert("Lỗi quét: " + data.message);
         }
-    } catch(e) {
+    } catch (e) {
         alert("Lỗi kết nối: " + e.message);
     } finally {
-        // Trả lại trạng thái nút
-        btn.disabled = false;
-        btn.innerHTML = originalText;
+        btn.disabled = false; btn.classList.remove('opacity-50');
+        status.classList.add('hidden');
+    }
+}
+
+function renderCutTable(items) {
+    const tbody = document.getElementById('cutTableBody');
+    tbody.innerHTML = "";
+    document.getElementById('scanCountInfo').innerText = items.length;
+
+    items.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        // Nếu nghi vấn (isSuspected = true) -> Tô đỏ nền nhẹ, Auto check
+        // Nếu không -> Nền thường, Không check
+        const isSus = item.isSuspected;
+        
+        tr.className = isSus ? "bg-red-900/20 hover:bg-red-900/30 transition" : "hover:bg-gray-800 transition";
+        
+        // Hightlight từ khóa trong text
+        let displayHtml = item.lastText;
+        if(isSus) {
+            displayHtml = `<span class="text-red-400 font-bold">${item.lastText}</span>`;
+        }
+
+        tr.innerHTML = `
+            <td class="p-2 text-center">
+                <input type="checkbox" class="cut-checkbox w-4 h-4 cursor-pointer" 
+                    value="${idx}" ${isSus ? 'checked' : ''}>
+            </td>
+            <td class="p-2 font-mono text-[10px] text-blue-300 truncate max-w-[150px]" title="${item.fileName}">
+                ${item.fileName}
+            </td>
+            <td class="p-2 font-mono text-yellow-500 font-bold">
+                ${item.timeStr}
+            </td>
+            <td class="p-2 text-[10px] text-gray-400 italic break-words">
+                "${displayHtml}"
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function toggleAllCut(source) {
+    document.querySelectorAll('.cut-checkbox').forEach(cb => cb.checked = source.checked);
+}
+
+async function executeCutAction() {
+    // 1. Lấy danh sách file được tick
+    const checkedBoxes = document.querySelectorAll('.cut-checkbox:checked');
+    if (checkedBoxes.length === 0) return alert("Bạn chưa chọn file nào để cắt!");
+
+    const filesToCut = [];
+    checkedBoxes.forEach(cb => {
+        const idx = parseInt(cb.value);
+        filesToCut.push(scanResults[idx]); // Lấy object từ mảng gốc
+    });
+
+    if (!confirm(`Bạn chắc chắn muốn cắt ${filesToCut.length} file đã chọn?\n\nFile gốc sẽ bị ghi đè!`)) return;
+
+    // 2. Gửi API
+    const btn = document.querySelector('button[onclick="executeCutAction()"]');
+    const orgText = btn.innerText;
+    btn.innerText = "⏳ Đang cắt..."; btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/execute-cut', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ filesToCut })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            alert(`✅ ${data.message}`);
+            // Đóng modal
+            document.getElementById('cutModal').classList.add('hidden');
+            
+            // Log ra màn hình chính
+            const logContent = document.getElementById('logContent');
+            const div = document.createElement('div');
+            div.className = "log-line text-green-400";
+            div.innerText = `> ✂️ Đã cắt xong ${filesToCut.length} file.`;
+            logContent.appendChild(div);
+        } else {
+            alert("❌ Có lỗi: " + data.message);
+        }
+    } catch (e) {
+        alert("Lỗi mạng: " + e.message);
+    } finally {
+        btn.innerText = orgText; btn.disabled = false;
     }
 }
 

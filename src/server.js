@@ -12,7 +12,7 @@ import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistor
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
-import { startAutoCut } from "./utils/autoCut.js";
+import { scanForWatermarks, cutSelectedFiles } from "./utils/autoCut.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -26,17 +26,39 @@ const upload = multer({ storage: multer.memoryStorage() });
 app.use(express.static(path.join(__dirname, "src", "public")));
 app.use(express.json({ limit: '50mb' }));
 
-app.post("/api/run-autocut", async (req, res) => {
+// --- API 10: Scan Watermark ---
+app.post("/api/scan-watermarks", async (req, res) => {
     try {
         const { projectPath } = req.body;
-        if (!projectPath) return res.json({ success: false, message: "Không xác định được thư mục Project." });
         
-        // Gọi hàm xử lý
-        const resultLog = await startAutoCut(projectPath);
+        // Hàm này bây giờ chỉ đọc từ file watermark_cache.json
+        // Do hệ thống đã quét ngầm ngay khi tải file xong
+        const results = await scanForWatermarks(projectPath);
+
+        // Sắp xếp: File nghi ngờ (isSuspected=true) lên đầu
+        results.sort((a, b) => (b.isSuspected === a.isSuspected) ? 0 : b.isSuspected ? 1 : -1);
         
-        res.json({ success: true, message: resultLog });
+        res.json({ success: true, data: results });
     } catch (e) {
         console.error(e);
+        res.json({ success: false, message: e.message });
+    }
+});
+
+// --- API 11: Execute Cut ---
+app.post("/api/execute-cut", async (req, res) => {
+    try {
+        const { filesToCut } = req.body; // Array list
+        if (!filesToCut || filesToCut.length === 0) return res.json({ success: false, message: "Không có file nào được chọn!" });
+
+        const result = await cutSelectedFiles(filesToCut);
+        
+        res.json({ 
+            success: true, 
+            message: `Đã cắt thành công ${result.successCount} file.`, 
+            errors: result.errors 
+        });
+    } catch (e) {
         res.json({ success: false, message: e.message });
     }
 });
