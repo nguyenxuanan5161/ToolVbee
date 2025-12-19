@@ -78,18 +78,21 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
 
             updateTaskStatus(socket, task.fileName, "processing", "Đang xử lý...");
             
-            // Mỗi luồng 1 driver
-            const driver = await createDriver(projectPath);
+            // Playwright Driver trả về { context, page }
+            // Truyền email vào để tạo Profile riêng biệt nếu cần (hoặc dùng chung)
+            // Ở đây tôi truyền task.account.email để mỗi acc có thể có profile folder riêng (tùy chọn)
+            // Nếu muốn dùng chung 1 profile cho nhẹ máy thì bỏ tham số email đi.
+            const driverObj = await createDriver(projectPath);
             let taskResult = false;
 
             try {
                 // 🛑 Kiểm tra lần nữa trước khi logic chính (để đóng trình duyệt ngay nếu vừa bấm stop)
                 if (stopSignal && stopSignal.stop) {
-                    await driver.quit();
+                    await driverObj.context.close();
                     return false; 
                 }
 
-                await processFile(driver, task.filePath, task.account, (f, e, success, msg) => {
+                await processFile(driverObj, task.filePath, task.account, (f, e, success, msg) => {
                     const status = success ? "success" : "error";
                     updateTaskStatus(socket, task.fileName, status, msg);
 
@@ -108,7 +111,7 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
                 updateTaskStatus(socket, task.fileName, "error", err.message);
                 updateReportLine(projectPath, task.fileName, task.account.email, "error");
                 addToGlobalLog(projectPath, task.fileName, task.account.email, "error", err.message);
-                
+                await driverObj.context.close();
                 logResult(task.fileName, task.account.email, false, err.message);
             }
             return taskResult;

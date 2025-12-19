@@ -1,5 +1,6 @@
 node_modules
 projects
+profiles
 output
 global_history.json
 account_reset_history.json

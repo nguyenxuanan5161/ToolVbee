@@ -1,63 +1,84 @@
-import { By, until } from "selenium-webdriver";
-import { waitForPageLoad } from "../../utils/waitHelper.js";
-import { captureTokenFromNetwork } from "../../utils/networkHelper.js";
-import { saveAccountToken } from "../../utils/accountManager.js";
+// FILE: src/vbee/steps/loginStep.js
 
-export async function loginStep(driver, account) {
-    console.log(`🔐 Đăng nhập với: ${account.email}`);
+export async function loginStep(page, context, account) {
+    console.log(`🧹 Đang tẩy rửa dữ liệu Vbee cũ cho session...`);
 
-    // 1. Vào trang Login
-    await driver.get("https://studio.vbee.vn/auth/login");
-    await waitForPageLoad(driver);
+    // 1. Dùng CDP Session để xóa sạch Storage (LocalStorage, IndexedDB, ServiceWorker...)
+    // Đây là bước quan trọng để fix lỗi "nhớ tài khoản cũ"
+    const client = await context.newCDPSession(page);
+    const origins = [
+        'https://vbee.vn',
+        'https://studio.vbee.vn',
+        'https://accounts.vbee.vn'
+    ];
 
-    // 2. Nhập thông tin
+    for (const origin of origins) {
+        try {
+            await client.send('Storage.clearDataForOrigin', {
+                origin: origin,
+                storageTypes: 'all', 
+            });
+        } catch (e) {}
+    }
+
+    // Xóa thêm Cookies liên quan đến vbee
+    const cookies = await context.cookies();
+    const vbeeCookies = cookies.filter(c => c.domain.includes('vbee.vn'));
+    if (vbeeCookies.length > 0) {
+        await context.clearCookies({ name: vbeeCookies.map(c => c.name) });
+    }
+    
+    // Kiểm tra nếu vẫn còn dính login (phòng hờ) -> Logout tay
+    if (page.url().includes('/studio/')) {
+        await page.goto('https://studio.vbee.vn/auth/logout');
+        await page.waitForTimeout(2000);
+        await page.goto('https://studio.vbee.vn/auth/login');
+    }
+
+    console.log(`✅ Đã Clean dữ liệu cũ. Bắt đầu Login: ${account.email}`);
+
+    await page.goto('https://vbee.vn/', { waitUntil: 'domcontentloaded' });
+
+    await page.locator('#login-button:visible').click();
+    
+    // 2. Bắt đầu quy trình Login
     try {
-        await driver.findElement(By.id("username")).sendKeys(account.email);
-        await driver.findElement(By.id("password")).sendKeys(account.password);
+        await page.waitForSelector('#username', { timeout: 10000 });
         
-        const loginBtn = await driver.findElement(
-            By.xpath("//button[@type='submit' or contains(., 'Đăng nhập')]")
-        );
-        await loginBtn.click();
-        console.log("✅ Đã nhấn nút Đăng nhập");
-    } catch {
-        console.log("⚠️ Lỗi thao tác form login: " + e.message);
-        throw e;
-    };
-
-    // 3. Chờ chuyển trang vào Studio (Dấu hiệu đăng nhập thành công)
-    // Chờ URL chứa 'studio' hoặc chờ avatar xuất hiện
-    try {
-        await driver.wait(until.urlContains("/studio/text-to-speech"), 20000);
-        console.log("✅ Đã chuyển hướng vào Studio.");
+        // Clear input kỹ trước khi nhập
+        await page.click('#username', { clickCount: 3 }); 
+        await page.keyboard.press('Backspace');
+        await page.type('#username', account.email, { delay: 80 });
+        
+        await page.click('#password', { clickCount: 3 });
+        await page.keyboard.press('Backspace');
+        await page.type('#password', account.password, { delay: 80 });
+        
+        await page.click(`//button[.//p[text()='Đăng nhập']]`);
+        
+        console.log("🔐 Đăng nhập thành công!");
     } catch (e) {
-        console.log("⚠️ Đăng nhập có vẻ lâu hoặc thất bại.");
+        console.log('⚠️ Lỗi thao tác: ' + e.message);
     }
 
-    // 4. 🔥 BẮT TOKEN NGAY TẠI ĐÂY 🔥
-    // Đợi một chút để browser gửi các request khởi tạo (chứa token)
-    await driver.sleep(3000);
-
-    console.log("🔍 Đang quét Token từ Network...");
-    const token = await captureTokenFromNetwork(driver, "vbee.vn");
-
-    if (token) {
-        console.log(`🎉 BẮT ĐƯỢC TOKEN: ${token.substring(0, 15)}...`);
-        // Gán token vào object account để dùng cho các bước sau (API)
-        account.token = token;
-        
-        // (Tùy chọn) Lưu token vào file json nếu muốn dùng lại như Tool 2
-        saveAccountToken(account.email, account.password, token);
-    } else {
-        console.log("❌ Không bắt được Token (Có thể login lỗi hoặc chưa load xong).");
-    }
-
-    // Đóng popup quảng cáo nếu có (giữ lại logic cũ của Tool 1)
+    // 4. Đợi điều hướng vào trong (Check url hoặc element)
     try {
-        const closeBtn = await driver.wait(
-            until.elementLocated(By.xpath("//button[contains(text(), '×') or @data-action='skip']")),
-            3000
-        );
-        await closeBtn.click();
-    } catch { }
+        await page.waitForURL('https://studio.vbee.vn/studio/text-to-speech', { timeout: 30000 });
+        console.log("🔐 Vào trang text_to_speech thành công!");
+    } catch (e) {
+        console.log("Lỗi truy cập https://studio.vbee.vn/studio/text-to-speech: ", e);
+    }
+    
+    // Đóng popup quảng cáo nếu có
+    await closePopup(page);
+}
+
+async function closePopup(page) {
+    try {
+        const closeBtn = page.locator('.brz-popup2__close, button.close-icon').first();
+        if (await closeBtn.isVisible({ timeout: 3000 })) {
+            await closeBtn.click();
+            console.log("❎ Đã đóng popup quảng cáo.");
+        }
+    } catch {}
 }

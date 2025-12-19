@@ -13,6 +13,20 @@ export async function waitAndClick(driver, locator, timeout = 10000) {
   await el.click();
 }
 
+export async function pressESC(page) {
+  // 1️⃣ Click ra ngoài (góc trên trái)
+  try {
+    await page
+      .locator("body")
+      .click({ force: true, position: { x: 0, y: 0 } });
+  } catch (e) {}
+
+  // 2️⃣ Nhấn ESC
+  try {
+    await page.keyboard.press("Escape");
+  } catch (e) {}
+}
+
 /**
  * Nhấn click an toàn, tự động ESC nếu bị che khuất
  * @param {WebDriver} driver - đối tượng selenium

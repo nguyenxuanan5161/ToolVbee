@@ -1,43 +1,43 @@
-import { Builder, logging } from "selenium-webdriver";
-import * as chrome from "selenium-webdriver/chrome.js";
-import fs from "fs";
+// FILE: src/vbee/driver.js
+import { chromium } from "playwright";
 import path from "path";
+import fs from "fs";
 
-// Thay đổi: Hàm nhận tham số customDownloadDir
+// ===============================================
+// CẤU HÌNH TÀI KHOẢN
+// ===============================================
+const GOOGLE_PROFILE = {
+    email: 'truonganabcxyz@gmail.com',
+    pass: 'xuanan123'
+};
+// ===============================================
+
 export async function createDriver(customDownloadDir) {
-  const options = new chrome.Options();
+    // 1. Mở Profile Chrome
+    const profilePath = path.resolve(process.cwd(), 'profiles', GOOGLE_PROFILE.email);
+    console.log(`📂 Đang tải Profile: ${profilePath}`);
+    
+    // Đường dẫn download
+    const downloadPath = customDownloadDir ? path.resolve(customDownloadDir) : path.resolve("output");
+    if (!fs.existsSync(downloadPath)) fs.mkdirSync(downloadPath, { recursive: true });
 
-  // Nếu không truyền dir thì mặc định dùng 'output' (cho tương thích ngược)
-  // Nhưng tốt nhất là nên truyền path tuyệt đối
-  const downloadDir = customDownloadDir ? path.resolve(customDownloadDir) : path.resolve("output");
+    const context = await chromium.launchPersistentContext(profilePath, {
+        headless: false, // Chạy có giao diện
+        channel: 'chrome', // Dùng Chrome thật thay vì Chromium
+        viewport: null, // Full size
+        args: [
+            '--start-maximized',
+            '--disable-blink-features=AutomationControlled', // Ẩn bot
+            '--disable-infobars',
+            "--no-default-browser-check",
+            "--disable-notifications",
+        ],
+        downloadsPath: downloadPath, // Setup đường dẫn tải về
+        acceptDownloads: true,
+        permissions: []
+    });
 
-  if (!fs.existsSync(downloadDir)) {
-      fs.mkdirSync(downloadDir, { recursive: true });
-  }
+    const page = await context.pages()[0] || await context.newPage();
 
-  options.addArguments(
-    "--disable-infobars",
-    "--disable-notifications",
-    "--disable-popup-blocking"
-  );
-  
-  options.setUserPreferences({
-    "download.default_directory": downloadDir, // 🎯 Quan trọng: Set thư mục tải về động
-    "download.prompt_for_download": false,
-    "download.directory_upgrade": true,
-    "profile.password_manager_enabled": false,
-    "profile.default_content_setting_values.notifications": 2,
-    "safebrowsing.enabled": true // Tự động tải file an toàn
-  });
-
-  // 🔥 [MỚI] Bật Log Performance để bắt Token (Giống Tool 2)
-  const prefs = new logging.Preferences();
-  prefs.setLevel(logging.Type.PERFORMANCE, logging.Level.ALL);
-  options.setLoggingPrefs(prefs);
-  options.setPerfLoggingPrefs({ enableNetwork: true });
-
-  return new Builder()
-    .forBrowser("chrome")
-    .setChromeOptions(options)
-    .build();
+    return { context, page };
 }
