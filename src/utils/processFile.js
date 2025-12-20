@@ -20,28 +20,27 @@ export async function processFile(driverObj, filePath, account, logCallback) {
   try {
     // 1️⃣ Đăng nhập
     await loginStep(page, context, account);
-    await page.waitForTimeout(2000);
-    // Đóng popup hướng dẫn (nếu có)
-    // ⏳ Chờ popup hướng dẫn xuất hiện (tối đa 3s)
+    // ⚡️ XỬ LÝ POPUP THÔNG MINH (Sửa lại phần này)
+    // Không dùng waitForTimeout cứng nữa.
     try {
-      const popup = page.locator('[role="alertdialog"]');
+      // Xác định nút "Bỏ qua" hoặc nút đóng
+      // Dùng selector cụ thể vào nút bấm để Playwright chờ nút đó tương tác được
+      const skipBtn = page.locator('[role="alertdialog"] [data-action="skip"]');
 
-      await popup.waitFor({
-        state: "visible",
-        timeout: 3000,
-      });
-
-      const skipBtn = popup.locator('[data-action="skip"]');
-      await skipBtn.click();
+      // Lệnh click này sẽ tự động chờ nút xuất hiện trong tối đa 5000ms (5s)
+      // - Nếu popup hiện ở giây 0.2 -> Click ngay lập tức -> Code chạy tiếp (Rất nhanh).
+      // - Nếu popup hiện ở giây 4.0 -> Click ngay lúc đó.
+      // - Nếu sau 5s không có -> Nhảy xuống catch (coi như không có popup).
+      await skipBtn.click({ timeout: 5000 });
 
       console.log("✅ Đã đóng popup hướng dẫn.");
-    } catch {
-      console.log("⚠️ Không có popup hướng dẫn.");
+    } catch (e) {
+      // Lỗi này thường là TimeoutError (do không tìm thấy popup sau 5s) -> Kệ nó
+      // console.log("ℹ️ Không có popup hoặc đã tự tắt.");
     }
 
-    await page.waitForTimeout(1000);
-
-    await pressESC(page);
+    // Đề phòng popup loại khác, nhấn ESC nhẹ một cái (không chờ đợi)
+    await pressESC(page).catch(() => {});
 
     // 2️⃣ Set tốc độ
     await setVoiceSpeed(page);

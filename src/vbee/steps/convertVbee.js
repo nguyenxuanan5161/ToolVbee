@@ -37,55 +37,70 @@ export async function convertVbee(
 
   console.log(`⏳ Bắt đầu chuyển Part ${partIndex + 1} cho: ${account.email}`);
 
-  // 3. Click nút "Chuyển văn bản"
+  // =========================================================================
+  // 3. Click nút "Chuyển văn bản" & XỬ LÝ POPUP SỚM
+  // =========================================================================
   await page.click("#convert-tts");
   await pressESC(page);
 
   // 4. Xử lý Download
   // Playwright xử lý download sự kiện rất mượt
   console.log(`⬇️ [Part ${partIndex + 1}] Đang đợi nút Download...`);
+  console.log(`⬇️ [Part ${partIndex + 1}] Đang đợi nút Download...`);
 
   try {
     const downloadBtn = page.locator(".download-button").first();
-    // Đợi nút xuất hiện (tối đa 60s) [cite: 675]
-    await downloadBtn.waitFor({ state: "visible", timeout: 60000 });
 
-    // Setup sự kiện đợi download (phải setup TRƯỚC khi click)
+    // Đợi nút xuất hiện (tối đa 90s cho các file dài xử lý lâu)
+    await downloadBtn.waitFor({ state: "visible", timeout: 90000 });
+
+    // Setup listener lắng nghe sự kiện download TRƯỚC khi click
     const downloadPromise = page.waitForEvent("download");
 
-    // --- LOGIC CLICK AN TOÀN (RETRY VỚI ESC) ---
+    // --- VÒNG LẶP CLICK THÔNG MINH ---
+    // Thử click tối đa 3 lần. Nếu bị popup che -> Nhấn ESC -> Thử lại.
     let isClicked = false;
-    // Thử 2 lần click thường, nếu bị che thì nhấn ESC
-    for (let i = 0; i < 2; i++) {
+
+    for (let i = 0; i < 3; i++) {
       try {
-        // Click thường với timeout ngắn (3s) để phát hiện sớm nếu bị che
+        console.log(`🖱️ Thử click Download (Lần ${i + 1})...`);
+
+        // Thử click với timeout ngắn (3s).
+        // Nếu bị che bởi popup (not actionable), nó sẽ báo lỗi ngay thay vì treo mãi.
         await downloadBtn.click({ timeout: 3000 });
+
         isClicked = true;
-        break; // Click thành công -> thoát vòng lặp
+        break; // Click ngon lành -> thoát vòng lặp
       } catch (e) {
+        // Nếu lỗi (thường là do bị che), ta nhấn ESC để tắt cái popup đó đi
         console.log(
-          `⚠️ Download bị che khuất (Lần ${i + 1}). Đang nhấn ESC...`
+          `⚠️ Không click được (Lần ${
+            i + 1
+          }). Đang thử nhấn ESC để đóng popup...`
         );
-        // Nhấn ESC để đóng popup đang che [cite: 691]
         await pressESC(page);
+
+        // Chờ 1 xíu cho popup tắt hẳn rồi mới lặp lại
+        await page.waitForTimeout(1000);
       }
     }
 
-    // Nếu sau 2 lần vẫn chưa click được -> Dùng force: true (Click xuyên qua) [cite: 676]
+    // Nếu sau 3 lần click lịch sự không được -> Dùng biện pháp mạnh (Force Click)
     if (!isClicked) {
-      console.log("⚠️ Dùng Force Click (biện pháp cuối)...");
+      console.log("🔥 Dùng Force Click (Click xuyên qua popup)...");
       await downloadBtn.click({ force: true });
     }
-    // ---------------------------------------------
 
-    const download = await downloadPromise; // Đợi download bắt đầu
+    // Đợi quá trình tải xuống bắt đầu
+    const download = await downloadPromise;
 
     // Lưu file
     const saveDir = path.dirname(filePath);
     const savePath = path.join(saveDir, `${partName}.mp3`);
-    await download.saveAs(savePath); // [cite: 679]
+    await download.saveAs(savePath);
 
-    await page.waitForTimeout(3000);
+    // Chờ file ghi xong hẳn (ổn định hệ thống file)
+    await page.waitForTimeout(2000);
 
     console.log(
       `✅ [Part ${partIndex + 1}] Download thành công: ${path.basename(
@@ -94,8 +109,62 @@ export async function convertVbee(
     );
   } catch (e) {
     console.error(`❌ [Part ${partIndex + 1}] Lỗi download: ${e.message}`);
+
+    // Nếu thất bại ở Part 3 (thường do hết ký tự thật sự hoặc lỗi web), throw lỗi để dừng process
     throw e;
   }
+
+  // try {
+  //   const downloadBtn = page.locator(".download-button").first();
+  //   // Đợi nút xuất hiện (tối đa 60s) [cite: 675]
+  //   await downloadBtn.waitFor({ state: "visible", timeout: 60000 });
+
+  //   // Setup sự kiện đợi download (phải setup TRƯỚC khi click)
+  //   const downloadPromise = page.waitForEvent("download");
+
+  //   // --- LOGIC CLICK AN TOÀN (RETRY VỚI ESC) ---
+  //   let isClicked = false;
+  //   // Thử 2 lần click thường, nếu bị che thì nhấn ESC
+  //   for (let i = 0; i < 2; i++) {
+  //     try {
+  //       // Click thường với timeout ngắn (3s) để phát hiện sớm nếu bị che
+  //       await downloadBtn.click({ timeout: 3000 });
+  //       isClicked = true;
+  //       break; // Click thành công -> thoát vòng lặp
+  //     } catch (e) {
+  //       console.log(
+  //         `⚠️ Download bị che khuất (Lần ${i + 1}). Đang nhấn ESC...`
+  //       );
+  //       // Nhấn ESC để đóng popup đang che [cite: 691]
+  //       await pressESC(page);
+  //     }
+  //   }
+
+  //   // Nếu sau 2 lần vẫn chưa click được -> Dùng force: true (Click xuyên qua) [cite: 676]
+  //   if (!isClicked) {
+  //     console.log("⚠️ Dùng Force Click (biện pháp cuối)...");
+  //     await downloadBtn.click({ force: true });
+  //   }
+  //   // ---------------------------------------------
+
+  //   const download = await downloadPromise; // Đợi download bắt đầu
+
+  //   // Lưu file
+  //   const saveDir = path.dirname(filePath);
+  //   const savePath = path.join(saveDir, `${partName}.mp3`);
+  //   await download.saveAs(savePath); // [cite: 679]
+
+  //   await page.waitForTimeout(3000);
+
+  //   console.log(
+  //     `✅ [Part ${partIndex + 1}] Download thành công: ${path.basename(
+  //       savePath
+  //     )}`
+  //   );
+  // } catch (e) {
+  //   console.error(`❌ [Part ${partIndex + 1}] Lỗi download: ${e.message}`);
+  //   throw e;
+  // }
 
   console.log(`✅ Tải xong Part ${partIndex + 1} cho: ${account.email}`);
 }
