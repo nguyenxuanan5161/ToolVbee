@@ -62,41 +62,11 @@ export async function loginStep(page, context, account) {
     }
 
     // 4. Đợi điều hướng vào trong (Check url hoặc element)
-    // try {
-    //     await page.waitForURL('https://studio.vbee.vn/studio/text-to-speech', { timeout: 30000 });
-    //     console.log("🔐 Vào trang text_to_speech thành công!");
-    // } catch (e) {
-    //     console.log("Lỗi truy cập https://studio.vbee.vn/studio/text-to-speech: ", e);
-    // }
-
     try {
-        console.log("⏳ Đang đợi điều hướng sau đăng nhập...");
-        
-        // 1. Chấp nhận cả URL đúng HOẶC URL bị redirect sai (payments)
-        await page.waitForURL(/studio\/(text-to-speech|payments)/, { timeout: 30000 });
-
-        // 2. Kiểm tra nếu bị dính trang Payments/Khuyến mãi
-        if (page.url().includes("payments") || page.url().includes("utm_campaign")) {
-            console.log("⚠️ Bị Vbee đẩy sang trang Thanh toán/Quảng cáo. Đang cưỡng ép quay lại Studio...");
-            
-            // Bước quan trọng: Force điều hướng về trang đúng
-            await page.goto('https://studio.vbee.vn/studio/text-to-speech', { waitUntil: 'domcontentloaded' });
-            
-            // Chờ 3 giây để xem có bị đẩy lại không
-            await page.waitForTimeout(3000);
-
-            // 3. Kiểm tra lại lần cuối ("Chốt hạ")
-            if (page.url().includes("payments")) {
-                // Nếu vẫn bị đẩy lại => Tài khoản này đã HẾT HẠN hoặc BỊ KHÓA
-                throw new Error("ACC_EXPIRED: Tài khoản bị kẹt ở trang thanh toán (Không thể bypass).");
-            }
-        }
-
+        await page.waitForURL('https://studio.vbee.vn/studio/text-to-speech', { timeout: 30000 });
         console.log("🔐 Vào trang text_to_speech thành công!");
-
     } catch (e) {
-        // Ném lỗi ra ngoài để engine.js bắt được và đổi sang account khác
-        throw new Error(`Lỗi Login/Redirect: ${e.message}`);
+        console.log("Lỗi truy cập https://studio.vbee.vn/studio/text-to-speech: ", e);
     }
     
     // Đóng popup quảng cáo nếu có

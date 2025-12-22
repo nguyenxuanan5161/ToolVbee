@@ -14,6 +14,51 @@ export async function processFile(
   logCallback
 ) {
   const { context, page } = driverObj;
+  // ==================================================================
+  // 🛡️ LÁ CHẮN MẠNG V3: CHIẾN THUẬT "HỒN TRƯƠNG BA, DA HÀNG THỊT"
+  // ==================================================================
+  
+  await page.route('**/*', async route => {
+      const url = route.request().url();
+      
+      // 1. NẾU ĐỊNH VÀO PAYMENT -> MỞ TAB MỚI CHO NÓ, TAB CŨ GIỮ NGUYÊN
+      if (url.includes('/studio/payments') || url.includes('utm_source')) {
+          console.log(`🎭 DECOY: Vbee muốn sang Payment -> Mở tab mới cho nó, mình ở lại!`);
+          
+          // A. Mở tab mới (Decoy) load trang đó cho hệ thống vui
+          // Không dùng await để nó chạy ngầm, không chặn luồng chính
+          context.newPage().then(async (newPage) => {
+              try {
+                  // Load trang payment ở tab phụ
+                  await newPage.goto(url);
+                  // Đợi 5s cho nó load xong rồi tắt đi cho đỡ nặng máy
+                  await newPage.waitForTimeout(5000);
+                  await newPage.close();
+                  console.log("🗑️ Đã đóng tab Decoy (Payment).");
+              } catch (e) {}
+          });
+
+          // B. QUAN TRỌNG: Trả về 204 No Content cho trang hiện tại
+          // Trình duyệt sẽ hiểu là: "Yêu cầu thành công nhưng không có nội dung mới, hãy ở lại trang cũ."
+          // => Bot tiếp tục chạy mượt mà ở trang Studio, không bị reload, không bị lỗi ERR_FAILED.
+          return route.fulfill({
+              status: 204,
+              body: ''
+          });
+      }
+
+      // 2. Chặn các Script theo dõi (Giữ nguyên)
+      if (url.includes('google-analytics') || 
+          url.includes('facebook.net') || 
+          url.includes('hotjar') ||
+          url.includes('googletagmanager')) {
+           return route.abort(); 
+      }
+
+      // Các request khác cho qua
+      return route.continue();
+  });
+  // ==================================================================
   const baseName = path.basename(filePath, ".docx").replace(/_/g, " ");
   const saveDir = path.dirname(filePath); // Lấy thư mục để lưu file tải về
   console.log(`🔍 Kiểm tra file đã tồn tại trên Vbee: ${baseName}`);
@@ -98,6 +143,31 @@ export async function processFile(
           await page.waitForTimeout(2000);
           continue; // 👉 Sang part tiếp theo luôn, không convert nữa
         }
+
+        // ============================================================
+        // 🛡️ CHỐT CHẶN CỨU HỘ (Logic mới)
+        // ============================================================
+        // Vì Bot thao tác nhanh nên thường bị đá sang Payment ở bước này.
+        // Nếu phát hiện URL sai, ta cưỡng ép quay lại làm việc ngay.
+        
+        if (page.url().includes("payments") || page.url().includes("utm_campaign")) {
+             console.log(`🚨 BỊ REDIRECT (Phần ${i + 1}): Hệ thống đang cưỡng ép quay lại Studio...`);
+             
+             // 1. Quay lại trang studio
+             await page.goto('https://studio.vbee.vn/studio/text-to-speech', { waitUntil: 'domcontentloaded' });
+             
+             // 2. Chờ 3 giây để ổn định (Thay vì bạn phải đợi 2 phút)
+             await page.waitForTimeout(3000);
+             
+             // 3. Tắt popup nếu nó hiện lại trêu ngươi
+             try {
+                const closeBtn = page.locator('.brz-popup2__close, button.close-icon').first();
+                if (await closeBtn.isVisible({ timeout: 2000 })) await closeBtn.click();
+             } catch {}
+
+             console.log("✅ Đã quay lại bàn làm việc. Tiếp tục convert...");
+        }
+        // ============================================================
 
         // Nếu không có trong lịch sử thì mới Convert
         await convertVbee(page, account, chunkText, filePath, logWrapper, i);
