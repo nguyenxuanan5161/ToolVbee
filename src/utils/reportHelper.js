@@ -50,65 +50,85 @@ export function updateReportLine(projectPath, fileName, email, status, mp3Name =
     if (!fs.existsSync(reportPath)) return;
 
     let content = fs.readFileSync(reportPath, "utf-8");
-    
-    // Tìm dòng chứa fileName
-    // Regex tìm: TênFile ... | 📧 EmailCũ
-    const regex = new RegExp(`${fileName.replace(/\./g, '\\.')}.*?\\| 📧.*`, "g");
-    
-    let icon = "⏳";
-    let statusText = "Đang chạy...";
-    
-    if (status === 'success') {
-        icon = "✅";
-        statusText = `Có MP3 (${mp3Name})`;
-    } else if (status === 'error') {
-        icon = "❌";
-        statusText = "Chưa có MP3";
-    }
+    const lines = content.split("\n");
+    let updated = false;
 
-    const newLine = `${fileName}  →  ${icon} ${statusText} | 📧 ${email}`;
-    
-    if (content.match(regex)) {
-        content = content.replace(regex, newLine);
-    } else {
-        // Trường hợp chưa có thì append (hiếm)
-        content += `\n${newLine}`;
-    }
+    const newLines = lines.map(line => {
+        // Tìm đúng dòng bắt đầu bằng fileName
+        if (line.trim().startsWith(fileName) && line.includes("→")) {
+            let icon = "⏳";
+            let statusText = "Đang chạy...";
+            if (status === 'success') {
+                icon = "✅";
+                statusText = `Có MP3 (${mp3Name})`;
+            } else if (status === 'error') {
+                icon = "❌";
+                statusText = "Chưa có MP3";
+            }
 
-    fs.writeFileSync(reportPath, content, "utf8");
+            // Giữ lại thông tin Total nếu đã có (Quan trọng!)
+            let totalPartStr = "";
+            const totalMatch = line.match(/\|\s*Total:\s*\d+/);
+            if (totalMatch) {
+                totalPartStr = " " + totalMatch[0] + " "; // Giữ nguyên cục "| Total: X"
+            }
+            // Format chuẩn: Tên -> Icon Status | Total? | Email
+            // Nếu email truyền vào rỗng thì cố lấy email cũ từ dòng đó
+            let currentEmail = email;
+            if (!currentEmail) {
+                const mailMatch = line.match(/📧\s*([a-zA-Z0-9@._-]+)/);
+                if (mailMatch) currentEmail = mailMatch[1];
+            }
+            updated = true;
+            return `${fileName}  →  ${icon} ${statusText}${totalPartStr}| 📧 ${currentEmail}`;
+        }
+        return line;
+    });
+
+    if (updated) {
+        fs.writeFileSync(reportPath, newLines.join("\n"), "utf8");
+    }
 }
 
-// ✅ Hàm cập nhật tổng số phần vào Report
+// ✅ FIX LỖI "KHÔNG RÕ TỔNG": Cập nhật tổng số phần (Dùng vòng lặp an toàn)
 export function saveTotalPartsToReport(projectPath, fileName, totalParts) {
     const reportPath = path.join(projectPath, "report_check.txt");
     if (!fs.existsSync(reportPath)) return;
 
     let content = fs.readFileSync(reportPath, "utf-8");
-    const safeName = fileName.replace(/\./g, '\\.');
-    
-    // Regex tìm dòng của file này
-    const regexLine = new RegExp(`^${safeName}\\s+→.*`, "m");
-    const match = content.match(regexLine);
+    const lines = content.split("\n");
+    let updated = false;
 
-    if (match) {
-        let line = match[0];
-        // Nếu dòng này chưa có thông tin Total thì thêm vào, có rồi thì update
-        if (line.includes("| Total:")) {
-            line = line.replace(/\| Total: \d+/, `| Total: ${totalParts}`);
-        } else {
-            // Chèn Total vào trước Email hoặc cuối dòng trạng thái
-            // Format: Tên -> Trạng thái | Total: 4 | Email
-            const parts = line.split("|");
-            if (parts.length >= 2) {
-                // Chèn vào giữa Status và Email
-                line = `${parts[0]} | Total: ${totalParts} |${parts.slice(1).join("|")}`;
-            } else {
-                line += ` | Total: ${totalParts}`;
+    const newLines = lines.map(line => {
+        // Kiểm tra dòng bắt đầu bằng fileName
+        if (line.trim().startsWith(fileName) && line.includes("→")) {
+            // CASE 1: Đã có Total -> Update số
+            if (line.includes("| Total:")) {
+                updated = true;
+                return line.replace(/\|\s*Total:\s*\d+/, `| Total: ${totalParts}`);
+            } 
+            // CASE 2: Chưa có Total -> Chèn vào
+            else {
+                updated = true;
+                const parts = line.split("|");
+                // parts[0]: "File.docx -> Status"
+                // parts[1]: " 📧 email@..."
+                
+                if (parts.length >= 2) {
+                    // Chèn vào giữa Status và Email
+                    // Kết quả: "File... -> Status | Total: 5 | 📧 Email"
+                    return `${parts[0].trim()} | Total: ${totalParts} | ${parts.slice(1).join("|").trim()}`;
+                } else {
+                    // Chèn vào cuối nếu định dạng lạ
+                    return `${line.trim()} | Total: ${totalParts}`;
+                }
             }
         }
-        
-        content = content.replace(match[0], line);
-        fs.writeFileSync(reportPath, content, "utf8");
+        return line;
+    });
+
+    if (updated) {
+        fs.writeFileSync(reportPath, newLines.join("\n"), "utf8");
     }
 }
 

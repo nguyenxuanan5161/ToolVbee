@@ -23,9 +23,9 @@ export async function checkMp3Status(docxDir, mp3Dir, accountsList = []) {
         if (fileMatch) {
             const fName = fileMatch[1].trim();
             const emailMatch = line.match(/📧\s*([a-zA-Z0-9@._-]+)/);
-            // ✅ [MỚI] Regex lấy số Total
-            const totalMatch = line.match(/Total:\s*(\d+)/);
-            
+            // ✅ [FIX] Regex bắt Total mạnh mẽ hơn (không phân biệt hoa thường, khoảng cách)
+            const totalMatch = line.match(/Total:\s*(\d+)/i);
+
             reportInfoMap[fName] = {
                 email: emailMatch ? emailMatch[1].trim() : "Unknown",
                 total: totalMatch ? parseInt(totalMatch[1]) : 0 // Nếu không có thì = 0 (Check lỏng)
