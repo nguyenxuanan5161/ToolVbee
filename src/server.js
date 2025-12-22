@@ -13,6 +13,7 @@ import { Document, Packer, Paragraph } from "docx";
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
 import { scanForWatermarks, cutSelectedFiles } from "./utils/autoCut.js";
+import { checkMp3Status } from "./checkMp3Status.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -225,6 +226,32 @@ app.get("/api/reset-history", (req, res) => {
 });
 
 app.get("/api/account-stats", (req, res) => res.json(getAvailableAccounts()));
+
+// --- API 12: Manual Check Status (Mới) ---
+app.post("/api/check-status", async (req, res) => {
+    try {
+        const { projectPath } = req.body;
+        if (!projectPath || !fs.existsSync(projectPath)) {
+            return res.json({ success: false, message: "Project không tồn tại!" });
+        }
+
+        // Lấy danh sách account để truyền vào (phòng hờ logic fallback)
+        const accounts = getAllAccounts();
+        
+        // Gọi hàm checkMp3Status (Hàm này sẽ tự update file report_check.txt)
+        const missing = await checkMp3Status(projectPath, projectPath, accounts);
+
+        res.json({ 
+            success: true, 
+            missingCount: missing.length,
+            totalChecked: accounts.length, // Số liệu tượng trưng
+            message: `Đã kiểm tra xong! Còn thiếu ${missing.length} file.`
+        });
+    } catch (e) {
+        console.error(e);
+        res.json({ success: false, message: e.message });
+    }
+});
 
 // --- GLOBAL VARIABLES FOR SOCKET ---
 // Biến để quản lý lệnh dừng. Mỗi khi chạy mới sẽ reset object này.

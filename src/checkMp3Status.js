@@ -46,7 +46,10 @@ export async function checkMp3Status(docxDir, mp3Dir, accountsList = []) {
     const indexStr = getIndex(docx);
 
     // Tìm file MP3 tương ứng
-    const matched = mp3Files.find(mp3 => mp3.startsWith(indexStr + "_"));
+    const matched = mp3Files.find(mp3 => {
+        // Kiểm tra xem mp3 có bắt đầu bằng "01_" hoặc "01 " không
+        return mp3.startsWith(indexStr + "_") || mp3.startsWith(indexStr + " ");
+    });
     // 2. LOGIC XÁC ĐỊNH EMAIL (FIXED)
     let email = "Unknown";
     // Ưu tiên 1: Lấy từ report cũ (Chính xác nhất vì engine đã update realtime)

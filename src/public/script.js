@@ -610,4 +610,49 @@ async function executeCutAction() {
     }
 }
 
+// --- NEW FUNCTION: MANUAL CHECK STATUS ---
+async function handleCheckStatus() {
+    if (!currentProjectPath) return alert("Chưa chọn Project nào!");
+
+    const btn = document.querySelector('button[onclick="handleCheckStatus()"]');
+    const originalText = btn.innerHTML;
+    
+    // 1. Hiệu ứng Loading
+    btn.innerHTML = "⏳ Checking...";
+    btn.disabled = true;
+
+    try {
+        // 2. Gọi API Check
+        const res = await fetch('/api/check-status', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ projectPath: currentProjectPath })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            // 3. Thông báo kết quả
+            console.log(data.message);
+            
+            // 4. QUAN TRỌNG: Reload lại Project để bảng cập nhật màu xanh/đỏ từ report mới
+            // Lấy tên folder từ currentProjectPath (VD: projects/2025...) -> 2025...
+            const folderName = document.getElementById('currentProject').innerText;
+            if (folderName && folderName !== '---') {
+                await openProject(folderName); // Hàm này đã có sẵn trong script.js
+            }
+            
+            alert(`✅ Kiểm tra hoàn tất!\n- Số file thiếu: ${data.missingCount}\n(Bảng trạng thái đã được cập nhật)`);
+
+        } else {
+            alert("❌ Lỗi: " + data.message);
+        }
+    } catch (e) {
+        alert("Lỗi kết nối: " + e.message);
+    } finally {
+        // 5. Reset nút
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+}
+
 updateStats();
