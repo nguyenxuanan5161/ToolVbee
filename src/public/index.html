@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tool Auto Vbee Pro 3.0 (Redesigned)</title>
+    <title>Tool Auto Vbee Pro 4.0 (bypass cloudflare)</title>
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -121,6 +121,10 @@
                             <span class="text-[10px] text-gray-400">Luồng:</span>
                             <input type="number" id="threadCount" value="1" min="1" max="10" 
                                 class="w-8 bg-transparent text-white text-xs text-center outline-none font-bold">
+
+                            <div class="w-px h-3 bg-gray-700 mx-1"></div>
+                            <span class="text-[10px] text-gray-400">Speed:</span>
+                            <input type="number" id="speedInput" value="1.15" step="0.05" min="0.5" max="2.0" class="w-10 bg-transparent text-yellow-400 text-xs text-center outline-none font-bold">
                         </div>
                     </div>
 

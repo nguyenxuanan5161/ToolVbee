@@ -265,7 +265,8 @@ io.on("connection", (socket) => {
     // Reset lệnh dừng
     activeStopSignal = { stop: false, pause: false }; // Reset cả pause
 
-    const { filesList, projectPath, threads, specificAccounts } = data; // Nhận thêm specificAccounts
+    const { filesList, projectPath, threads, specificAccounts, speed } = data
+    const speedParam = speed || 1.15; // Mặc định 1.15 nếu thiếu
     const concurrency = threads || 1;
 
     let selectedAccounts = [];
@@ -288,7 +289,7 @@ io.on("connection", (socket) => {
 
     socket.emit("log_message", `🚀 Kích hoạt ${concurrency} luồng song song (Account mới).`);
     // Truyền activeStopSignal xuống engine
-    await startAutomation(socket, selectedAccounts, projectPath, filesList, concurrency, activeStopSignal);
+    await startAutomation(socket, selectedAccounts, projectPath, filesList, concurrency, speedParam, activeStopSignal);
   });
 
   // 2. CHẠY LẠI (RETRY) - DÙNG ACC CŨ
@@ -296,7 +297,8 @@ io.on("connection", (socket) => {
     // Reset lệnh dừng
     activeStopSignal = { stop: false };
 
-    const { filesList, projectPath, threads } = data;
+    const { filesList, projectPath, threads, speed } = data;
+    const speedParam = speed || 1.15;
     const concurrency = threads || 1;
     
     // Tra cứu lại acc cũ từ CSV
@@ -321,7 +323,7 @@ io.on("connection", (socket) => {
     }
 
     socket.emit("log_message", `🔄 RETRY: Chạy ${concurrency} luồng với ${accountsForRetry.length} tài khoản cũ...`);
-    await startAutomation(socket, accountsForRetry, projectPath, filesList, concurrency, activeStopSignal);
+    await startAutomation(socket, accountsForRetry, projectPath, filesList, concurrency, speedParam, activeStopSignal);
   });
 
   // 3. 🛑 LỆNH DỪNG (STOP)

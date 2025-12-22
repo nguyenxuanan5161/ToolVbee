@@ -5,7 +5,7 @@ import { convertVbee, setVoiceSpeed } from "../vbee/steps/convertVbee.js";
 import { pressESC } from "./waitHelper.js";
 
 // ✅ Cập nhật: Nhận thêm tham số logCallback để báo cáo về Web/Socket
-export async function processFile(driverObj, filePath, account, logCallback) {
+export async function processFile(driverObj, filePath, account, speed, logCallback) {
   const { context, page } = driverObj;
   const baseName = path.basename(filePath, ".docx").replace(/_/g, " ");
   const saveDir = path.dirname(filePath); // Lấy thư mục để lưu file tải về
@@ -31,7 +31,7 @@ export async function processFile(driverObj, filePath, account, logCallback) {
     await pressESC(page).catch(() => {});
 
     // 2️⃣ Set tốc độ
-    await setVoiceSpeed(page);
+    await setVoiceSpeed(page, speed);
     // 3️⃣ Đọc và chia nhỏ file
     let fullText = "";
     try {
@@ -51,12 +51,12 @@ export async function processFile(driverObj, filePath, account, logCallback) {
     }
 
     // Tách thành mảng các câu
-    const chunks = splitIntoChunks(fullText, 3);
+    const chunks = splitIntoChunks(fullText, 1000);
     console.log(
       `📦 File ${baseName} (dài ${fullText.length} kí tự) được chia làm ${chunks.length} phần lớn.`
     );
 
-    // 4️⃣ Vòng lặp gửi từng phần (chỉ lặp 3 lần)
+    // 4️⃣ Vòng lặp gửi từng phần
     let successCount = 0;
     const saveDir = path.dirname(filePath); // ✅ Đảm bảo dòng này có để lấy đường dẫn lưu
     for (let i = 0; i < chunks.length; i++) {
@@ -271,27 +271,23 @@ function splitIntoSentences(text) {
   return text.match(sentenceRegex) || [text];
 }
 
-// Hàm chia văn bản thành n phần (không cắt giữa câu)
-function splitIntoChunks(text, numberOfParts) {
+// Hàm chia văn bản thành các phần dựa trên giới hạn ký tự (Smart Split)
+function splitIntoChunks(text, maxChars = 1000) {
   // 1. Tách toàn bộ thành các câu nhỏ trước
   const sentences = splitIntoSentences(text);
-
-  const totalLength = text.length;
-  const targetChunkSize = Math.ceil(totalLength / numberOfParts); // Kích thước mục tiêu mỗi phần
 
   let chunks = [];
   let currentChunk = "";
 
   for (let sentence of sentences) {
-    currentChunk += sentence; // Cộng dồn câu
-
-    // 2. Nếu độ dài cục hiện tại >= mục tiêu VÀ chưa phải cục cuối cùng
-    if (
-      currentChunk.length >= targetChunkSize &&
-      chunks.length < numberOfParts - 1
-    ) {
-      chunks.push(currentChunk.trim());
-      currentChunk = ""; // Reset cho cục mới
+    // Nếu cộng thêm câu này mà vượt quá giới hạn thì đẩy chunk cũ đi, tạo chunk mới
+    if ((currentChunk + sentence).length > maxChars) {
+      if (currentChunk.trim().length > 0) {
+        chunks.push(currentChunk.trim());
+      }
+      currentChunk = sentence; // Bắt đầu chunk mới với câu hiện tại
+    } else {
+      currentChunk += sentence; // Cộng dồn nếu chưa vượt quá
     }
   }
 

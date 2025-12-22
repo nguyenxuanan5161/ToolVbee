@@ -17,8 +17,7 @@ function updateTaskStatus(socket, fileName, status, message = "") {
 }
 
 // CẬP NHẬT: Nhận thêm tham số stopSignal (Object tham chiếu)
-export async function startAutomation(socket, initialAccounts, projectPath, filesListFromClient, concurrencyLimit = 1, stopSignal) {
-  const MAX_RETRIES = 2; 
+export async function startAutomation(socket, initialAccounts, projectPath, filesListFromClient, concurrencyLimit = 1, speed = 1.15, stopSignal) {  const MAX_RETRIES = 2; 
   let attempt = 0;
   
   try {
@@ -92,7 +91,7 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
                     return false; 
                 }
 
-                await processFile(driverObj, task.filePath, task.account, (f, e, success, msg) => {
+                await processFile(driverObj, task.filePath, task.account, speed, (f, e, success, msg) => {
                     const status = success ? "success" : "error";
                     updateTaskStatus(socket, task.fileName, status, msg);
 

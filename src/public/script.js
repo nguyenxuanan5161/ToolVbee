@@ -257,10 +257,12 @@ function setRunningState(isRunning) {
 function runBot() {
     setRunningState(true);
     const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
+    const speedVal = parseFloat(document.getElementById('speedInput').value) || 1.15;
     socket.emit('start_bot', { 
         filesList: currentFilesList, 
         projectPath: currentProjectPath, 
         threads: threadCount,
+        speed: speedVal,
         specificAccounts: manualSelectedAccounts
     });
 }
@@ -279,7 +281,8 @@ function retrySelected() {
     
     setRunningState(true);
     const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
-    socket.emit('retry_bot', { filesList: filesToRetry, projectPath: currentProjectPath, threads: threadCount });
+    const speedVal = parseFloat(document.getElementById('speedInput').value) || 1.15;
+    socket.emit('retry_bot', { filesList: filesToRetry, projectPath: currentProjectPath, threads: threadCount, speed: speedVal });
 }
 
 function stopBot() {

@@ -114,63 +114,12 @@ export async function convertVbee(
     throw e;
   }
 
-  // try {
-  //   const downloadBtn = page.locator(".download-button").first();
-  //   // Đợi nút xuất hiện (tối đa 60s) [cite: 675]
-  //   await downloadBtn.waitFor({ state: "visible", timeout: 60000 });
-
-  //   // Setup sự kiện đợi download (phải setup TRƯỚC khi click)
-  //   const downloadPromise = page.waitForEvent("download");
-
-  //   // --- LOGIC CLICK AN TOÀN (RETRY VỚI ESC) ---
-  //   let isClicked = false;
-  //   // Thử 2 lần click thường, nếu bị che thì nhấn ESC
-  //   for (let i = 0; i < 2; i++) {
-  //     try {
-  //       // Click thường với timeout ngắn (3s) để phát hiện sớm nếu bị che
-  //       await downloadBtn.click({ timeout: 3000 });
-  //       isClicked = true;
-  //       break; // Click thành công -> thoát vòng lặp
-  //     } catch (e) {
-  //       console.log(
-  //         `⚠️ Download bị che khuất (Lần ${i + 1}). Đang nhấn ESC...`
-  //       );
-  //       // Nhấn ESC để đóng popup đang che [cite: 691]
-  //       await pressESC(page);
-  //     }
-  //   }
-
-  //   // Nếu sau 2 lần vẫn chưa click được -> Dùng force: true (Click xuyên qua) [cite: 676]
-  //   if (!isClicked) {
-  //     console.log("⚠️ Dùng Force Click (biện pháp cuối)...");
-  //     await downloadBtn.click({ force: true });
-  //   }
-  //   // ---------------------------------------------
-
-  //   const download = await downloadPromise; // Đợi download bắt đầu
-
-  //   // Lưu file
-  //   const saveDir = path.dirname(filePath);
-  //   const savePath = path.join(saveDir, `${partName}.mp3`);
-  //   await download.saveAs(savePath); // [cite: 679]
-
-  //   await page.waitForTimeout(3000);
-
-  //   console.log(
-  //     `✅ [Part ${partIndex + 1}] Download thành công: ${path.basename(
-  //       savePath
-  //     )}`
-  //   );
-  // } catch (e) {
-  //   console.error(`❌ [Part ${partIndex + 1}] Lỗi download: ${e.message}`);
-  //   throw e;
-  // }
-
   console.log(`✅ Tải xong Part ${partIndex + 1} cho: ${account.email}`);
 }
 
-export async function setVoiceSpeed(page) {
-  const speedValue = "1.15";
+export async function setVoiceSpeed(page, speed = 1.15) {
+  const speedValue = speed.toString();
+
   try {
     // Mở menu speed
     await page.click('[data-id="custom-voice-speed"] .MuiIconButton-root');
@@ -179,16 +128,24 @@ export async function setVoiceSpeed(page) {
     const option = page.locator(
       `li[data-speed='${speedValue}'], li:has-text('${speedValue}x')`
     );
-    await option.click();
-    console.log(`⚡ Đã set tốc độ: ${speedValue}`);
+    // Nếu có trong list thì click
+    if (await option.count() > 0) {
+      await option.click();
+      console.log(`⚡ Đã set tốc độ (List): ${speedValue}`);
+    } else {
+      // Fallback: Nếu không có trong list thì nhập tay (Input)
+      throw new Error("Not in list");
+    }
   } catch (e) {
     // Fallback nhập tay
     try {
       const input = page.locator('[data-id="custom-voice-speed"] input');
+      await input.click({ clickCount: 3 });
       await input.fill(`${speedValue}x`);
       await input.press("Enter");
+      console.log(`⚡ Đã set tốc độ (Input): ${speedValue}`);
     } catch (err) {
-      console.log("⚠️ Không set được tốc độ.");
+      console.log(`⚠️ Không set được tốc độ ${speedValue}: ${err.message}`);
     }
   }
 }
