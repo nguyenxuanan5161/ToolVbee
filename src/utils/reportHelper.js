@@ -78,6 +78,40 @@ export function updateReportLine(projectPath, fileName, email, status, mp3Name =
     fs.writeFileSync(reportPath, content, "utf8");
 }
 
+// ✅ Hàm cập nhật tổng số phần vào Report
+export function saveTotalPartsToReport(projectPath, fileName, totalParts) {
+    const reportPath = path.join(projectPath, "report_check.txt");
+    if (!fs.existsSync(reportPath)) return;
+
+    let content = fs.readFileSync(reportPath, "utf-8");
+    const safeName = fileName.replace(/\./g, '\\.');
+    
+    // Regex tìm dòng của file này
+    const regexLine = new RegExp(`^${safeName}\\s+→.*`, "m");
+    const match = content.match(regexLine);
+
+    if (match) {
+        let line = match[0];
+        // Nếu dòng này chưa có thông tin Total thì thêm vào, có rồi thì update
+        if (line.includes("| Total:")) {
+            line = line.replace(/\| Total: \d+/, `| Total: ${totalParts}`);
+        } else {
+            // Chèn Total vào trước Email hoặc cuối dòng trạng thái
+            // Format: Tên -> Trạng thái | Total: 4 | Email
+            const parts = line.split("|");
+            if (parts.length >= 2) {
+                // Chèn vào giữa Status và Email
+                line = `${parts[0]} | Total: ${totalParts} |${parts.slice(1).join("|")}`;
+            } else {
+                line += ` | Total: ${totalParts}`;
+            }
+        }
+        
+        content = content.replace(match[0], line);
+        fs.writeFileSync(reportPath, content, "utf8");
+    }
+}
+
 // --- XỬ LÝ GLOBAL SERVER LOG ---
 
 export function addToGlobalLog(projectName, fileName, email, status, message) {

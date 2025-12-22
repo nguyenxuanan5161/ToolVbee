@@ -1,34 +1,37 @@
 import fs from "fs";
 import path from "path";
 
-// Tham số thứ 3: accountsList dùng để tra cứu email
 export async function checkMp3Status(docxDir, mp3Dir, accountsList = []) {
   const resolvedDocxDir = path.isAbsolute(docxDir) ? docxDir : path.resolve(docxDir);
   const resolvedMp3Dir = path.isAbsolute(mp3Dir) ? mp3Dir : path.resolve(mp3Dir);
 
   if (!fs.existsSync(resolvedDocxDir)) return [];
-  if (!fs.existsSync(resolvedMp3Dir)) return [];
 
   const docxFiles = fs.readdirSync(resolvedDocxDir).filter(f => f.endsWith(".docx"));
   const mp3Files = fs.readdirSync(resolvedMp3Dir).filter(f => f.endsWith(".mp3"));
 
-  // 1. ĐỌC REPORT CŨ ĐỂ LẤY LỊCH SỬ EMAIL (QUAN TRỌNG)
   const reportPath = path.join(resolvedDocxDir, "report_check.txt");
-  let emailMap = {};
+  
+  // Map lưu thông tin từ Report cũ: { "ten_file.docx": { email: "...", total: 4 } }
+  let reportInfoMap = {};
 
   if (fs.existsSync(reportPath)) {
     const content = fs.readFileSync(reportPath, "utf-8");
-      const lines = content.split("\n");
-      lines.forEach(line => {
-          // Regex lấy tên file ở đầu dòng và email
-          const fileMatch = line.match(/^(.+?\.docx)/);
-          const emailMatch = line.match(/📧\s*([a-zA-Z0-9@._-]+)/);          
-          
-          if (fileMatch && emailMatch) {
-              const fName = fileMatch[1].trim();
-              emailMap[fName] = emailMatch[1].trim();
-          }
-      });
+    const lines = content.split("\n");
+    lines.forEach(line => {
+        const fileMatch = line.match(/^(.+?\.docx)/);
+        if (fileMatch) {
+            const fName = fileMatch[1].trim();
+            const emailMatch = line.match(/📧\s*([a-zA-Z0-9@._-]+)/);
+            // ✅ [MỚI] Regex lấy số Total
+            const totalMatch = line.match(/Total:\s*(\d+)/);
+            
+            reportInfoMap[fName] = {
+                email: emailMatch ? emailMatch[1].trim() : "Unknown",
+                total: totalMatch ? parseInt(totalMatch[1]) : 0 // Nếu không có thì = 0 (Check lỏng)
+            };
+        }
+    });
   }
 
   const getIndex = (filename) => {
@@ -37,47 +40,75 @@ export async function checkMp3Status(docxDir, mp3Dir, accountsList = []) {
   };
 
   let foundCount = 0;
-  let report = "📋 Báo cáo kiểm tra file MP3\n====================================\n\n";
-
+  let report = "📋 Báo cáo kiểm tra file MP3 (Strict Mode)\n====================================\n\n";
   const missingFiles = [];
 
   for (let i = 0; i < docxFiles.length; i++) {
     const docx = docxFiles[i];
     const indexStr = getIndex(docx);
+    
+    // 1. Tìm các file MP3 thực tế trên ổ cứng
+    const relatedMp3s = mp3Files.filter(mp3 => 
+        mp3.startsWith(indexStr + "_") || mp3.startsWith(indexStr + " ")
+    );
 
-    // Tìm file MP3 tương ứng
-    const matched = mp3Files.find(mp3 => {
-        // Kiểm tra xem mp3 có bắt đầu bằng "01_" hoặc "01 " không
-        return mp3.startsWith(indexStr + "_") || mp3.startsWith(indexStr + " ");
-    });
-    // 2. LOGIC XÁC ĐỊNH EMAIL (FIXED)
+    // 2. Lấy thông tin kỳ vọng (Expected)
     let email = "Unknown";
-    // Ưu tiên 1: Lấy từ report cũ (Chính xác nhất vì engine đã update realtime)
-    if (emailMap[docx]) {
-        email = emailMap[docx];
-    }
-    // Ưu tiên 2: Chỉ lấy từ accountsList nếu ĐÂY LÀ LẦN CHẠY FULL (số acc >= số file)
-    // Nếu là Retry (số acc < số file), việc lấy theo index [i] là SAI LẦM
-    else if (accountsList.length >= docxFiles.length && accountsList[i]) {
+    let expectedTotal = 0;
+
+    if (reportInfoMap[docx]) {
+        email = reportInfoMap[docx].email;
+        expectedTotal = reportInfoMap[docx].total;
+    } else if (accountsList[i]) {
         email = accountsList[i].email;
     }
 
-    if (matched) {
-      report += `${docx}  →  ✅ Có MP3 (${matched}) | 📧 ${email}\n`;
-      foundCount++;
+    // 3. SO SÁNH (Logic quan trọng nhất)
+    const actualCount = relatedMp3s.length;
+    let statusLine = "";
+    let isSuccess = false;
+
+    if (expectedTotal > 0) {
+        // ✅ CHẾ ĐỘ CHẶT CHẼ (Biết chính xác cần bao nhiêu file)
+        if (actualCount >= expectedTotal) {
+            statusLine = `✅ Đủ bộ ${actualCount}/${expectedTotal} phần`;
+            isSuccess = true;
+        } else if (actualCount > 0) {
+            statusLine = `❌ THIẾU FILE: Mới có ${actualCount}/${expectedTotal} phần`;
+            isSuccess = false;
+        } else {
+            statusLine = `❌ Chưa có file nào (0/${expectedTotal})`;
+            isSuccess = false;
+        }
     } else {
-      report += `${docx}  →  ❌ Chưa có MP3 | 📧 ${email}\n`;
-      missingFiles.push({
-        name: docx,
-        path: path.join(resolvedDocxDir, docx),
-        email: email 
-      });
+        // ⚠️ CHẾ ĐỘ LỎNG (Cho các file cũ chưa có thông tin Total)
+        if (actualCount > 0) {
+            statusLine = `✅ Tìm thấy ${actualCount} phần (Không rõ tổng)`;
+            isSuccess = true; // Tạm chấp nhận
+        } else {
+            statusLine = `❌ Chưa có MP3`;
+            isSuccess = false;
+        }
+    }
+
+    // 4. Ghi Report & Push list thiếu
+    // Lưu lại cả Total vào report mới để lần sau check tiếp
+    const totalStr = expectedTotal > 0 ? `| Total: ${expectedTotal} ` : "";
+    report += `${docx}  →  ${statusLine} ${totalStr}| 📧 ${email}\n`;
+
+    if (isSuccess) {
+        foundCount++;
+    } else {
+        missingFiles.push({
+            name: docx,
+            path: path.join(resolvedDocxDir, docx),
+            email: email,
+            status: 'missing_parts'
+        });
     }
   }
 
-  report += `\n📊 Tổng: ${docxFiles.length} file | ✅ ${foundCount} có MP3 | ❌ ${missingFiles.length} chưa có\n`;
-  
-  // Ghi đè lại file report với thông tin đầy đủ và đúng vị trí
+  report += `\n📊 Tổng: ${docxFiles.length} file | ✅ ${foundCount} Đủ bộ | ❌ ${missingFiles.length} Lỗi/Thiếu\n`;
   fs.writeFileSync(reportPath, report, "utf8");
   
   console.log(report);

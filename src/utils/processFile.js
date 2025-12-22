@@ -3,9 +3,16 @@ import path from "path";
 import { extractDocxText } from "./fileHelper.js";
 import { convertVbee, setVoiceSpeed } from "../vbee/steps/convertVbee.js";
 import { pressESC } from "./waitHelper.js";
+import { saveTotalPartsToReport } from "./reportHelper.js";
 
 // ✅ Cập nhật: Nhận thêm tham số logCallback để báo cáo về Web/Socket
-export async function processFile(driverObj, filePath, account, speed, logCallback) {
+export async function processFile(
+  driverObj,
+  filePath,
+  account,
+  speed,
+  logCallback
+) {
   const { context, page } = driverObj;
   const baseName = path.basename(filePath, ".docx").replace(/_/g, " ");
   const saveDir = path.dirname(filePath); // Lấy thư mục để lưu file tải về
@@ -52,24 +59,23 @@ export async function processFile(driverObj, filePath, account, speed, logCallba
 
     // Tách thành mảng các câu
     const chunks = splitIntoChunks(fullText, 1000);
-    console.log(
-      `📦 File ${baseName} (dài ${fullText.length} kí tự) được chia làm ${chunks.length} phần lớn.`
-    );
+    console.log(`📦 File chia làm ${chunks.length} phần (Max 1000 chars/phần).`);
+
+    // ✅ [MỚI] Ghi ngay số lượng phần vào Report để checkMp3Status dùng làm mốc so sánh
+    // Tham số thứ 1 là projectPath (chính là saveDir nếu cấu trúc thư mục chuẩn)
+    // Hoặc bạn truyền projectPath từ engine xuống. Ở đây ta dùng saveDir tạm.
+    saveTotalPartsToReport(saveDir, path.basename(filePath), chunks.length);
 
     // 4️⃣ Vòng lặp gửi từng phần
     let successCount = 0;
-    const saveDir = path.dirname(filePath); // ✅ Đảm bảo dòng này có để lấy đường dẫn lưu
+    let errorDetails = []; // Lưu lại lỗi chi tiết của từng phần
+
     for (let i = 0; i < chunks.length; i++) {
       const chunkText = chunks[i].trim();
       const partName = `${baseName}_part_${i + 1}`; 
       const savePath = path.join(saveDir, `${partName}.mp3`);
 
-      // Log độ dài để kiểm soát
-      console.log(
-        `⏳ Đang xử lý Phần ${i + 1}/${chunks.length} (Độ dài: ${
-          chunkText.length
-        } ký tự)...`
-      );
+      console.log(`⏳ Đang xử lý Phần ${i + 1}/${chunks.length}...`);
 
       try {
         await pressESC(page).catch(() => {});
@@ -98,23 +104,42 @@ export async function processFile(driverObj, filePath, account, speed, logCallba
         successCount++;
       } catch (err) {
         console.log(`❌ Lỗi Phần ${i + 1}: ${err.message}`);
+        errorDetails.push(`P${i + 1}: ${err.message}`);
       }
     }
 
-    // 5️⃣ Tổng kết
-    if (successCount > 0) {
+    // --- GIAI ĐOẠN 3: TỔNG KẾT (QUAN TRỌNG NHẤT) ---
+
+    // CASE 1: HOÀN HẢO (100%)
+    if (successCount === chunks.length) {
       logWrapper(
-        baseName,
-        account.email,
-        true,
-        `Đã tải ${successCount}/${chunks.length} phần (Tránh watermark)`
+        baseName, 
+        account.email, 
+        true, // STATUS: SUCCESS (XANH)
+        `✅ Đã tải đủ ${successCount}/${chunks.length} phần.`
       );
-    } else {
-      logWrapper(baseName, account.email, false, "Không tải được phần nào");
+    } 
+    // CASE 2: THIẾU FILE (PARTIAL SUCCESS) -> BÁO LỖI ĐỂ RETRY
+    else if (successCount > 0 && successCount < chunks.length) {
+      logWrapper(
+        baseName, 
+        account.email, 
+        false, // STATUS: ERROR (ĐỎ) - Quan trọng để hiện nút Retry
+        `⚠️ THIẾU FILE: Chỉ được ${successCount}/${chunks.length} phần. (Lỗi: ${errorDetails.join(', ')})`
+      );
+    } 
+    // CASE 3: THẤT BẠI TOÀN TẬP (0%)
+    else {
+      logWrapper(
+        baseName, 
+        account.email, 
+        false, // STATUS: ERROR (ĐỎ)
+        `❌ Thất bại toàn bộ (${errorDetails[0] || 'Lỗi không xác định'})`
+      );
     }
   } catch (err) {
     console.log("❌ Lỗi trong quá trình processFile:", err.message);
-    logWrapper(baseName, account.email, false, err.message);
+    logWrapper(baseName, account.email, false, `Sys Err: ${err.message}`);
   } finally {
     // Đóng driver sau khi xong 1 file
     await context.close();
@@ -209,59 +234,6 @@ async function closeHistoryPanel(page) {
     /* Ignore */
   }
 }
-
-// 🔎 Kiểm tra file đã có trong danh sách và tải xuống nếu có
-// export async function checkAndDownloadIfExists(driver, baseName) {
-//   try {
-//     await driver.sleep(2000); // đợi danh sách load
-//     const rows = await driver.findElements(By.css("tr.MuiTableRow-root.body-row"));
-//     const limit = Math.min(rows.length, 5); // Kiểm tra 5 file gần nhất
-
-//     for (let i = 0; i < limit; i++) {
-//       const row = rows[i];
-//       const nameElement = await row.findElement(By.css(".title-text p"));
-//       const fileName = await nameElement.getText();
-
-//       // So khớp tên (lấy 15 ký tự đầu để so sánh tương đối)
-//       if (fileName.startsWith(baseName.slice(0, 15))) {
-//         console.log(`✅ Tìm thấy file khớp trên web: ${fileName}`);
-
-//         const downloadBtn = await row.findElement(By.css('[data-id="download-req-audio"] button'));
-//         await driver.executeScript("arguments[0].scrollIntoView(true);", downloadBtn);
-//         await downloadBtn.click();
-
-//         await driver.sleep(5000); // Đợi tải lâu chút cho chắc
-//         console.log("💾 Đã click nút tải xuống file trùng khớp.");
-//         return true;
-//       }
-//     }
-
-//     console.log("⚠️ Không tìm thấy file trùng trong lịch sử.");
-//     await closeHistoryPanel(driver);
-//     return false;
-//   } catch (err) {
-//     console.log("⚠️ Lỗi khi kiểm tra lịch sử:", err.message);
-//     return false;
-//   }
-// }
-
-// 📂 Mở panel danh sách
-// async function openHistoryPanel(driver) {
-//   try {
-//     const expandBtn = await driver.wait(until.elementLocated(By.css("button.expand-icon")), 5000);
-//     await driver.executeScript("arguments[0].scrollIntoView(true);", expandBtn);
-//     await expandBtn.click();
-//     await driver.wait(until.elementLocated(By.css(".audio-item, .audio-list, .MuiCollapse-entered")), 5000);
-//   } catch (err) { console.log("⚠️ Không thể mở lịch sử:", err.message); }
-// }
-
-// async function closeHistoryPanel(driver) {
-//   try {
-//     const expandBtn = await driver.wait(until.elementLocated(By.css("button.expand-icon")), 5000);
-//     await driver.executeScript("arguments[0].scrollIntoView(true);", expandBtn);
-//     await expandBtn.click();
-//   } catch (err) { /* Ignore */ }
-// }
 
 // Hàm tách câu (dùng Regex giống countText.js)
 function splitIntoSentences(text) {
