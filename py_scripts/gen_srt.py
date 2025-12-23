@@ -24,8 +24,8 @@ def format_timestamp(seconds):
 
 def generate_srt():
     try:
-        # 2. Load Model Whisper (dùng 'base' cho cân bằng giữa tốc độ và chính xác)
-        print(f"--- [SRT Generator] Loading Whisper Model...", flush=True)
+        # 2. Load Model Whisper (dùng 'base')
+        print(f"--- [SRT Generator] Loading Whisper Model (base)...", flush=True)
         model = whisper.load_model("base")
 
         # 3. Transcribe file audio
