@@ -12,7 +12,7 @@ import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistor
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
-import { analyzeMp3Background, scanForWatermarks, cutSelectedFiles, setWorkerLimit } from "./utils/autoCut.js";
+import { scanForWatermarks, cutSelectedFiles, setWorkerLimit } from "./utils/autoCut.js";
 import { checkMp3Status } from "./checkMp3Status.js";
 
 const app = express();

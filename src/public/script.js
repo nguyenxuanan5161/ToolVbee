@@ -579,7 +579,7 @@ function renderCutTable(items) {
                 ${isSus ? `<span class="text-[9px] bg-red-600 text-white px-1 rounded">DETECTED: ${item.detectedKeyword || 'Watermark'}</span>` : ''}
             </td>
             <td class="p-2 font-mono text-yellow-500 font-bold align-top pt-3 text-center">
-                ${item.timeStr !== "N/A" ? item.timeStr.split('.')[0] : '--:--'}
+                ${(item.timeStr && item.timeStr !== "N/A") ? item.timeStr.split('.')[0] : '--:--'}
             </td>
             <td class="p-2 align-top">
                 <div class="text-[11px] text-gray-400 bg-gray-900/50 p-2 rounded border border-gray-800 h-24 overflow-y-auto custom-scrollbar whitespace-pre-wrap leading-relaxed">

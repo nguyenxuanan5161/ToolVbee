@@ -2,336 +2,367 @@
 import fs from "fs";
 import path from "path";
 import { spawnSync, spawn, execSync } from "child_process";
+import { toNonAccentVietnamese } from "./fileHelper.js";
 
-// --- CẤU HÌNH QUEUE ---
-let MAX_CONCURRENT_WORKERS = 2; // ⚡ Giới hạn 2 file chạy cùng lúc
-let activeWorkers = 0;
-const processingQueue = []; // Hàng đợi chứa các file cần xử lý
-const KEYWORDS_FILE = path.resolve("src/configs/watermark_keywords.json");
+// --- CẤU HÌNH ---
 const CACHE_FILE = "watermark_cache.json";
+const KEYWORDS_FILE = path.resolve("src/configs/watermark_keywords.json");
+let MAX_CONCURRENT = 2; // Giới hạn số luồng chạy cùng lúc
 
-// --- CÁC HÀM HELPER GIỮ NGUYÊN ---
+// --- HELPER: Cache System ---
+function readCache(projectPath) {
+  const cachePath = path.join(projectPath, CACHE_FILE);
+  if (!fs.existsSync(cachePath)) return [];
+  try {
+    return JSON.parse(fs.readFileSync(cachePath, "utf-8"));
+  } catch {
+    return [];
+  }
+}
+
+function writeCache(projectPath, data) {
+  const cachePath = path.join(projectPath, CACHE_FILE);
+  fs.writeFileSync(cachePath, JSON.stringify(data, null, 2), "utf-8");
+}
+
 function getKeywords() {
-    const defaultKeywords = ["vb chấm vn", "vbee", "tạch tù spích"];
-    if (!fs.existsSync(KEYWORDS_FILE)) return defaultKeywords;
-    try { return JSON.parse(fs.readFileSync(KEYWORDS_FILE)); } catch { return defaultKeywords; }
+  const defaultKeywords = ["vb chấm vn", "vbee", "tạch tù spích"];
+  if (!fs.existsSync(KEYWORDS_FILE)) return defaultKeywords;
+  try {
+    return JSON.parse(fs.readFileSync(KEYWORDS_FILE));
+  } catch {
+    return defaultKeywords;
+  }
 }
 
 function srtTimeToSeconds(srtTime) {
-    if(!srtTime) return 0;
+  if (!srtTime || typeof srtTime !== "string") return 0;
+  try {
     const parts = srtTime.split(":");
+    if (parts.length < 3) return 0;
     const secondsParts = parts[2].split(",");
-    const h = parseInt(parts[0]);
-    const m = parseInt(parts[1]);
-    const s = parseInt(secondsParts[0]);
-    const ms = parseInt(secondsParts[1]);
-    return (h * 3600) + (m * 60) + s + (ms / 1000);
+    if (secondsParts.length < 1) return 0;
+    const h = parseInt(parts[0]) || 0;
+    const m = parseInt(parts[1]) || 0;
+    const s = parseInt(secondsParts[0]) || 0;
+    const ms = parseInt(secondsParts[1]) || 0;
+    return h * 3600 + m * 60 + s + ms / 1000;
+  } catch (e) {
+    return 0;
+  }
 }
 
-function getLastSegmentFromSRT(srtPath) {
-    if (!fs.existsSync(srtPath)) return null;
-    const content = fs.readFileSync(srtPath, "utf-8").trim();
-    if (!content) return null;
-    
-    const blocks = content.split(/\n\s*\n/);
-    const lastBlock = blocks[blocks.length - 1];
-    if (!lastBlock) return null;
-
-    const lines = lastBlock.split("\n");
-    if (lines.length < 3) return null;
-
-    const timeLine = lines[1];
-    const textLines = lines.slice(2).join(" ");
-    const startTimeStr = timeLine.split("-->")[0].trim();
-    
-    return {
-        startTimeStr: startTimeStr,
-        startTimeSec: srtTimeToSeconds(startTimeStr),
-        text: textLines.trim()
-    };
-}
-
-function readCache(projectPath) {
-    const cachePath = path.join(projectPath, CACHE_FILE);
-    if (!fs.existsSync(cachePath)) return [];
-    try { return JSON.parse(fs.readFileSync(cachePath, "utf-8")); } catch { return []; }
-}
-
-function writeCache(projectPath, newCacheData) {
-    const cachePath = path.join(projectPath, CACHE_FILE);
-    fs.writeFileSync(cachePath, JSON.stringify(newCacheData, null, 2), "utf-8");
-}
-
-// --- [UPDATED] XỬ LÝ KẾT QUẢ QUÉT ---
-function processSrtResult(mp3Path, fileName) {
-    const srtPath = mp3Path.replace(".mp3", ".srt");
-    
-    // 1. Parse toàn bộ SRT
-    const segments = parseFullSrt(srtPath);
-    
-    // Xóa file SRT sau khi đọc xong để đỡ rác (hoặc comment dòng này nếu muốn giữ)
-    if (fs.existsSync(srtPath)) fs.unlinkSync(srtPath);
-
-    let fileStats = { size: 0, mtime: 0 };
-    try {
-        const stats = fs.statSync(mp3Path);
-        fileStats.size = stats.size;
-        fileStats.mtime = stats.mtimeMs;
-    } catch {}
-
-    if (segments.length > 0) {
-        const keywords = getKeywords();
-        let isSuspected = false;
-        let suggestedCutTime = 0;
-        let detectedKeyword = "";
-
-        // 2. Ghép toàn bộ nội dung để hiển thị trên UI
-        const fullTextContent = segments.map(s => s.text).join(" ");
-        const textLower = fullTextContent.toLowerCase();
-
-        // 3. Quét watermark
-        // Logic: Tìm đoạn NÀO chứa watermark đầu tiên -> Đề xuất cắt tại đó
-        for (const segment of segments) {
-            const segTextLower = segment.text.toLowerCase();
-            const foundKey = keywords.find(k => segTextLower.includes(k.toLowerCase()));
-            
-            if (foundKey) {
-                isSuspected = true;
-                detectedKeyword = foundKey;
-                suggestedCutTime = segment.startSec; // Lấy thời gian bắt đầu của câu chứa WM
-                break; // Tìm thấy cái đầu tiên là dừng để lấy điểm cắt an toàn nhất
-            }
-        }
-
-        // Nếu không tìm thấy keyword cụ thể nhưng muốn lấy đoạn cuối làm default (như logic cũ)
-        // thì giữ nguyên suggestedCutTime = 0 hoặc gán bằng segments cuối.
-        // Ở đây ta chỉ flag isSuspected khi thực sự khớp từ khóa.
-
-        return {
-            fileName: fileName,
-            filePath: mp3Path,
-            fullText: fullTextContent, // Trả về nội dung đầy đủ
-            cutTime: suggestedCutTime, // Thời điểm xuất hiện watermark (để cắt bỏ đoạn sau nó)
-            timeStr: isSuspected ? new Date(suggestedCutTime * 1000).toISOString().substr(11, 8) : "N/A",
-            isSuspected: isSuspected,
-            detectedKeyword: detectedKeyword,
-            checkedAt: new Date().toISOString(),
-            fileSize: fileStats.size,
-            fileMtime: fileStats.mtime
-        };
-    }
-    return null;
-}
-
-// --- 1. SYNC ANALYZE (Cho nút bấm) ---
-function analyzeFileSync(mp3Path) {
-    const fileName = path.basename(mp3Path);
-    const scriptPath = path.resolve("py_scripts/gen_srt.py");
-    const pyResult = spawnSync("python", [scriptPath, mp3Path], { encoding: "utf-8" });
-    if (pyResult.status !== 0) return null;
-    return processSrtResult(mp3Path, fileName);
-}
-
-// --- 2. ASYNC ANALYZE (Cho chạy ngầm) ---
-function analyzeFileAsync(mp3Path) {
-    return new Promise((resolve) => {
-        const fileName = path.basename(mp3Path);
-        const scriptPath = path.resolve("py_scripts/gen_srt.py");
-        const pyProcess = spawn("python", [scriptPath, mp3Path]);
-
-        pyProcess.on("close", (code) => {
-            if (code !== 0) resolve(null);
-            else resolve(processSrtResult(mp3Path, fileName));
-        });
-        pyProcess.on("error", () => resolve(null));
-    });
-}
-
-// --- USE CASE 1: BACKGROUND (KHI DOWNLOAD) ---
-export function analyzeMp3Background(mp3Path, projectPath) {
-    // 1. Đẩy vào hàng đợi
-    processingQueue.push({ mp3Path, projectPath });
-    console.log(`📥 [Queue] Đã thêm vào hàng đợi: ${path.basename(mp3Path)} (Pending: ${processingQueue.length})`);
-    
-    // 2. Kích hoạt xử lý
-    processQueue();
-}
-
-// --- USE CASE 2: MANUAL SCAN (NÚT BẤM - ĐÃ SỬA LOGIC CHECK THAY ĐỔI) ---
-export async function scanForWatermarks(targetDir) {
-    const dirPath = path.resolve(targetDir);
-    const realFiles = fs.readdirSync(dirPath).filter(f => f.endsWith(".mp3"));
-    let cache = readCache(dirPath);
-    
-    // Danh sách các file cần quét lại (Thiếu hoặc Đã thay đổi)
-    const filesToScan = [];
-
-    realFiles.forEach(file => {
-        const fullPath = path.join(dirPath, file);
-        const cachedItem = cache.find(c => c.fileName === file);
-        
-        // Lấy thông tin file thực tế trên ổ cứng
-        let currentStats = { size: -1, mtime: -1 };
-        try {
-            const s = fs.statSync(fullPath);
-            currentStats.size = s.size;
-            currentStats.mtime = s.mtimeMs;
-        } catch {}
-
-        // Kiểm tra điều kiện
-        if (!cachedItem) {
-            // Case 1: Chưa có trong cache
-            filesToScan.push(file);
-        } else {
-            // Case 2: Có trong cache nhưng file đã bị đổi (khác size hoặc khác thời gian sửa)
-            if (cachedItem.fileSize !== currentStats.size || cachedItem.fileMtime !== currentStats.mtime) {
-                console.log(`♻️ File thay đổi: ${file} (Cũ: ${cachedItem.fileSize}b, Mới: ${currentStats.size}b)`);
-                filesToScan.push(file);
-            }
-        }
-    });
-
-    if (filesToScan.length > 0) {
-        console.log(`🕵️‍♀️ [Manual Scan] Quét ${filesToScan.length} file (Mới hoặc Thay đổi)...`);
-        
-        for (const file of filesToScan) {
-            const fullPath = path.join(dirPath, file);
-            // Xóa cache cũ của file này đi (nếu có)
-            cache = cache.filter(c => c.fileName !== file);
-            
-            // Quét lại (Sync)
-            const result = analyzeFileSync(fullPath);
-            if (result) cache.push(result);
-        }
-        
-        cache.sort((a, b) => a.fileName.localeCompare(b.fileName));
-        writeCache(dirPath, cache);
-    }
-
-    // Dọn rác (xóa cache của file đã bị xóa khỏi ổ cứng)
-    const validCache = cache.filter(item => fs.existsSync(item.filePath));
-    if (validCache.length !== cache.length) writeCache(dirPath, validCache);
-
-    return validCache;
-}
-
-// --- CUT FUNCTION ---
-export async function cutSelectedFiles(filesToCut) {
-    let successCount = 0;
-    let errors = [];
-    for (const item of filesToCut) {
-        const { filePath, cutTime, fileName } = item;
-        if (!fs.existsSync(filePath)) { errors.push(`${fileName}: 404`); continue; }
-        const tempPath = filePath.replace(".mp3", "_temp.mp3");
-        try {
-            const cmd = `ffmpeg -y -v quiet -i "${filePath}" -ss 0 -t ${cutTime} -c copy "${tempPath}"`;
-            execSync(cmd);
-            
-            fs.unlinkSync(filePath);
-            fs.renameSync(tempPath, filePath);
-            
-            // [QUAN TRỌNG] Sau khi cắt xong, file bị thay đổi -> Cần update lại cache ngay
-            // Nếu không lần sau scan nó lại báo file thay đổi và quét lại (dư thừa)
-            const newStats = fs.statSync(filePath);
-            
-            // Tìm item trong cache và update stat mới
-            // Lưu ý: Cần phải làm việc này trên file cache gốc, ở đây để đơn giản ta chỉ update logic cắt
-            // Thực tế khi user bấm "Scan" lại lần nữa, nó sẽ tự update.
-            
-            successCount++;
-        } catch (e) {
-            errors.push(`${fileName}: FFmpeg Err`);
-            if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
-        }
-    }
-    return { successCount, errors };
-}
-
-/**
- * [MỚI] Hàm đọc toàn bộ file SRT và trả về mảng các câu
- * Return: Array [{ startSec: 10.5, text: "Nội dung câu..." }]
- */
+// --- HELPER: Parse SRT ---
 function parseFullSrt(srtPath) {
-    if (!fs.existsSync(srtPath)) return [];
+  if (!fs.existsSync(srtPath)) return [];
+  try {
     const content = fs.readFileSync(srtPath, "utf-8").trim();
     if (!content) return [];
-
-    // Tách các block dựa trên dòng trống kép (đặc trưng của SRT)
     const blocks = content.split(/\n\s*\n/);
     const parsedData = [];
-
-    blocks.forEach(block => {
-        const lines = block.split("\n");
-        if (lines.length >= 3) {
-            // Dòng 1: Index (bỏ qua)
-            // Dòng 2: Time (00:00:00,000 --> 00:00:05,000)
-            const timeLine = lines[1];
-            // Dòng 3 trở đi: Text
-            const textLines = lines.slice(2).join(" ").trim();
-            
-            const startTimeStr = timeLine.split("-->")[0].trim();
-            
-            if (textLines) {
-                parsedData.push({
-                    startSec: srtTimeToSeconds(startTimeStr),
-                    timeStr: startTimeStr,
-                    text: textLines
-                });
-            }
+    blocks.forEach((block) => {
+      const lines = block.split("\n");
+      if (lines.length >= 3) {
+        const timeLine = lines[1];
+        if (timeLine && timeLine.includes("-->")) {
+          const [startStr, endStr] = timeLine.split("-->").map((t) => t.trim());
+          const textLines = lines.slice(2).join(" ").trim();
+          if (textLines) {
+            parsedData.push({
+              start: srtTimeToSeconds(startStr),
+              end: srtTimeToSeconds(endStr),
+              text: textLines,
+              timeStr: timeLine, // <--- THÊM DÒNG NÀY (QUAN TRỌNG)
+            });
+          }
         }
+      }
+    });
+    return parsedData;
+  } catch (e) {
+    console.error(`⚠️ Lỗi đọc file SRT: ${path.basename(srtPath)}`, e.message);
+    return [];
+  }
+}
+
+// --- CORE 1: PHÂN TÍCH 1 FILE ---
+async function analyzeOneFile(mp3Path) {
+  const fileName = path.basename(mp3Path);
+  const srtPath = mp3Path.replace(".mp3", ".srt");
+  const scriptPath = path.resolve("py_scripts/gen_srt.py");
+  const startTime = Date.now();
+
+  // Lấy thông tin file để lưu cache (size + mtime)
+  let stats = { size: 0, mtime: 0 };
+  try {
+    const s = fs.statSync(mp3Path);
+    stats.size = s.size;
+    stats.mtime = s.mtimeMs;
+  } catch (e) {
+    return null;
+  }
+
+  // 1. Chạy Python Gen SRT
+  const runPython = () =>
+    new Promise((resolve) => {
+      const pyProcess = spawn("python", [scriptPath, mp3Path]);
+      pyProcess.on("close", (code) => resolve(code === 0));
+      pyProcess.on("error", () => resolve(false));
     });
 
-    return parsedData;
+  const isSuccess = await runPython();
+  if (!isSuccess) return null;
+
+  // 2. Đọc SRT & Check Watermark
+  const segments = parseFullSrt(srtPath);
+  const keywords = getKeywords();
+  const removeRanges = [];
+
+  let fullTextArr = [];
+
+  segments.forEach((seg) => {
+    fullTextArr.push(seg.text);
+    const found = keywords.some((k) =>
+      seg.text.toLowerCase().includes(k.toLowerCase())
+    );
+    if (found) {
+      removeRanges.push({
+        start: seg.start,
+        end: seg.end,
+        text: seg.text,
+        timeStr: seg.timeStr,
+      });
+    }
+  });
+
+  const endTime = Date.now();
+  const duration = ((endTime - startTime) / 1000).toFixed(2);
+
+  if (removeRanges.length > 0) {
+    console.log(
+      `🚩 [New Scan] ${fileName} (${duration}s) - ${removeRanges.length} lỗi.`
+    );
+  }
+
+  return {
+    fileName,
+        filePath: mp3Path,
+        fileSize: stats.size,   
+        fileMtime: stats.mtime, 
+        removeRanges,
+        
+        // 👇 CÁC TRƯỜNG QUAN TRỌNG CẦN BỔ SUNG 👇
+        hasWatermark: removeRanges.length > 0,
+        isSuspected: removeRanges.length > 0, 
+        timeStr: removeRanges.length > 0 ? removeRanges[0].timeStr.split('-->')[0].trim() : "N/A",
+        fullText: fullTextArr.join("\n"), // Dòng này giờ đã đúng cú pháp
+        checkedAt: new Date().toISOString()
+  };
 }
 
-// --- CORE: HỆ THỐNG QUEUE ---
-
-// [MỚI] Hàm cập nhật giới hạn worker từ bên ngoài
-export function setWorkerLimit(limit) {
-    const newLimit = parseInt(limit);
-    if (newLimit > 0) {
-        MAX_CONCURRENT_WORKERS = newLimit;
-        console.log(`⚙️ [AutoCut] Đã cập nhật giới hạn luồng AI: ${MAX_CONCURRENT_WORKERS}`);
-        // Kích hoạt lại queue ngay lập tức (phòng trường hợp đang bị tắc do limit cũ thấp)
-        processQueue();
-    }
+// --- CORE 2: LIMITER ---
+async function mapWithLimit(items, limit, asyncFn) {
+  const results = [];
+  const executing = [];
+  for (const item of items) {
+    const p = asyncFn(item).then((res) => results.push(res));
+    executing.push(p);
+    const clean = () => executing.splice(executing.indexOf(p), 1);
+    p.then(clean).catch(clean);
+    if (executing.length >= limit) await Promise.race(executing);
+  }
+  await Promise.all(executing);
+  return results;
 }
 
-// Hàm xử lý hàng đợi
-async function processQueue() {
-    // Nếu số worker đang chạy >= Giới hạn HOẶC Hàng đợi rỗng -> Dừng
-    if (activeWorkers >= MAX_CONCURRENT_WORKERS || processingQueue.length === 0) {
-        return;
+// --- CORE 3: FFmpeg FILTER ---
+function generateFFmpegFilter(removeRanges) {
+  removeRanges.sort((a, b) => a.start - b.start);
+  let keepSegments = [];
+  let currentCursor = 0;
+  removeRanges.forEach((range) => {
+    if (range.start > currentCursor) {
+      keepSegments.push({ start: currentCursor, end: range.start });
     }
+    currentCursor = range.end;
+  });
+  keepSegments.push({ start: currentCursor, end: null });
 
-    // Lấy 1 task ra khỏi hàng đợi
-    const task = processingQueue.shift();
-    activeWorkers++;
+  let filterParts = [];
+  let concatInputs = [];
+  keepSegments.forEach((seg, index) => {
+    const label = `a${index}`;
+    let trimCmd = `[0:a]atrim=${seg.start}`;
+    if (seg.end !== null) trimCmd += `:${seg.end}`;
+    filterParts.push(`${trimCmd},asetpts=PTS-STARTPTS[${label}]`);
+    concatInputs.push(`[${label}]`);
+  });
+  const concatCmd = `${concatInputs.join("")}concat=n=${
+    keepSegments.length
+  }:v=0:a=1[out]`;
+  return `${filterParts.join(";")};${concatCmd}`;
+}
+
+// ============================================================
+// PUBLIC API (LOGIC CHUẨN)
+// ============================================================
+
+export async function scanForWatermarks(targetDir) {
+  const dirPath = path.resolve(targetDir);
+  if (!fs.existsSync(dirPath)) return [];
+
+  const allFiles = fs.readdirSync(dirPath).filter((f) => f.endsWith(".mp3"));
+  let cache = readCache(dirPath);
+
+  const filesToScan = []; // Danh sách cần chạy AI
+  const filesUsingCache = []; // Danh sách dùng lại kết quả cũ
+
+  // 1. Phân loại file (Scan mới hay dùng Cache)
+  allFiles.forEach((file) => {
+    const fullPath = path.join(dirPath, file);
+    try {
+      const stats = fs.statSync(fullPath);
+      const cachedItem = cache.find((c) => c.fileName === file);
+
+      // Logic: Nếu KHÔNG CÓ trong cache HOẶC (CÓ nhưng khác size/mtime)
+      if (
+        !cachedItem ||
+        cachedItem.fileSize !== stats.size ||
+        cachedItem.fileMtime !== stats.mtimeMs
+      ) {
+        filesToScan.push(fullPath);
+      } else {
+        // File chưa đổi -> Dùng Cache
+        filesUsingCache.push(cachedItem);
+      }
+    } catch {}
+  });
+
+  console.log(
+    `📊 Tổng: ${allFiles.length} | Dùng Cache: ${filesUsingCache.length} | Quét Mới: ${filesToScan.length}`
+  );
+
+  let newResults = [];
+
+  // 2. Chạy quét cho những file cần thiết
+  if (filesToScan.length > 0) {
+    console.log(
+      `⏱️ Bắt đầu quét ${filesToScan.length} file mới (Max: ${MAX_CONCURRENT})...`
+    );
+    const totalStart = Date.now();
+
+    newResults = await mapWithLimit(
+      filesToScan,
+      MAX_CONCURRENT,
+      analyzeOneFile
+    );
+
+    const totalEnd = Date.now();
+    console.log(
+      `🏁 Quét mới hoàn tất trong ${((totalEnd - totalStart) / 1000).toFixed(
+        2
+      )}s`
+    );
+  }
+
+  // 3. Gộp kết quả (Cache cũ + Kết quả mới)
+  // Lưu ý: newResults có thể chứa null nếu lỗi, cần filter
+  const validNewResults = newResults.filter((r) => r !== null);
+
+  // Cập nhật Cache: Xóa những entry cũ của file vừa quét lại, thêm entry mới
+  validNewResults.forEach((newItem) => {
+    cache = cache.filter((c) => c.fileName !== newItem.fileName); // Xóa cũ
+    cache.push(newItem); // Thêm mới
+  });
+
+  // Sắp xếp và lưu file cache
+  cache.sort((a, b) => a.fileName.localeCompare(b.fileName));
+  writeCache(dirPath, cache);
+
+  // Dọn dẹp cache (bỏ những file không còn trên ổ cứng)
+  const finalCache = cache.filter((item) => fs.existsSync(item.filePath));
+  if (finalCache.length !== cache.length) writeCache(dirPath, finalCache);
+
+  // [QUAN TRỌNG] Trả về DANH SÁCH ĐẦY ĐỦ các file có watermark (từ cả Cache và Scan mới)
+  // Để giao diện hiển thị danh sách đầy đủ cho người dùng
+  const filesWithWatermark = finalCache.filter((item) => item.hasWatermark);
+
+  console.log(
+    `✅ Trả về giao diện: ${filesWithWatermark.length} file có watermark.`
+  );
+  return filesWithWatermark;
+}
+
+export async function cutSelectedFiles(filesToCut) {
+  if (!filesToCut || filesToCut.length === 0)
+    return { successCount: 0, errors: [] };
+
+  console.log(`✂️ Đang cắt ${filesToCut.length} file...`);
+  let successCount = 0;
+  let errors = [];
+
+  for (const item of filesToCut) {
+    const { filePath, removeRanges, fileName } = item;
+    const dir = path.dirname(filePath);
+
+    const originalName = path.basename(filePath);
+    const baseName = path.parse(originalName).name;
+
+    // base ASCII cho ffmpeg
+    const safeBase = toNonAccentVietnamese(baseName);
+
+    const inputPath = path.join(dir, `${safeBase}_input.mp3`);
+    const outputPath = path.join(dir, `${safeBase}_output.mp3`);
 
     try {
-        const { mp3Path, projectPath } = task;
-        
-        // Chạy phân tích (Tạo SRT + Scan watermark)
-        const resultItem = await analyzeFileAsync(mp3Path);
+      // 1️⃣ Rename file gốc → input ASCII
+      fs.renameSync(filePath, inputPath);
 
-        if (resultItem) {
-            // Cập nhật Cache ngay lập tức
-            const currentCache = readCache(projectPath);
-            // Xóa kết quả cũ nếu có
-            const newCache = currentCache.filter(i => i.fileName !== resultItem.fileName);
-            newCache.push(resultItem);
-            newCache.sort((a, b) => a.fileName.localeCompare(b.fileName));
-            writeCache(projectPath, newCache);
+      // 2️⃣ Build filter
+      const complexFilter = generateFFmpegFilter(removeRanges);
 
-            if (resultItem.isSuspected) {
-                console.log(`🚩 [AutoCut] PHÁT HIỆN WATERMARK: ${resultItem.fileName}`);
-            }
-        }
+      // 3️⃣ Chạy ffmpeg (ASCII only)
+      const cmd = `ffmpeg -y -i "${inputPath}" -filter_complex "${complexFilter}" -map "[out]" "${outputPath}"`;
+      execSync(cmd, { stdio: "pipe" });
+
+      // 4️⃣ Xóa input ASCII
+      fs.unlinkSync(inputPath);
+
+      // 5️⃣ Trả output về tên gốc (có dấu)
+      fs.renameSync(outputPath, filePath);
+
+      successCount++;
+      console.log(`   ✅ Fixed: ${fileName}`);
     } catch (e) {
-        console.error("Queue Error:", e);
-    } finally {
-        activeWorkers--;
-        // Gọi đệ quy để xử lý task tiếp theo trong hàng đợi
-        processQueue(); 
+      console.error(`   ❌ Error ${fileName}:`, e.message);
+
+      // Khôi phục nếu lỗi
+      if (fs.existsSync(inputPath) && !fs.existsSync(filePath)) {
+        fs.renameSync(inputPath, filePath);
+      }
+
+      if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+
+      errors.push(fileName);
     }
+  }
+
+  return { successCount, errors };
+}
+
+export function analyzeMp3Background(mp3Path, projectPath) {
+  analyzeOneFile(mp3Path).then((result) => {
+    if (result && result.hasWatermark) {
+      console.log(
+        `   ⚠️ [Auto] Phát hiện watermark: ${path.basename(
+          mp3Path
+        )} -> Đang cắt...`
+      );
+      cutSelectedFiles([result]);
+    }
+  });
+}
+
+export function setWorkerLimit(limit) {
+  MAX_CONCURRENT = parseInt(limit) || 2;
 }
