@@ -708,4 +708,17 @@ async function updateAiLimit() {
     }
 }
 
+// Hàm chọn tất cả các task (chỉ chọn các ô không bị disable)
+function toggleAllTasks(source) {
+    // Lấy tất cả checkbox task chưa bị disable
+    const checkboxes = document.querySelectorAll('.task-checkbox:not([disabled])');
+    
+    checkboxes.forEach(cb => {
+        cb.checked = source.checked;
+    });
+
+    // Cập nhật lại trạng thái nút Retry ngay lập tức
+    updateRetryButton();
+}
+
 updateStats();

@@ -109,7 +109,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 bg-gray-950 p-1.5 rounded border border-gray-800">
+                <div class="flex items-center gap-1 bg-gray-950 p-1.5 rounded border border-gray-800">
                     
                     <div class="flex items-center gap-2 pr-3 border-r border-gray-800">
                         <button onclick="openSelectAccModal()" class="flex items-center gap-1 bg-teal-900/30 hover:bg-teal-900/50 text-teal-400 px-2 py-1 rounded text-xs border border-teal-900/50 transition">
@@ -127,19 +127,18 @@
                             <input type="number" id="speedInput" value="1.15" step="0.05" min="0.5" max="2.0" class="w-10 bg-transparent text-yellow-400 text-xs text-center outline-none font-bold">
                         </div>
                     </div>
-
-                    <div class="flex gap-2 pl-1">
+                    <div class="flex items-center gap-1 pl-1">
                         <button id="btnRetry" onclick="retrySelected()" disabled 
-                            class="hidden bg-orange-600/80 hover:bg-orange-600 text-white px-3 py-1 rounded font-bold text-xs transition flex items-center gap-1 disabled:opacity-50">
+                            class="hidden bg-orange-600/80 hover:bg-orange-600 text-white px-2 py-1.5 rounded font-bold text-xs transition flex items-center gap-1 disabled:opacity-50 whitespace-nowrap">
                             🔄 Retry (<span id="selectedCount">0</span>)
                         </button>
                         
-                        <button id="btnStop" onclick="stopBot()" class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded font-bold text-xs border border-red-500">⏹ Stop</button>
-                        <button id="btnPause" onclick="pauseBot()" class="hidden bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-1 rounded font-bold text-xs border border-yellow-500">⏸ Pause</button>
-                        <button id="btnResume" onclick="resumeBot()" class="hidden bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded font-bold text-xs border border-green-500">▶ Resume</button>
+                        <button id="btnStop" onclick="stopBot()" class="hidden bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded font-bold text-xs border border-red-500 whitespace-nowrap">⏹ Stop</button>
+                        <button id="btnPause" onclick="pauseBot()" class="hidden bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-1.5 rounded font-bold text-xs border border-yellow-500 whitespace-nowrap">⏸ Pause</button>
+                        <button id="btnResume" onclick="resumeBot()" class="hidden bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded font-bold text-xs border border-green-500 whitespace-nowrap">▶ Resume</button>
                         
                         <button id="btnRun" onclick="runBot()" disabled 
-                            class="bg-blue-700 hover:bg-blue-600 text-white px-5 py-1.5 rounded font-bold text-xs shadow transition disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed">
+                            class="bg-blue-700 hover:bg-blue-600 text-white px-4 py-1.5 rounded font-bold text-xs shadow transition disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed whitespace-nowrap">
                             ▶ START
                         </button>
                     </div>
@@ -165,7 +164,9 @@
                                 <th class="p-2">Account</th>
                                 <th class="p-2 w-28">Status</th>
                                 <th class="p-2">Message</th>
-                                <th class="p-2 w-10 text-center">Tick</th>
+                                <th class="p-2 w-10 text-center">
+                                    <input type="checkbox" onchange="toggleAllTasks(this)" class="cursor-pointer w-4 h-4 rounded border-gray-600 bg-gray-700" title="Chọn tất cả">
+                                </th>
                             </tr>
                         </thead>
                         <tbody id="taskTableBody" class="text-[11px] text-gray-300 divide-y divide-gray-800/50">
