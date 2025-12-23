@@ -3,6 +3,7 @@ import sys
 import os
 import whisper
 import math
+import json
 
 # 1. Lấy đường dẫn file từ tham số
 if len(sys.argv) < 2:

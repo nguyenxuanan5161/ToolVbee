@@ -58,34 +58,60 @@ function writeCache(projectPath, newCacheData) {
     fs.writeFileSync(cachePath, JSON.stringify(newCacheData, null, 2), "utf-8");
 }
 
-// --- [MỚI] HÀM XỬ LÝ KẾT QUẢ & LẤY THÔNG TIN FILE ---
+// --- [UPDATED] XỬ LÝ KẾT QUẢ QUÉT ---
 function processSrtResult(mp3Path, fileName) {
     const srtPath = mp3Path.replace(".mp3", ".srt");
-    const lastSeg = getLastSegmentFromSRT(srtPath);
+    
+    // 1. Parse toàn bộ SRT
+    const segments = parseFullSrt(srtPath);
+    
+    // Xóa file SRT sau khi đọc xong để đỡ rác (hoặc comment dòng này nếu muốn giữ)
     if (fs.existsSync(srtPath)) fs.unlinkSync(srtPath);
 
-    // Lấy thông tin file hiện tại để lưu vào cache
     let fileStats = { size: 0, mtime: 0 };
     try {
         const stats = fs.statSync(mp3Path);
         fileStats.size = stats.size;
-        fileStats.mtime = stats.mtimeMs; // Thời gian sửa đổi (dạng số)
+        fileStats.mtime = stats.mtimeMs;
     } catch {}
 
-    if (lastSeg) {
-        const currentKeywords = getKeywords();
-        const textLower = lastSeg.text.toLowerCase();
-        const isSuspected = currentKeywords.some(k => textLower.includes(k.toLowerCase()));
-        
+    if (segments.length > 0) {
+        const keywords = getKeywords();
+        let isSuspected = false;
+        let suggestedCutTime = 0;
+        let detectedKeyword = "";
+
+        // 2. Ghép toàn bộ nội dung để hiển thị trên UI
+        const fullTextContent = segments.map(s => s.text).join(" ");
+        const textLower = fullTextContent.toLowerCase();
+
+        // 3. Quét watermark
+        // Logic: Tìm đoạn NÀO chứa watermark đầu tiên -> Đề xuất cắt tại đó
+        for (const segment of segments) {
+            const segTextLower = segment.text.toLowerCase();
+            const foundKey = keywords.find(k => segTextLower.includes(k.toLowerCase()));
+            
+            if (foundKey) {
+                isSuspected = true;
+                detectedKeyword = foundKey;
+                suggestedCutTime = segment.startSec; // Lấy thời gian bắt đầu của câu chứa WM
+                break; // Tìm thấy cái đầu tiên là dừng để lấy điểm cắt an toàn nhất
+            }
+        }
+
+        // Nếu không tìm thấy keyword cụ thể nhưng muốn lấy đoạn cuối làm default (như logic cũ)
+        // thì giữ nguyên suggestedCutTime = 0 hoặc gán bằng segments cuối.
+        // Ở đây ta chỉ flag isSuspected khi thực sự khớp từ khóa.
+
         return {
             fileName: fileName,
             filePath: mp3Path,
-            lastText: lastSeg.text,
-            cutTime: lastSeg.startTimeSec,
-            timeStr: lastSeg.startTimeStr,
+            fullText: fullTextContent, // Trả về nội dung đầy đủ
+            cutTime: suggestedCutTime, // Thời điểm xuất hiện watermark (để cắt bỏ đoạn sau nó)
+            timeStr: isSuspected ? new Date(suggestedCutTime * 1000).toISOString().substr(11, 8) : "N/A",
             isSuspected: isSuspected,
+            detectedKeyword: detectedKeyword,
             checkedAt: new Date().toISOString(),
-            // [MỚI] Lưu thêm dấu vân tay của file
             fileSize: fileStats.size,
             fileMtime: fileStats.mtime
         };
@@ -219,4 +245,41 @@ export async function cutSelectedFiles(filesToCut) {
         }
     }
     return { successCount, errors };
+}
+
+/**
+ * [MỚI] Hàm đọc toàn bộ file SRT và trả về mảng các câu
+ * Return: Array [{ startSec: 10.5, text: "Nội dung câu..." }]
+ */
+function parseFullSrt(srtPath) {
+    if (!fs.existsSync(srtPath)) return [];
+    const content = fs.readFileSync(srtPath, "utf-8").trim();
+    if (!content) return [];
+
+    // Tách các block dựa trên dòng trống kép (đặc trưng của SRT)
+    const blocks = content.split(/\n\s*\n/);
+    const parsedData = [];
+
+    blocks.forEach(block => {
+        const lines = block.split("\n");
+        if (lines.length >= 3) {
+            // Dòng 1: Index (bỏ qua)
+            // Dòng 2: Time (00:00:00,000 --> 00:00:05,000)
+            const timeLine = lines[1];
+            // Dòng 3 trở đi: Text
+            const textLines = lines.slice(2).join(" ").trim();
+            
+            const startTimeStr = timeLine.split("-->")[0].trim();
+            
+            if (textLines) {
+                parsedData.push({
+                    startSec: srtTimeToSeconds(startTimeStr),
+                    timeStr: startTimeStr,
+                    text: textLines
+                });
+            }
+        }
+    });
+
+    return parsedData;
 }

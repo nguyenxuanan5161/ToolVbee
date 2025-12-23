@@ -103,8 +103,8 @@ export async function processFile(
     }
 
     // Tách thành mảng các câu
-    const chunks = splitIntoChunks(fullText, 1000);
-    console.log(`📦 File chia làm ${chunks.length} phần (Max 1000 chars/phần).`);
+    const chunks = splitIntoChunks(fullText, 3000);
+    console.log(`📦 File chia làm ${chunks.length} phần (Max 3000 chars/phần).`);
 
     // ✅ [MỚI] Ghi ngay số lượng phần vào Report để checkMp3Status dùng làm mốc so sánh
     // Tham số thứ 1 là projectPath (chính là saveDir nếu cấu trúc thư mục chuẩn)

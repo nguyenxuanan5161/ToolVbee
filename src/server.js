@@ -253,6 +253,22 @@ app.post("/api/check-status", async (req, res) => {
     }
 });
 
+// --- Lấy danh sách từ khóa Watermark ---
+app.get("/api/get-keywords", (req, res) => {
+    try {
+        const keywordPath = path.resolve("src/configs/watermark_keywords.json");
+        if (fs.existsSync(keywordPath)) {
+            const keywords = JSON.parse(fs.readFileSync(keywordPath, "utf-8"));
+            res.json(keywords);
+        } else {
+            // Trả về mặc định nếu file không tồn tại
+            res.json(["vb chấm vn", "vbee"]);
+        }
+    } catch (e) {
+        res.json([]);
+    }
+});
+
 // --- GLOBAL VARIABLES FOR SOCKET ---
 // Biến để quản lý lệnh dừng. Mỗi khi chạy mới sẽ reset object này.
 let activeStopSignal = { stop: false };

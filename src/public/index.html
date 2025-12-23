@@ -277,17 +277,17 @@
                 <div id="cutResultScreen" class="hidden flex flex-col h-full min-h-0">
                     <div class="flex justify-between items-center mb-2">
                         <span class="text-xs text-gray-400">Kết quả quét: <b id="scanCountInfo" class="text-white">0</b> file.</span>
-                        <div class="text-[10px] text-gray-500 italic">* Các dòng màu đỏ là nghi vấn có Watermark</div>
+                        <div class="text-[10px] text-gray-500 italic">* Nội dung được hiển thị đầy đủ từ file SRT</div>
+                        <!-- <div class="text-[10px] text-gray-500 italic">* Các dòng màu đỏ là nghi vấn có Watermark</div> -->
                     </div>
                     
                     <div class="flex-1 overflow-auto border border-gray-700 rounded bg-black/50 custom-scrollbar">
-                        <table class="w-full text-left border-collapse">
-                            <thead class="bg-gray-800 text-gray-400 text-[10px] sticky top-0">
+                        <table class="w-full text-left border-collapse table-fixed">
+                            <thead class="bg-gray-800 text-gray-400 text-[10px] sticky top-0 z-10">
                                 <tr>
                                     <th class="p-2 w-10 text-center"><input type="checkbox" onchange="toggleAllCut(this)"></th>
-                                    <th class="p-2">Tên File</th>
-                                    <th class="p-2 w-20">Cắt tại</th>
-                                    <th class="p-2">Câu thoại cuối (Detected)</th>
+                                    <th class="p-2 w-1/4">Tên File</th> <th class="p-2 w-20">Time Cut</th>
+                                    <th class="p-2">Nội dung chi tiết (Scroll để xem)</th>
                                 </tr>
                             </thead>
                             <tbody id="cutTableBody" class="text-[11px] text-gray-300 divide-y divide-gray-800/50">

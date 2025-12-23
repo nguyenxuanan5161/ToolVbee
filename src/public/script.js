@@ -524,6 +524,25 @@ async function runScanWatermark() {
     }
 }
 
+let HIGHLIGHT_KEYWORDS = [];
+
+async function fetchKeywords() {
+    try {
+        const res = await fetch('/api/get-keywords');
+        const data = await res.json();
+        if (Array.isArray(data)) {
+            HIGHLIGHT_KEYWORDS = data;
+            console.log("Đã tải keywords:", HIGHLIGHT_KEYWORDS);
+        }
+    } catch (e) {
+        console.error("Lỗi tải keywords:", e);
+        // Fallback tạm thời nếu lỗi mạng
+        HIGHLIGHT_KEYWORDS = ["vb chấm vn", "vbee"]; 
+    }
+}
+
+fetchKeywords();
+
 function renderCutTable(items) {
     const tbody = document.getElementById('cutTableBody');
     tbody.innerHTML = "";
@@ -535,27 +554,37 @@ function renderCutTable(items) {
         // Nếu không -> Nền thường, Không check
         const isSus = item.isSuspected;
         
-        tr.className = isSus ? "bg-red-900/20 hover:bg-red-900/30 transition" : "hover:bg-gray-800 transition";
+        // Màu nền: Nếu nghi vấn thì đỏ nhẹ, không thì bình thường
+        tr.className = isSus ? "bg-red-900/10 hover:bg-red-900/20 transition" : "hover:bg-gray-800 transition";
+
+        // Xử lý Highlight nội dung
+        let contentHtml = item.fullText || "";
         
-        // Hightlight từ khóa trong text
-        let displayHtml = item.lastText;
-        if(isSus) {
-            displayHtml = `<span class="text-red-400 font-bold">${item.lastText}</span>`;
+        if (isSus) {
+            HIGHLIGHT_KEYWORDS.forEach(kw => {
+                const reg = new RegExp(`(${kw})`, 'gi');
+                contentHtml = contentHtml.replace(reg, '<span class="bg-red-600/50 text-white font-bold px-1 rounded">$1</span>');
+            });
         }
 
         tr.innerHTML = `
-            <td class="p-2 text-center">
+            <td class="p-2 text-center align-top pt-3">
                 <input type="checkbox" class="cut-checkbox w-4 h-4 cursor-pointer" 
                     value="${idx}" ${isSus ? 'checked' : ''}>
             </td>
-            <td class="p-2 font-mono text-[10px] text-blue-300 truncate max-w-[150px]" title="${item.fileName}">
-                ${item.fileName}
+            <td class="p-2 align-top pt-3">
+                <div class="font-mono text-[11px] text-blue-300 break-all font-bold mb-1" title="${item.fileName}">
+                    ${item.fileName}
+                </div>
+                ${isSus ? `<span class="text-[9px] bg-red-600 text-white px-1 rounded">DETECTED: ${item.detectedKeyword || 'Watermark'}</span>` : ''}
             </td>
-            <td class="p-2 font-mono text-yellow-500 font-bold">
-                ${item.timeStr}
+            <td class="p-2 font-mono text-yellow-500 font-bold align-top pt-3 text-center">
+                ${item.timeStr !== "N/A" ? item.timeStr.split('.')[0] : '--:--'}
             </td>
-            <td class="p-2 text-[10px] text-gray-400 italic break-words">
-                "${displayHtml}"
+            <td class="p-2 align-top">
+                <div class="text-[11px] text-gray-400 bg-gray-900/50 p-2 rounded border border-gray-800 h-24 overflow-y-auto custom-scrollbar whitespace-pre-wrap leading-relaxed">
+                    ${contentHtml}
+                </div>
             </td>
         `;
         tbody.appendChild(tr);
