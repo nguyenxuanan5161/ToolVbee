@@ -687,4 +687,25 @@ async function handleCheckStatus() {
     }
 }
 
+async function updateAiLimit() {
+    const limitInput = document.getElementById('aiWorkerLimit');
+    const val = parseInt(limitInput.value) || 2;
+    
+    // UI Feedback nhẹ (nháy màu)
+    limitInput.classList.add('bg-green-900');
+    
+    try {
+        await fetch('/api/set-worker-limit', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ limit: val })
+        });
+        console.log("Đã cập nhật limit AI:", val);
+    } catch (e) {
+        console.error("Lỗi set limit:", e);
+    } finally {
+        setTimeout(() => limitInput.classList.remove('bg-green-900'), 500);
+    }
+}
+
 updateStats();

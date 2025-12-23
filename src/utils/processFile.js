@@ -4,6 +4,7 @@ import { extractDocxText } from "./fileHelper.js";
 import { convertVbee, setVoiceSpeed } from "../vbee/steps/convertVbee.js";
 import { pressESC } from "./waitHelper.js";
 import { saveTotalPartsToReport } from "./reportHelper.js";
+import { analyzeMp3Background } from "./autoCut.js";
 
 // ✅ Cập nhật: Nhận thêm tham số logCallback để báo cáo về Web/Socket
 export async function processFile(
@@ -141,6 +142,11 @@ export async function processFile(
           );
           successCount++;
           await page.waitForTimeout(2000);
+          
+          // [MỚI] Kích hoạt phân tích ngầm ngay khi tải xong
+          console.log(`⚙️ [Auto] Đẩy ${partName}.mp3 vào Queue xử lý SRT...`);
+          analyzeMp3Background(savePath, saveDir);
+
           continue; // 👉 Sang part tiếp theo luôn, không convert nữa
         }
 

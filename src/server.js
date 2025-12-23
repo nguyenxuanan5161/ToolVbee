@@ -12,7 +12,7 @@ import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistor
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
-import { scanForWatermarks, cutSelectedFiles } from "./utils/autoCut.js";
+import { analyzeMp3Background, scanForWatermarks, cutSelectedFiles, setWorkerLimit } from "./utils/autoCut.js";
 import { checkMp3Status } from "./checkMp3Status.js";
 
 const app = express();
@@ -26,6 +26,17 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 app.use(express.static(path.join(__dirname, "src", "public")));
 app.use(express.json({ limit: '50mb' }));
+
+// --- API 13: Set Worker Limit (Mới) ---
+app.post("/api/set-worker-limit", (req, res) => {
+    try {
+        const { limit } = req.body;
+        setWorkerLimit(limit);
+        res.json({ success: true, message: `Đã đặt giới hạn xử lý ngầm: ${limit}` });
+    } catch (e) {
+        res.json({ success: false, message: e.message });
+    }
+});
 
 // --- API 10: Scan Watermark ---
 app.post("/api/scan-watermarks", async (req, res) => {

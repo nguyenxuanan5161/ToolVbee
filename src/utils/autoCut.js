@@ -3,6 +3,10 @@ import fs from "fs";
 import path from "path";
 import { spawnSync, spawn, execSync } from "child_process";
 
+// --- CẤU HÌNH QUEUE ---
+let MAX_CONCURRENT_WORKERS = 2; // ⚡ Giới hạn 2 file chạy cùng lúc
+let activeWorkers = 0;
+const processingQueue = []; // Hàng đợi chứa các file cần xử lý
 const KEYWORDS_FILE = path.resolve("src/configs/watermark_keywords.json");
 const CACHE_FILE = "watermark_cache.json";
 
@@ -145,16 +149,12 @@ function analyzeFileAsync(mp3Path) {
 
 // --- USE CASE 1: BACKGROUND (KHI DOWNLOAD) ---
 export function analyzeMp3Background(mp3Path, projectPath) {
-    analyzeFileAsync(mp3Path).then(resultItem => {
-        if (resultItem) {
-            const currentCache = readCache(projectPath);
-            const newCache = currentCache.filter(i => i.fileName !== resultItem.fileName);
-            newCache.push(resultItem);
-            newCache.sort((a, b) => a.fileName.localeCompare(b.fileName));
-            writeCache(projectPath, newCache);
-            if (resultItem.isSuspected) console.log(`🚩 [AutoCut-BG] PHÁT HIỆN: ${resultItem.fileName}`);
-        }
-    });
+    // 1. Đẩy vào hàng đợi
+    processingQueue.push({ mp3Path, projectPath });
+    console.log(`📥 [Queue] Đã thêm vào hàng đợi: ${path.basename(mp3Path)} (Pending: ${processingQueue.length})`);
+    
+    // 2. Kích hoạt xử lý
+    processQueue();
 }
 
 // --- USE CASE 2: MANUAL SCAN (NÚT BẤM - ĐÃ SỬA LOGIC CHECK THAY ĐỔI) ---
@@ -282,4 +282,56 @@ function parseFullSrt(srtPath) {
     });
 
     return parsedData;
+}
+
+// --- CORE: HỆ THỐNG QUEUE ---
+
+// [MỚI] Hàm cập nhật giới hạn worker từ bên ngoài
+export function setWorkerLimit(limit) {
+    const newLimit = parseInt(limit);
+    if (newLimit > 0) {
+        MAX_CONCURRENT_WORKERS = newLimit;
+        console.log(`⚙️ [AutoCut] Đã cập nhật giới hạn luồng AI: ${MAX_CONCURRENT_WORKERS}`);
+        // Kích hoạt lại queue ngay lập tức (phòng trường hợp đang bị tắc do limit cũ thấp)
+        processQueue();
+    }
+}
+
+// Hàm xử lý hàng đợi
+async function processQueue() {
+    // Nếu số worker đang chạy >= Giới hạn HOẶC Hàng đợi rỗng -> Dừng
+    if (activeWorkers >= MAX_CONCURRENT_WORKERS || processingQueue.length === 0) {
+        return;
+    }
+
+    // Lấy 1 task ra khỏi hàng đợi
+    const task = processingQueue.shift();
+    activeWorkers++;
+
+    try {
+        const { mp3Path, projectPath } = task;
+        
+        // Chạy phân tích (Tạo SRT + Scan watermark)
+        const resultItem = await analyzeFileAsync(mp3Path);
+
+        if (resultItem) {
+            // Cập nhật Cache ngay lập tức
+            const currentCache = readCache(projectPath);
+            // Xóa kết quả cũ nếu có
+            const newCache = currentCache.filter(i => i.fileName !== resultItem.fileName);
+            newCache.push(resultItem);
+            newCache.sort((a, b) => a.fileName.localeCompare(b.fileName));
+            writeCache(projectPath, newCache);
+
+            if (resultItem.isSuspected) {
+                console.log(`🚩 [AutoCut] PHÁT HIỆN WATERMARK: ${resultItem.fileName}`);
+            }
+        }
+    } catch (e) {
+        console.error("Queue Error:", e);
+    } finally {
+        activeWorkers--;
+        // Gọi đệ quy để xử lý task tiếp theo trong hàng đợi
+        processQueue(); 
+    }
 }
