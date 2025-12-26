@@ -8,7 +8,7 @@ import mammoth from "mammoth";
 import fs from "fs";
 import { startAutomation } from "./engine.js";
 import { splitStringText } from "./countText.js";
-import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistory } from "./utils/accountManager.js"
+import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistory,checkAndResetOnStartup } from "./utils/accountManager.js"
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
@@ -19,6 +19,8 @@ const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer);
 const __dirname = path.resolve();
+// BIẾN TOÀN CỤC QUẢN LÝ THỜI GIAN
+let isForceStopped = false; // Cờ đánh dấu đã force stop hôm nay chưa
 
 if (!fs.existsSync("projects")) fs.mkdirSync("projects");
 
@@ -26,6 +28,46 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 app.use(express.static(path.join(__dirname, "src", "public")));
 app.use(express.json({ limit: '50mb' }));
+
+// HÀM KIỂM TRA THỜI GIAN (Chạy mỗi phút)
+function startScheduler(io) {
+    setInterval(() => {
+        // Lấy giờ VN
+        const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+        const h = now.getHours();
+        const m = now.getMinutes();
+
+        // 1. MỐC 23:58:00 -> FORCE STOP (Case 1)
+        if (h === 23 && m === 58 && !isForceStopped) {
+            console.log("🛑 [SCHEDULE] Đã đến 23:58. Kích hoạt Force Stop để bảo toàn Acc.");
+            
+            // Set cờ dừng toàn cục
+            activeStopSignal.stop = true; 
+            isForceStopped = true; // Đánh dấu đã chạy để không spam log
+
+            // Bắn socket báo client
+            io.emit("process_stopped"); // Dùng lại event stop cũ [cite: 334]
+            io.emit("log_message", "🛑 [SYSTEM] 23:58: Hệ thống TỰ ĐỘNG DỪNG để chuẩn bị qua ngày mới.");
+            io.emit("force_stop_warning", { message: "Đã đến giờ giới nghiêm (23:58). Vui lòng đợi qua 00:00." });
+        }
+
+        // 2. MỐC 00:00:00 -> AUTO RESET (Case 3, 4)
+        if (h === 0 && m === 0) {
+            console.log("♻️ [SCHEDULE] Đã sang ngày mới. Reset tài khoản.");
+            
+            clearUsedAccounts(); // Hàm này đã có logic backup [cite: 466]
+            
+            // Reset lại cờ Force Stop cho ngày mới
+            isForceStopped = false; 
+            activeStopSignal.stop = false;
+
+            // Báo client refresh UI
+            io.emit("log_message", "✅ [SYSTEM] Đã sang ngày mới. Reset danh sách tài khoản.");
+            io.emit("refresh_stats"); // Sự kiện mới để client reload Acc list
+        }
+
+    }, 60000); // Check mỗi 60 giây
+}
 
 // --- API 13: Set Worker Limit (Mới) ---
 app.post("/api/set-worker-limit", (req, res) => {
@@ -286,6 +328,22 @@ let activeStopSignal = { stop: false };
 
 // --- SOCKET IO LOGIC ---
 io.on("connection", (socket) => {
+
+    // [CASE 1 - Bổ sung] Client check giờ khi bấm Start
+    socket.on("check_time_warning", () => {
+         const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+         const h = now.getHours();
+         const m = now.getMinutes();
+         
+         // Nếu từ 23:30 đến 23:57
+         if (h === 23 && m >= 30 && m < 58) {
+             socket.emit("time_warning_confirmed"); // Báo client hiện popup confirm
+         } else if (h === 23 && m >= 58) {
+             socket.emit("force_stop_warning", { message: "Hệ thống đang trong giờ đóng cửa (23:58 - 00:00). Không thể chạy." });
+         } else {
+             socket.emit("start_allowed"); // Cho phép chạy
+         }
+    });
   
   // 1. CHẠY MỚI (START)
   socket.on("start_bot", async (data) => {
@@ -365,5 +423,15 @@ io.on("connection", (socket) => {
 const PORT = 3000;
 httpServer.listen(PORT, async () => {
   console.log(`Server is running at http://localhost:${PORT}`);
+
+    // [CASE 5] KIỂM TRA NGAY KHI SERVER KHỞI ĐỘNG
+    const didReset = checkAndResetOnStartup();
+    if (didReset) {
+        console.log("⚡ [STARTUP] Đã tự động reset tài khoản do phát hiện qua ngày mới.");
+    }
+
+    // Khởi chạy bộ đếm giờ
+    startScheduler(io);
+
   await open(`http://localhost:${PORT}`);
 });

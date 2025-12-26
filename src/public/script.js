@@ -6,6 +6,7 @@ let currentFilesList = [];
 let currentProjectPath = null;
 let currentEditingFile = null;
 let manualSelectedAccounts = []; // Lưu danh sách email đã chọn thủ công
+let isNewSplit = false; // biến phân biệt Cắt Mới hay Load Cũ
 
 // --- CÁC HÀM UI / INTERFACE ---
 
@@ -44,6 +45,9 @@ async function openSelectAccModal() {
     
     if(!data.details) return alert("Cần cập nhật Server để lấy danh sách chi tiết!");
 
+    // Tính toán số acc khả dụng (Available)
+    const availableCount = data.details.filter(acc => !data.usedList.includes(acc.email)).length;
+
     const c = document.getElementById('accListContainer');
     c.innerHTML = "";
     
@@ -70,8 +74,41 @@ async function openSelectAccModal() {
     
     updateModalCount(); 
     document.getElementById('selectAccModal').classList.remove('hidden');
-    document.getElementById('autoSelectNum').value = ""; 
-    document.getElementById('autoSelectNum').focus();
+
+    // --- [MỚI] LOGIC AUTO-FILL & CẢNH BÁO ---
+    const inputNum = document.getElementById('autoSelectNum');
+
+    // Xóa cảnh báo cũ nếu có (Tránh bị duplicate mỗi lần mở)
+    const oldWarning = document.getElementById('accWarningText');
+    if(oldWarning) oldWarning.remove();
+
+    if (isNewSplit && currentFilesList.length > 0) {
+        // CASE: Cắt mới -> Tự điền số lượng
+        inputNum.value = currentFilesList.length;
+
+        // CASE 3: Kiểm tra thiếu acc
+        if (currentFilesList.length > availableCount) {
+            const missingCount = currentFilesList.length - availableCount;
+            
+            // Tạo element cảnh báo
+            const warningSpan = document.createElement('span');
+            warningSpan.id = "accWarningText";
+            warningSpan.className = "text-[10px] text-red-500 font-bold ml-2 animate-pulse";
+            warningSpan.innerText = `⚠️ Thiếu Acc (${missingCount} acc)`;
+            
+            // Chèn vào sau nút "Áp dụng"
+            // Tìm nút áp dụng (là button kế tiếp của inputNum)
+            const applyBtn = inputNum.nextElementSibling; 
+            if(applyBtn && applyBtn.parentNode) {
+                applyBtn.parentNode.insertBefore(warningSpan, applyBtn.nextSibling);
+            }
+        }
+    } else {
+        // CASE: Load cũ -> Để trống (hoặc reset về rỗng)
+        inputNum.value = "";
+    }
+
+    inputNum.focus();
 }
 
 function selectAllAccs(checked) {
@@ -253,20 +290,6 @@ function setRunningState(isRunning) {
     }
 }
 
-// --- BUTTON ACTIONS ---
-function runBot() {
-    setRunningState(true);
-    const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
-    const speedVal = parseFloat(document.getElementById('speedInput').value) || 1.15;
-    socket.emit('start_bot', { 
-        filesList: currentFilesList, 
-        projectPath: currentProjectPath, 
-        threads: threadCount,
-        speed: speedVal,
-        specificAccounts: manualSelectedAccounts
-    });
-}
-
 function retrySelected() {
     const checkedBoxes = document.querySelectorAll('.task-checkbox:checked');
     if (checkedBoxes.length === 0) return;
@@ -338,6 +361,9 @@ async function openProject(folderName) {
     const data = await res.json();
     if (data.success) {
         currentFilesList = data.filesList; currentProjectPath = data.projectPath;
+
+        isNewSplit = true; // Load cũ thì vẫn auto-fill
+
         document.getElementById('currentProject').innerText = data.folderName;
         renderFileList(currentFilesList);
         renderTableFromOldData(currentFilesList);
@@ -380,12 +406,52 @@ function renderTableFromOldData(files) {
 
 // --- UTILS: SPLIT, UPLOAD, EDIT ---
 document.getElementById('fileInput').addEventListener('change', async (e) => { const file = e.target.files[0]; if(!file) return; const fd = new FormData(); fd.append("docxFile", file); try { const res = await fetch('/api/extract-text', { method: 'POST', body: fd }); const d = await res.json(); if(d.success) document.getElementById('mainEditor').value = d.text; updateWordCount();} catch {} });
-async function handleSplit() { const txt = document.getElementById('mainEditor').value; if(txt.length<10) return alert("Ngắn quá!"); const btn = document.querySelector('button[onclick="handleSplit()"]'); btn.innerText="Running..."; btn.disabled=true; try { const res = await fetch('/api/split-text', { method: 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({textContent:txt, storyName:document.getElementById('fileInput').files[0]?.name})}); const data = await res.json(); if(data.success) { currentFilesList=data.filesList; currentProjectPath=data.projectPath; document.getElementById('currentProject').innerText=data.folderName; renderFileList(currentFilesList); const btnRun=document.getElementById('btnRun'); btnRun.disabled=false; btnRun.innerText=`▶ CHẠY NGAY (${currentFilesList.length})`; btnRun.className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse"; updateStats(); } } catch(e){alert(e.message)} finally{btn.innerText="✂️ Tạo Project & Cắt"; btn.disabled=false;} }
 function renderFileList(fs){ document.getElementById('fileCount').innerText=fs.length; const c=document.getElementById('fileListContainer'); c.innerHTML=""; fs.forEach(f=>{ const d=document.createElement('div'); d.className="bg-gray-700 p-2 rounded cursor-pointer hover:bg-gray-600 flex justify-between mb-1"; d.innerHTML=`<div class="truncate w-4/5"><div class="font-bold text-blue-300 text-[11px]">${f.name}</div><div class="text-[10px] text-gray-400 truncate">${f.contentPreview||''}</div></div><span>✏️</span>`; d.onclick=()=>openEditModal(f); c.appendChild(d); }); }
 function openEditModal(f){ currentEditingFile=f; document.getElementById('modalFileName').innerText=f.name; document.getElementById('modalEditor').value=f.contentPreview; document.getElementById('editModal').classList.remove('hidden'); }
 function closeModal(){ document.getElementById('editModal').classList.add('hidden'); }
 async function saveFileContent(){ const nc=document.getElementById('modalEditor').value; await fetch('/api/update-subfile', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filePath:currentEditingFile.path, newContent:nc})}); alert("Saved!"); closeModal(); }
 async function updateStats(){ const r=await fetch('/api/account-stats'); const d=await r.json(); document.getElementById('statTotal').innerText=d.total; document.getElementById('statUsed').innerText=d.used; document.getElementById('statAvail').innerText=d.available; }
+
+async function handleSplit() {
+  const txt = document.getElementById("mainEditor").value;
+  if (txt.length < 10) return alert("Ngắn quá!");
+  const btn = document.querySelector('button[onclick="handleSplit()"]');
+  btn.innerText = "Running...";
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/split-text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        textContent: txt,
+        storyName: document.getElementById("fileInput").files[0]?.name,
+      }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      currentFilesList = data.filesList;
+      currentProjectPath = data.projectPath;
+
+      // Đánh dấu đây là lần cắt mới
+      isNewSplit = true;
+
+      document.getElementById("currentProject").innerText = data.folderName;
+      renderFileList(currentFilesList);
+      const btnRun = document.getElementById("btnRun");
+      btnRun.disabled = false;
+      btnRun.innerText = `▶ CHẠY NGAY (${currentFilesList.length})`;
+      btnRun.className =
+        "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse";
+      updateStats();
+    }
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    btn.innerText = "✂️ Tạo Project & Cắt";
+    btn.disabled = false;
+  }
+}
+
 
 // --- SOCKET HANDLERS ---
 socket.on('init_tasks', (tasks) => {
@@ -475,6 +541,68 @@ socket.on("resume_bot", () => {
     } catch(e) { console.warn("Missing activeStopSignal variable"); }
     socket.emit("log_message", "▶ Đã nhận lệnh TIẾP TỤC.");
 });
+
+// Thêm listener mới
+socket.on("refresh_stats", () => {
+    // 1. Cập nhật thống kê số lượng
+    updateStats(); 
+    // 2. Reset UI chọn Acc (Bỏ acc đỏ, load lại list)
+    openSelectAccModal(); // Mở ngầm để render lại hoặc gọi hàm fetch lại data
+    
+    // Hoặc cách đơn giản nhất: Xóa class acc đỏ ngay trên UI hiện tại
+    const disabledAccs = document.querySelectorAll('.acc-select-cb[disabled]');
+    disabledAccs.forEach(cb => {
+        cb.disabled = false;
+        // Tìm element cha để xóa style gạch ngang/màu đỏ
+        const parent = cb.closest('div'); 
+        if(parent) {
+            parent.className = "flex items-center p-2 rounded border border-gray-700 bg-gray-800 hover:bg-gray-700"; // Reset về class mặc định [cite: 251]
+            const textDiv = parent.querySelector('.text-xs.font-bold');
+            if(textDiv) {
+                textDiv.className = "text-xs font-bold text-green-400"; // Xanh trở lại [cite: 253]
+            }
+            const statusDiv = parent.querySelector('.text-[10px]');
+            if(statusDiv) statusDiv.innerText = "Sẵn sàng";
+        }
+    });
+
+    alert("♻️ Hệ thống đã sang ngày mới. Tài khoản đã được Reset!");
+});
+
+socket.on("time_warning_confirmed", () => {
+    const confirmRun = confirm("⚠️ CẢNH BÁO: Đã quá 23:30. \nHệ thống sẽ TỰ ĐỘNG DỪNG lúc 23:58 để bảo toàn tài khoản.\n\nBạn có chắc chắn muốn chạy không?");
+    if(confirmRun) executeStartBot(); // Hàm chạy thật tách ra
+});
+
+socket.on("start_allowed", () => {
+    executeStartBot();
+});
+
+socket.on("force_stop_warning", (data) => {
+    alert(`⛔ ${data.message}`);
+    setRunningState(false);
+});
+
+// Hàm chạy bot thực sự (tách từ runBot cũ)
+function executeStartBot() {
+    setRunningState(true);
+    // ... (Code lấy param cũ từ runBot bỏ vào đây) [cite: 294-295]
+    const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
+    const speedVal = parseFloat(document.getElementById('speedInput').value) || 1.15;
+    socket.emit('start_bot', { 
+        filesList: currentFilesList, 
+        projectPath: currentProjectPath, 
+        threads: threadCount,
+        speed: speedVal,
+        specificAccounts: manualSelectedAccounts
+    });
+}
+
+// --- BUTTON ACTIONS ---
+function runBot() {
+    // Gọi server check giờ trước khi chạy thật
+    socket.emit("check_time_warning");
+}
 
 // --- NEW AUTO CUT LOGIC ---
 let scanResults = []; // Lưu kết quả quét tạm thời

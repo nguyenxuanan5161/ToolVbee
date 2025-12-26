@@ -152,3 +152,52 @@ export function saveAccountToken(email, password, token) {
     // 3. Ghi lại vào file
     fs.writeFileSync(ACCOUNTS_JSON_PATH, JSON.stringify(accounts, null, 4), 'utf-8');
 }
+
+// Thêm hàm lấy thời gian VN chuẩn
+function getVNDateString() {
+    return new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" });
+}
+
+// Hàm lấy ngày (DD/MM/YYYY) từ chuỗi thời gian
+function getDatePart(dateStr) {
+    const d = new Date(dateStr);
+    return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+}
+
+// [MỚI] Hàm kiểm tra startup: Nếu qua ngày mới thì reset
+export function checkAndResetOnStartup() {
+    const USED_FILE = "used_accounts.json";
+    const HISTORY_FILE = "account_reset_history.json";
+    
+    // 1. Nếu không có acc nào đã dùng thì thôi, khỏi check
+    if (!fs.existsSync(USED_FILE)) return false;
+    const used = JSON.parse(fs.readFileSync(USED_FILE, "utf-8") || "[]");
+    if (used.length === 0) return false;
+
+    // 2. Lấy thời gian hiện tại
+    const nowStr = getVNDateString();
+    const todayDate = getDatePart(nowStr);
+
+    // 3. Lấy thời gian reset lần cuối từ history
+    let lastResetDate = "";
+    if (fs.existsSync(HISTORY_FILE)) {
+        try {
+            const history = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8"));
+            if (history.length > 0) {
+                // History lưu dạng object { time: "...", ... } [cite: 469]
+                lastResetDate = getDatePart(history[0].time); // Lấy phần tử mới nhất (index 0)
+            }
+        } catch {}
+    }
+
+    // 4. SO SÁNH: Nếu ngày hôm nay KHÁC ngày reset cuối cùng
+    // Tức là từ lần reset cuối đến giờ đã bước sang ngày mới
+    if (todayDate !== lastResetDate) {
+        console.log(`📅 Phát hiện ngày mới (${todayDate}) khác lần reset cuối (${lastResetDate}).`);
+        console.log("♻️ Đang thực hiện Reset bù cho lúc 00:00...");
+        clearUsedAccounts(); // Gọi hàm reset có sẵn [cite: 466]
+        return true; // Trả về true để báo là ĐÃ reset
+    }
+
+    return false;
+}
