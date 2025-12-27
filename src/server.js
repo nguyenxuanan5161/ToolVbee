@@ -12,7 +12,7 @@ import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistor
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
-import { scanForWatermarks, cutSelectedFiles, setWorkerLimit } from "./utils/autoCut.js";
+import { scanForWatermarks, cutSelectedFiles, setWorkerLimit, setSocketIo, getProjectScanStatus, triggerManualScan } from "./utils/autoCut.js";
 import { checkMp3Status } from "./checkMp3Status.js";
 
 const app = express();
@@ -70,31 +70,35 @@ function startScheduler(io) {
 }
 
 // --- API 13: Set Worker Limit (Mới) ---
+// API chỉnh luồng (Case 1)
 app.post("/api/set-worker-limit", (req, res) => {
     try {
         const { limit } = req.body;
-        setWorkerLimit(limit);
-        res.json({ success: true, message: `Đã đặt giới hạn xử lý ngầm: ${limit}` });
+        setWorkerLimit(limit); // Gọi hàm bên autoCut
+        res.json({ success: true, message: `Đã đặt giới hạn Scan ngầm: ${limit}` });
     } catch (e) {
         res.json({ success: false, message: e.message });
     }
 });
 
-// --- API 10: Scan Watermark ---
-app.post("/api/scan-watermarks", async (req, res) => {
+// [CẬP NHẬT] API 10: Lấy trạng thái Scan (Thay vì scanForWatermarks cũ)
+app.post("/api/get-scan-status", (req, res) => {
     try {
         const { projectPath } = req.body;
-        
-        // Hàm này bây giờ chỉ đọc từ file watermark_cache.json
-        // Do hệ thống đã quét ngầm ngay khi tải file xong
-        const results = await scanForWatermarks(projectPath);
-
-        // Sắp xếp: File nghi ngờ (isSuspected=true) lên đầu
-        results.sort((a, b) => (b.isSuspected === a.isSuspected) ? 0 : b.isSuspected ? 1 : -1);
-        
+        const results = getProjectScanStatus(projectPath);
         res.json({ success: true, data: results });
     } catch (e) {
-        console.error(e);
+        res.json({ success: false, message: e.message });
+    }
+});
+
+// [MỚI] API Trigger Scan (Cho nút "Scan bổ sung")
+app.post("/api/trigger-scan-manual", (req, res) => {
+    try {
+        const { files } = req.body; // Array list path
+        const count = triggerManualScan(files);
+        res.json({ success: true, message: `Đã đẩy ${count} file vào hàng đợi Scan.` });
+    } catch (e) {
         res.json({ success: false, message: e.message });
     }
 });
@@ -328,6 +332,7 @@ let activeStopSignal = { stop: false };
 
 // --- SOCKET IO LOGIC ---
 io.on("connection", (socket) => {
+    setSocketIo(io);
 
     // [CASE 1 - Bổ sung] Client check giờ khi bấm Start
     socket.on("check_time_warning", () => {

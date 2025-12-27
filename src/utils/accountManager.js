@@ -78,17 +78,19 @@ export function markAccountAsUsed(email) {
 export function clearUsedAccounts() {
     // 1. Đọc danh sách hiện tại trước khi xóa
     const currentUsed = getUsedEmails();
-    
     if (currentUsed.length > 0) {
         // 2. Lưu vào file lịch sử backup (account_reset_history.json)
         const HISTORY_FILE = "account_reset_history.json";
         let history = [];
         if (fs.existsSync(HISTORY_FILE)) {
-            try { history = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8")); } catch {}
+            try { history = JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8"));
+            } catch {}
         }
 
+        // [SỬA ĐOẠN NÀY] Dùng toISOString() để chuẩn hóa dữ liệu, tránh lỗi NaN
         history.unshift({
-            time: new Date().toLocaleString("vi-VN"),
+            time: new Date().toISOString(), // <--- SỬA THÀNH DÒNG NÀY (Chuẩn ISO: 2025-12-27T...)
+            displayTime: new Date().toLocaleString("vi-VN"), // (Optional) Thêm dòng này nếu muốn hiện đẹp ở UI sau này
             count: currentUsed.length,
             accounts: currentUsed
         });
@@ -158,9 +160,12 @@ function getVNDateString() {
     return new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" });
 }
 
-// Hàm lấy ngày (DD/MM/YYYY) từ chuỗi thời gian
+// [SỬA HÀM NÀY] Hàm lấy ngày (DD/MM/YYYY) từ chuỗi thời gian
 function getDatePart(dateStr) {
+    if (!dateStr) return null;
     const d = new Date(dateStr);
+    // Nếu ngày lỗi (NaN) thì trả về null để không crash
+    if (isNaN(d.getTime())) return null; 
     return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 

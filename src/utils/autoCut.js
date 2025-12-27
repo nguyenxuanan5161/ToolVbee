@@ -8,6 +8,71 @@ import { toNonAccentVietnamese } from "./fileHelper.js";
 const CACHE_FILE = "watermark_cache.json";
 const KEYWORDS_FILE = path.resolve("src/configs/watermark_keywords.json");
 let MAX_CONCURRENT = 2; // Giới hạn số luồng chạy cùng lúc
+let ACTIVE_WORKERS = 0;
+const PROCESSING_QUEUE = [];
+let IO_INSTANCE = null; // Biến giữ socket server
+
+// --- [MỚI] HÀM LẤY TRẠNG THÁI TOÀN BỘ FILE TRONG PROJECT ---
+export function getProjectScanStatus(projectPath) {
+    const dirPath = path.resolve(projectPath);
+    if (!fs.existsSync(dirPath)) return [];
+
+    const allMp3 = fs.readdirSync(dirPath).filter(f => f.endsWith(".mp3"));
+    const cache = readCache(dirPath);
+
+    const statusList = allMp3.map(fileName => {
+        const filePath = path.join(dirPath, fileName);
+        let stats = { size: 0, mtime: 0 };
+        try {
+            const s = fs.statSync(filePath);
+            stats = { size: s.size, mtime: s.mtimeMs };
+        } catch {}
+
+        // Tìm trong cache
+        const cached = cache.find(c => c.fileName === fileName);
+        
+        // Logic kiểm tra xem file đã được scan chưa và còn hợp lệ không
+        const isScanned = cached && cached.fileSize === stats.size; // Check size thôi cho nhanh
+
+        if (isScanned) {
+            return {
+                ...cached,
+                status: 'done' // Đã xong
+            };
+        } else {
+            return {
+                fileName,
+                filePath,
+                status: 'pending', // Chưa scan
+                hasWatermark: false,
+                isSuspected: false,
+                fullText: ""
+            };
+        }
+    });
+
+    // Sắp xếp: Đang chạy/Pending lên đầu, sau đó đến Suspected, cuối cùng là Clean
+    // Nhưng bạn muốn Clean mờ đi và để cuối -> Sẽ xử lý sort ở Frontend cho linh hoạt
+    return statusList;
+}
+
+// [MỚI] Hàm kích hoạt scan cho danh sách file được chọn thủ công
+export function triggerManualScan(filePaths) {
+    let count = 0;
+    filePaths.forEach(p => {
+        if (fs.existsSync(p)) {
+            // Gọi hàm có sẵn để đẩy vào Queue
+            analyzeMp3Background(p, path.dirname(p));
+            count++;
+        }
+    });
+    return count;
+}
+
+// Hàm nhận IO từ Server.js
+export function setSocketIo(io) {
+    IO_INSTANCE = io;
+}
 
 // --- HELPER: Cache System ---
 function readCache(projectPath) {
@@ -351,18 +416,72 @@ export async function cutSelectedFiles(filesToCut) {
 }
 
 export function analyzeMp3Background(mp3Path, projectPath) {
-  analyzeOneFile(mp3Path).then((result) => {
-    if (result && result.hasWatermark) {
-      console.log(
-        `   ⚠️ [Auto] Phát hiện watermark: ${path.basename(
-          mp3Path
-        )} -> Đang cắt...`
-      );
-      cutSelectedFiles([result]);
-    }
-  });
+  // Đẩy vào hàng đợi
+  PROCESSING_QUEUE.push({ mp3Path, projectPath });
+  console.log(`📥 [Queue] Đã thêm vào hàng đợi Scan: ${path.basename(mp3Path)}`);
+
+  // Kích hoạt xử lý
+  processQueue();
 }
 
 export function setWorkerLimit(limit) {
-  MAX_CONCURRENT = parseInt(limit) || 2;
+    MAX_CONCURRENT = parseInt(limit) || 2;
+    console.log(`⚙️ [AutoCut] Đã cập nhật giới hạn luồng AI: ${MAX_CONCURRENT}`);
+    processQueue(); // Kích hoạt lại nếu đang bị tắc
 }
+
+// --- LOGIC HÀNG ĐỢI ---
+async function processQueue() {
+    // 1. Kiểm tra điều kiện chạy
+    if (ACTIVE_WORKERS >= MAX_CONCURRENT || PROCESSING_QUEUE.length === 0) {
+        return;
+    }
+
+    // 2. Lấy task
+    const task = PROCESSING_QUEUE.shift();
+    ACTIVE_WORKERS++;
+
+    try {
+        // Báo Client: Đang chạy file này
+        if (IO_INSTANCE) IO_INSTANCE.emit('scan_status', { 
+            status: 'running', 
+            fileName: path.basename(task.mp3Path),
+            queueLength: PROCESSING_QUEUE.length
+        });
+
+        // 3. Xử lý (Analyze)
+        // Lưu ý: analyzeOneFile là hàm có sẵn ở code cũ, trả về object kết quả
+        const result = await analyzeOneFile(task.mp3Path);
+
+        // 4. Lưu Cache ngay lập tức
+        if (result) {
+            let cache = readCache(task.projectPath);
+            // Xóa cũ thêm mới
+            cache = cache.filter(c => c.fileName !== result.fileName);
+            cache.push(result);
+            writeCache(task.projectPath, cache);
+
+            // 5. Báo Client: Xong file này -> Update UI Table ngay
+            if (IO_INSTANCE) {
+                IO_INSTANCE.emit('scan_update', { 
+                    success: true, 
+                    data: result,
+                    queueLength: PROCESSING_QUEUE.length
+                });
+            }
+        }
+
+    } catch (e) {
+        console.error("Lỗi Queue:", e);
+        if (IO_INSTANCE) IO_INSTANCE.emit('scan_update', { 
+            success: false, 
+            fileName: path.basename(task.mp3Path), 
+            error: e.message 
+        });
+    } finally {
+        ACTIVE_WORKERS--;
+        // Đệ quy gọi tiếp để xử lý file sau
+        processQueue();
+    }
+}
+

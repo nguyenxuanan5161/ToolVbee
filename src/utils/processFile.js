@@ -177,6 +177,10 @@ export async function processFile(
 
         // Nếu không có trong lịch sử thì mới Convert
         await convertVbee(page, account, chunkText, filePath, logWrapper, i);
+
+        console.log(`⚙️ [Auto] Đẩy ${partName}.mp3 vào Queue xử lý SRT...`);
+        analyzeMp3Background(savePath, saveDir);
+
         successCount++;
       } catch (err) {
         console.log(`❌ Lỗi Phần ${i + 1}: ${err.message}`);

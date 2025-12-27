@@ -7,6 +7,7 @@ let currentProjectPath = null;
 let currentEditingFile = null;
 let manualSelectedAccounts = []; // Lưu danh sách email đã chọn thủ công
 let isNewSplit = false; // biến phân biệt Cắt Mới hay Load Cũ
+let scanResults = []; // Biến lưu trữ kết quả scan
 
 // --- CÁC HÀM UI / INTERFACE ---
 
@@ -605,15 +606,40 @@ function runBot() {
 }
 
 // --- NEW AUTO CUT LOGIC ---
-let scanResults = []; // Lưu kết quả quét tạm thời
 
-function openAutoCutModal() {
+async function openAutoCutModal() {
+    if (!currentProjectPath) return alert("Chưa có project!");
+    
     document.getElementById('cutModal').classList.remove('hidden');
-    // Reset view
-    document.getElementById('cutStartScreen').classList.remove('hidden');
-    document.getElementById('cutResultScreen').classList.add('hidden');
-    document.getElementById('cutFooter').classList.add('hidden');
-    document.getElementById('scanStatus').classList.add('hidden');
+    // Ẩn màn hình Start cũ, hiện luôn màn hình Result (Option B)
+    document.getElementById('cutStartScreen').classList.add('hidden');
+    document.getElementById('cutResultScreen').classList.remove('hidden');
+    document.getElementById('cutFooter').classList.remove('hidden');
+
+    // Load dữ liệu
+    await refreshScanTable();
+}
+
+// 2. Hàm lấy dữ liệu mới nhất
+async function refreshScanTable() {
+    const tbody = document.getElementById('cutTableBody');
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center p-4 text-gray-500">⏳ Đang tải danh sách...</td></tr>';
+
+    try {
+        const res = await fetch('/api/get-scan-status', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ projectPath: currentProjectPath })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            scanResults = data.data; // Cập nhật biến toàn cục
+            renderCutTable(scanResults);
+        }
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center p-4 text-red-500">Lỗi: ${e.message}</td></tr>`;
+    }
 }
 
 async function runScanWatermark() {
@@ -671,46 +697,85 @@ async function fetchKeywords() {
 
 fetchKeywords();
 
+// 3. Render Bảng (Logic hiển thị mới)
 function renderCutTable(items) {
     const tbody = document.getElementById('cutTableBody');
     tbody.innerHTML = "";
-    document.getElementById('scanCountInfo').innerText = items.length;
+    // Thống kê
+    const pendingCount = items.filter(i => i.status === 'pending').length;
+    const detectedCount = items.filter(i => i.isSuspected).length;
+    document.getElementById('scanCountInfo').innerHTML = 
+        `Tổng: ${items.length} | ⚠️ Detected: ${detectedCount} | ⏳ Pending: ${pendingCount}`;
+
+    // Sắp xếp: Running > Pending > Detected > Clean
+    items.sort((a, b) => {
+        const score = (status, isSus) => {
+            if (status === 'running') return 4;
+            if (status === 'pending') return 3;
+            if (isSus) return 2;
+            return 1;
+        };
+        return score(b.status, b.isSuspected) - score(a.status, a.isSuspected);
+    });
 
     items.forEach((item, idx) => {
         const tr = document.createElement('tr');
-        // Nếu nghi vấn (isSuspected = true) -> Tô đỏ nền nhẹ, Auto check
-        // Nếu không -> Nền thường, Không check
-        const isSus = item.isSuspected;
+        tr.id = `scan-row-${item.fileName.replace(/[^a-zA-Z0-9]/g, '-')}`; // ID để update socket
         
-        // Màu nền: Nếu nghi vấn thì đỏ nhẹ, không thì bình thường
-        tr.className = isSus ? "bg-red-900/10 hover:bg-red-900/20 transition" : "hover:bg-gray-800 transition";
+        // Style cho từng trạng thái
+        let bgClass = "hover:bg-gray-800";
+        let statusBadge = "";
+        let checkBox = "";
 
-        // Xử lý Highlight nội dung
+        if (item.status === 'pending') {
+            bgClass = "bg-gray-800/50 text-gray-500";
+            statusBadge = `<span class="text-[9px] bg-gray-700 text-gray-300 px-1 rounded">PENDING</span>`;
+            checkBox = `<input type="checkbox" class="cut-checkbox w-4 h-4 cursor-pointer" value="${idx}">`; // Cho phép chọn để scan
+        } 
+        else if (item.status === 'running') {
+            bgClass = "bg-yellow-900/20";
+            statusBadge = `<span class="text-[9px] bg-yellow-600 text-white px-1 rounded animate-pulse">SCANNING...</span>`;
+            checkBox = `<div class="loader-tiny"></div>`; 
+        }
+        else if (item.isSuspected) {
+            bgClass = "bg-red-900/20 hover:bg-red-900/30";
+            statusBadge = `<span class="text-[9px] bg-red-600 text-white px-1 rounded animate-pulse">DETECTED</span>`;
+            checkBox = `<input type="checkbox" class="cut-checkbox w-4 h-4 cursor-pointer" value="${idx}" checked>`; // Auto check detect
+        }
+        else { // CLEAN
+            bgClass = "opacity-60 hover:opacity-100 transition"; // Làm mờ file sạch
+            statusBadge = `<span class="text-[9px] bg-green-700 text-white px-1 rounded">CLEAN</span>`;
+            checkBox = `<input type="checkbox" class="cut-checkbox w-4 h-4 cursor-pointer" value="${idx}">`;
+        }
+
+        tr.className = `${bgClass} transition border-b border-gray-800/50`;
+
+        // Highlight keyword
         let contentHtml = item.fullText || "";
-        
-        if (isSus) {
+        if (item.isSuspected && HIGHLIGHT_KEYWORDS.length > 0) {
             HIGHLIGHT_KEYWORDS.forEach(kw => {
                 const reg = new RegExp(`(${kw})`, 'gi');
-                contentHtml = contentHtml.replace(reg, '<span class="bg-red-600/50 text-white font-bold px-1 rounded">$1</span>');
+                contentHtml = contentHtml.replace(reg, '<span class="bg-red-600 text-white px-0.5 rounded">$1</span>');
             });
+        } else if (item.status === 'pending') {
+            contentHtml = "(Chưa quét nội dung)";
         }
 
         tr.innerHTML = `
-            <td class="p-2 text-center align-top pt-3">
-                <input type="checkbox" class="cut-checkbox w-4 h-4 cursor-pointer" 
-                    value="${idx}" ${isSus ? 'checked' : ''}>
+            <td class="p-2 text-center align-top pt-3 w-10">
+                ${checkBox}
             </td>
             <td class="p-2 align-top pt-3">
                 <div class="font-mono text-[11px] text-blue-300 break-all font-bold mb-1" title="${item.fileName}">
                     ${item.fileName}
                 </div>
-                ${isSus ? `<span class="text-[9px] bg-red-600 text-white px-1 rounded">DETECTED: ${item.detectedKeyword || 'Watermark'}</span>` : ''}
+                ${statusBadge}
             </td>
-            <td class="p-2 font-mono text-yellow-500 font-bold align-top pt-3 text-center">
-                ${(item.timeStr && item.timeStr !== "N/A") ? item.timeStr.split('.')[0] : '--:--'}
+            <td class="p-2 font-mono text-yellow-500 font-bold align-top pt-3 text-center w-20">
+                ${(item.timeStr && item.timeStr !== "N/A") ? item.timeStr.split('-->')[0].trim() : '--:--'}
             </td>
             <td class="p-2 align-top">
-                <div class="text-[11px] text-gray-400 bg-gray-900/50 p-2 rounded border border-gray-800 h-24 overflow-y-auto custom-scrollbar whitespace-pre-wrap leading-relaxed">
+                <div class="text-[10px] text-gray-400 bg-black/30 p-2 rounded border border-gray-800 h-20 overflow-y-auto custom-scrollbar whitespace-pre-wrap leading-relaxed">
                     ${contentHtml}
                 </div>
             </td>
@@ -718,6 +783,93 @@ function renderCutTable(items) {
         tbody.appendChild(tr);
     });
 }
+
+// 4. Hàm kích hoạt Scan (Cho nút "Scan bổ sung")
+async function runScanSelected() {
+    const checkedBoxes = document.querySelectorAll('.cut-checkbox:checked');
+    if (checkedBoxes.length === 0) return alert("Chưa chọn file nào!");
+
+    const filesToScan = [];
+    checkedBoxes.forEach(cb => {
+        const idx = parseInt(cb.value);
+        // Chỉ lấy những file status != 'done' (hoặc muốn rescan cũng được)
+        const item = scanResults[idx];
+        if (item) filesToScan.push(item.filePath);
+    });
+
+    if (filesToScan.length === 0) return;
+
+    // UI Feedback
+    const btn = document.getElementById('btnScanSelected');
+    btn.disabled = true; btn.innerText = "⏳ Đang đẩy vào Queue...";
+
+    try {
+        const res = await fetch('/api/trigger-scan-manual', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ files: filesToScan })
+        });
+        const data = await res.json();
+        alert(data.message);
+        
+        // Update UI ngay lập tức: Chuyển status các file đã chọn thành "running"
+        filesToScan.forEach(path => {
+            const found = scanResults.find(r => r.filePath === path);
+            if(found) found.status = 'running';
+        });
+        renderCutTable(scanResults);
+
+    } catch(e) { alert(e.message); }
+    finally {
+        btn.disabled = false; btn.innerText = "🚀 Scan Bổ Sung";
+    }
+}
+
+// 5. Update Socket Listeners (Realtime)
+socket.on('scan_status', (res) => {
+    // Sự kiện này bắn ra khi bắt đầu chạy 1 file
+    const idx = scanResults.findIndex(r => r.fileName === res.fileName);
+    if (idx !== -1) {
+        scanResults[idx].status = 'running';
+        // Render lại bảng (hoặc tối ưu hơn là chỉ update dòng đó, nhưng render lại cho chắc ăn logic sort)
+        if (!document.getElementById('cutModal').classList.contains('hidden')) renderCutTable(scanResults);
+    } else {
+        // Trường hợp file mới tải về, chưa có trong list -> Thêm mới
+        scanResults.unshift({
+            fileName: res.fileName,
+            status: 'running',
+            isSuspected: false,
+            fullText: "Đang phân tích..."
+        });
+        if (!document.getElementById('cutModal').classList.contains('hidden')) renderCutTable(scanResults);
+    }
+});
+
+socket.on('scan_update', (res) => {
+    // Sự kiện khi có kết quả
+    if (res.success) {
+        const idx = scanResults.findIndex(r => r.fileName === res.data.fileName);
+        const newData = { ...res.data, status: 'done' };
+        
+        if (idx !== -1) {
+            scanResults[idx] = newData;
+        } else {
+            scanResults.push(newData);
+        }
+
+        if (!document.getElementById('cutModal').classList.contains('hidden')) {
+            renderCutTable(scanResults);
+        }
+        
+        // Log nhỏ
+        const logC = document.getElementById('logContent');
+        const div = document.createElement('div');
+        div.className = "log-line " + (newData.isSuspected ? "text-red-400 font-bold" : "text-gray-500");
+        div.innerText = `> 🕵️‍♀️ Scan xong: ${newData.fileName} ${newData.isSuspected ? '[WATERMARK]' : '[Clean]'}`;
+        logC.appendChild(div);
+        logC.scrollTop = logC.scrollHeight;
+    }
+});
 
 function toggleAllCut(source) {
     document.querySelectorAll('.cut-checkbox').forEach(cb => cb.checked = source.checked);
@@ -815,26 +967,53 @@ async function handleCheckStatus() {
     }
 }
 
+// [CASE 1] Hàm update limit
 async function updateAiLimit() {
-    const limitInput = document.getElementById('aiWorkerLimit');
-    const val = parseInt(limitInput.value) || 2;
-    
-    // UI Feedback nhẹ (nháy màu)
-    limitInput.classList.add('bg-green-900');
-    
-    try {
-        await fetch('/api/set-worker-limit', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ limit: val })
-        });
-        console.log("Đã cập nhật limit AI:", val);
-    } catch (e) {
-        console.error("Lỗi set limit:", e);
-    } finally {
-        setTimeout(() => limitInput.classList.remove('bg-green-900'), 500);
-    }
+    const val = document.getElementById('aiWorkerLimit').value;
+    await fetch('/api/set-worker-limit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ limit: val })
+    });
 }
+
+// [CASE 2 & 3] LẮNG NGHE KẾT QUẢ SCAN TỪ SERVER
+socket.on('scan_update', (res) => {
+    if (res.success) {
+        // 1. Cập nhật dữ liệu vào biến toàn cục scanResults
+        // Tìm xem file này đã có trong list chưa, có thì update, chưa thì push
+        const idx = scanResults.findIndex(r => r.fileName === res.data.fileName);
+        if (idx !== -1) {
+            scanResults[idx] = res.data;
+        } else {
+            scanResults.push(res.data);
+        }
+
+        // 2. Nếu Modal đang mở -> Render lại bảng ngay lập tức (Realtime)
+        if (!document.getElementById('cutModal').classList.contains('hidden')) {
+            // Chuyển sang màn hình kết quả nếu đang ở màn hình Start
+            document.getElementById('cutStartScreen').classList.add('hidden');
+            document.getElementById('cutResultScreen').classList.remove('hidden');
+            document.getElementById('cutFooter').classList.remove('hidden');
+            
+            // Render lại bảng
+            renderCutTable(scanResults);
+        }
+        
+        // 3. Log nhỏ vào console log chính
+        const logC = document.getElementById('logContent');
+        const div = document.createElement('div');
+        div.className = "log-line text-pink-400";
+        div.innerText = `> 🕵️‍♀️ Đã Scan xong: ${res.data.fileName} ${res.data.hasWatermark ? '(PHÁT HIỆN WM)' : '(Sạch)'}`;
+        logC.appendChild(div);
+        logC.scrollTop = logC.scrollHeight;
+
+    } else {
+        // [CASE 3] Xử lý lỗi
+        console.error("Lỗi scan:", res.error);
+        // Có thể append vào bảng 1 dòng lỗi đỏ nếu muốn
+    }
+});
 
 // Hàm chọn tất cả các task (chỉ chọn các ô không bị disable)
 function toggleAllTasks(source) {

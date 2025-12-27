@@ -259,14 +259,14 @@
         <div class="bg-gray-900 rounded-lg w-3/4 h-3/4 border border-gray-700 flex flex-col shadow-2xl overflow-hidden">
             <div class="bg-gray-800 px-4 py-3 border-b border-gray-700 flex justify-between items-center">
                 <h3 class="text-sm font-bold text-pink-400 flex items-center gap-2">
-                    ✂️ Auto Cut Manager <span class="text-gray-500 text-[10px] font-normal">(Whisper AI Detect)</span>
+                    🕵️‍♀️ Auto Scan Watermark (Whisper AI)
                 </h3>
-
+                
                 <div class="flex items-center gap-2 bg-black/40 px-3 py-1 rounded border border-gray-600">
                     <span class="text-[10px] text-gray-300">⚡ Luồng AI chạy ngầm:</span>
                     <input type="number" id="aiWorkerLimit" value="2" min="1" max="5" 
-                       onchange="updateAiLimit()"
-                       class="w-10 bg-gray-900 text-yellow-400 text-xs font-bold text-center border border-gray-600 rounded focus:border-pink-500 outline-none">
+                        onchange="updateAiLimit()"
+                        class="w-10 bg-gray-900 text-yellow-400 text-xs font-bold text-center border border-gray-600 rounded focus:border-pink-500 outline-none">
                 </div>
 
                 <button onclick="document.getElementById('cutModal').classList.add('hidden')" class="text-gray-400 hover:text-white">✕</button>
@@ -306,11 +306,19 @@
                 </div>
             </div>
 
-            <div id="cutFooter" class="bg-gray-800 p-3 border-t border-gray-700 flex justify-end gap-2 hidden">
-                <button onclick="document.getElementById('cutStartScreen').classList.remove('hidden'); document.getElementById('cutResultScreen').classList.add('hidden'); document.getElementById('cutFooter').classList.add('hidden');" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded text-xs">Quét lại</button>
-                <button onclick="executeCutAction()" class="bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded font-bold text-xs shadow">✂️ CẮT CÁC FILE ĐÃ CHỌN</button>
+            <div id="cutFooter" class="bg-gray-800 p-3 border-t border-gray-700 flex justify-between gap-2 hidden">
+                <div class="flex gap-2">
+                    <button onclick="refreshScanTable()" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded text-xs" title="Làm mới danh sách">🔄 Refresh</button>
+                    <button id="btnScanSelected" onclick="runScanSelected()" class="bg-blue-700 hover:bg-blue-600 text-white px-4 py-2 rounded font-bold text-xs shadow transition">
+                        🚀 Scan Bổ Sung
+                    </button>
+                </div>
+
+                <button onclick="executeCutAction()" class="bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded font-bold text-xs shadow flex items-center gap-2">
+                    ✂️ CẮT CÁC FILE ĐÃ CHỌN
+                </button>
+                </div>
             </div>
-        </div>
     </div>
 
     <script src="script.js"></script>
