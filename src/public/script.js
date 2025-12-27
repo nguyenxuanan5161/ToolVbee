@@ -8,6 +8,7 @@ let currentEditingFile = null;
 let manualSelectedAccounts = []; // Lưu danh sách email đã chọn thủ công
 let isNewSplit = false; // biến phân biệt Cắt Mới hay Load Cũ
 let scanResults = []; // Biến lưu trữ kết quả scan
+let targetReportFile = null; // Lưu tên file đang được chọn để đổi acc
 
 // --- CÁC HÀM UI / INTERFACE ---
 
@@ -117,12 +118,57 @@ function selectAllAccs(checked) {
     updateModalCount();
 }
 
+// --- 3. SỬA HÀM CONFIRM ĐỂ XỬ LÝ LOGIC LƯU ---
+// Tìm hàm confirmSelectedAccs cũ và thay thế bằng hàm này
 function confirmSelectedAccs() {
-    manualSelectedAccounts = [];
-    document.querySelectorAll('.acc-select-cb:checked').forEach(cb => {
-        manualSelectedAccounts.push(cb.value);
-    });
-    
+    const selected = [];
+    document.querySelectorAll('.acc-select-cb:checked').forEach(cb => selected.push(cb.value));
+
+    // CASE A: Đang ở chế độ sửa Report (targetReportFile có giá trị)
+    if (targetReportFile) {
+        if (selected.length === 0) return alert("Vui lòng chọn 1 tài khoản!");
+        if (selected.length > 1) return alert("Chỉ được chọn 1 tài khoản thôi!");
+
+        const newEmail = selected[0];
+        
+        // Gọi API cập nhật
+        fetch('/api/update-report-email', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                projectPath: currentProjectPath,
+                fileName: targetReportFile,
+                newEmail: newEmail
+            })
+        })
+        .then(res => res.json())
+        .then(async data => {
+            if (data.success) {
+                // 1. Đóng modal chọn acc
+                document.getElementById('selectAccModal').classList.add('hidden');
+                
+                // 2. Reset giao diện Modal về mặc định
+                resetSelectAccModalUI();
+                
+                // 3. [MỚI] RELOAD LẠI PROJECT CHÍNH (Cập nhật màn hình chính)
+                // Lấy tên folder đang hiển thị trên UI
+                const currentFolder = document.getElementById('currentProject').innerText;
+                if (currentFolder && currentFolder !== '---') {
+                    console.log("♻️ Đang reload lại project để cập nhật Email mới...");
+                    await openProject(currentFolder); // Hàm này đã có sẵn logic load lại file list và bảng tác vụ
+                }
+
+                // 4. Reload lại bảng Report (để người dùng thấy thay đổi trong modal luôn)
+                openReportModal();
+            } else {
+                alert("Lỗi: " + data.message);
+            }
+        });
+        return; // Kết thúc, không chạy logic gán acc chạy tool
+    }
+
+    // CASE B: Chế độ chạy Tool bình thường (Giữ nguyên code cũ)
+    manualSelectedAccounts = selected;
     if(manualSelectedAccounts.length > 0) {
         document.getElementById('selectedAccInfo').classList.remove('hidden');
         document.getElementById('countSelectedAcc').innerText = manualSelectedAccounts.length;
@@ -130,6 +176,18 @@ function confirmSelectedAccs() {
         document.getElementById('selectedAccInfo').classList.add('hidden');
     }
     document.getElementById('selectAccModal').classList.add('hidden');
+}
+
+// Hàm phụ để reset UI modal về bình thường sau khi dùng xong
+function resetSelectAccModalUI() {
+    targetReportFile = null;
+    document.querySelector('#selectAccModal h3').innerHTML = `✅ Chọn Tài Khoản`;
+    document.getElementById('autoSelectNum').parentElement.classList.remove('hidden');
+    
+    // Reset behavior checkbox về mặc định (cho phép chọn nhiều)
+    document.querySelectorAll('.acc-select-cb').forEach(cb => {
+        cb.onchange = function() { updateModalCount(); }; 
+    });
 }
 
 // 1. Đếm từ
@@ -1026,6 +1084,76 @@ function toggleAllTasks(source) {
 
     // Cập nhật lại trạng thái nút Retry ngay lập tức
     updateRetryButton();
+}
+
+// --- 1. HÀM MỞ REPORT ---
+async function openReportModal() {
+    if (!currentProjectPath) return alert("Chưa chọn Project!");
+    
+    document.getElementById('reportModal').classList.remove('hidden');
+    const tbody = document.getElementById('reportTableBody');
+    tbody.innerHTML = '<tr><td colspan="4" class="text-center p-4">⏳ Đang tải...</td></tr>';
+
+    try {
+        const res = await fetch('/api/get-report-content', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ projectPath: currentProjectPath })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            tbody.innerHTML = "";
+            data.data.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-800 transition";
+                
+                // Màu sắc email: Nếu "Chưa gán" hoặc lỗi -> Đỏ, Có -> Xanh
+                const mailColor = (row.email === "Chưa gán" || row.status.includes("❌")) ? "text-red-400" : "text-green-400";
+                
+                tr.innerHTML = `
+                    <td class="p-2 text-center text-gray-500">${idx + 1}</td>
+                    <td class="p-2 font-bold text-blue-300 truncate max-w-[250px]" title="${row.fileName}">${row.fileName}</td>
+                    <td class="p-2">${row.status}</td>
+                    <td class="p-2">
+                        <button onclick="openChangeEmail('${row.fileName}')" 
+                            class="${mailColor} hover:text-white hover:bg-gray-700 px-2 py-1 rounded border border-gray-700/50 transition flex items-center gap-2 w-full">
+                            📧 <span class="truncate">${row.email}</span> ✏️
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-red-500">Lỗi: ${e.message}</td></tr>`;
+    }
+}
+
+// --- 2. HÀM MỞ BẢNG CHỌN ACC (SINGLE MODE) ---
+function openChangeEmail(fileName) {
+    targetReportFile = fileName; // Đánh dấu đang sửa file này
+    
+    // Mở modal chọn acc như bình thường
+    openSelectAccModal();
+    
+    // Tùy chỉnh lại giao diện Modal một chút cho người dùng biết
+    document.querySelector('#selectAccModal h3').innerText = `✏️ Đổi Acc cho: ${fileName}`;
+    document.getElementById('autoSelectNum').parentElement.classList.add('hidden'); // Ẩn chọn nhanh
+    
+    // ✅ YÊU CẦU 2: CHẾ ĐỘ CHỌN 1 (Thêm listener để uncheck cái khác)
+    // Ta gán sự kiện onchange tạm thời cho các checkbox
+    document.querySelectorAll('.acc-select-cb').forEach(cb => {
+        cb.onchange = function() {
+            if (this.checked && targetReportFile) {
+                // Nếu đang check 1 cái, thì uncheck toàn bộ cái khác
+                document.querySelectorAll('.acc-select-cb').forEach(other => {
+                    if (other !== this) other.checked = false;
+                });
+                updateModalCount();
+            }
+        };
+    });
 }
 
 updateStats();

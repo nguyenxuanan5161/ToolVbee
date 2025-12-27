@@ -326,6 +326,72 @@ app.get("/api/get-keywords", (req, res) => {
     }
 });
 
+// --- [MỚI] API 14: Lấy nội dung Report (Có lọc file rác) ---
+app.post("/api/get-report-content", (req, res) => {
+    try {
+        const { projectPath } = req.body;
+        const reportPath = path.join(projectPath, "report_check.txt");
+        if (!fs.existsSync(reportPath)) return res.json({ success: true, content: [] });
+
+        const raw = fs.readFileSync(reportPath, "utf-8");
+        const lines = raw.split("\n");
+        
+        // Parse từng dòng thành Object để dễ hiển thị
+        const parsedLines = lines.map(line => {
+            if (!line.includes("→")) return null; // Bỏ qua header/footer
+            if (line.trim().startsWith("~$")) return null; // ✅ YÊU CẦU 3: Ẩn file rác
+
+            // Line mẫu: "01.docx  →  ❌ Status | Total: 1 | 📧 abc@gmail.com"
+            const parts = line.split("→");
+            const fileName = parts[0].trim();
+            const rest = parts[1] || "";
+            
+            // Lấy Email
+            const emailMatch = rest.match(/📧\s*([a-zA-Z0-9@._-]+)/);
+            const email = emailMatch ? emailMatch[1] : "Chưa gán";
+
+            // Lấy Status (Icon + Text)
+            let status = "Unknown";
+            if (rest.includes("✅")) status = "✅ Đủ bộ";
+            else if (rest.includes("❌")) status = "❌ Thiếu/Lỗi";
+            else if (rest.includes("⏳")) status = "⏳ Pending";
+
+            return { fileName, status, email, rawLine: line };
+        }).filter(x => x !== null); // Lọc bỏ dòng null
+
+        res.json({ success: true, data: parsedLines });
+    } catch (e) {
+        res.json({ success: false, message: e.message });
+    }
+});
+
+// --- [MỚI] API 15: Cập nhật Email trong Report ---
+app.post("/api/update-report-email", (req, res) => {
+    try {
+        const { projectPath, fileName, newEmail } = req.body;
+        const reportPath = path.join(projectPath, "report_check.txt");
+        
+        if (!fs.existsSync(reportPath)) return res.json({ success: false, message: "Không tìm thấy file Report" });
+
+        let content = fs.readFileSync(reportPath, "utf-8");
+        
+        // Regex tìm dòng chứa fileName và thay thế phần Email
+        // Tìm: (TênFile ... | 📧 ) (EmailCũ)
+        const safeName = fileName.replace(/\./g, '\\.');
+        const regex = new RegExp(`(^${safeName}.*?📧\\s*)([a-zA-Z0-9@._-]+|Chưa gán)`, "m");
+        
+        if (content.match(regex)) {
+            content = content.replace(regex, `$1${newEmail}`);
+            fs.writeFileSync(reportPath, content, "utf8");
+            res.json({ success: true, message: "Đã cập nhật Email!" });
+        } else {
+            res.json({ success: false, message: "Không tìm thấy dòng tương ứng trong file." });
+        }
+    } catch (e) {
+        res.json({ success: false, message: e.message });
+    }
+});
+
 // --- GLOBAL VARIABLES FOR SOCKET ---
 // Biến để quản lý lệnh dừng. Mỗi khi chạy mới sẽ reset object này.
 let activeStopSignal = { stop: false };
