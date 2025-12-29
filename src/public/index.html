@@ -127,6 +127,65 @@
             border: 1px dashed #f59e0b;
             scale: 1.02;
         }
+        
+        /* --- CYBER CHECKBOX (Main UI) --- */
+        .cyber-checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 6px 10px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+            margin-bottom: 8px; /* Cách nút Start một chút */
+        }
+        .cyber-checkbox-wrapper:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #ec4899;
+        }
+        .cyber-checkbox-wrapper input { display: none; }
+
+        /* Icon Bánh răng xoay */
+        .cyber-gear {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #94a3b8;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        /* Trạng thái Checked */
+        .cyber-checkbox-wrapper input:checked + .cyber-gear {
+            transform: rotate(180deg);
+            border-color: #ec4899;
+            background: rgba(236, 72, 153, 0.2);
+            box-shadow: 0 0 8px rgba(236, 72, 153, 0.4);
+        }
+        .cyber-gear::after {
+            content: '✂️'; /* Icon cắt */
+            font-size: 8px;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .cyber-checkbox-wrapper input:checked + .cyber-gear::after { opacity: 1; }
+
+        .cyber-label {
+            font-size: 10px;
+            font-weight: bold;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .cyber-checkbox-wrapper input:checked ~ .cyber-label {
+            color: #fbcfe8;
+            text-shadow: 0 0 5px rgba(236, 72, 153, 0.6);
+        }
     </style>
 </head>
 <body class="text-slate-300 h-screen w-screen overflow-hidden flex flex-col font-sans text-sm">
