@@ -3,7 +3,6 @@ import { parse } from "csv-parse/sync";
 
 const ACCOUNTS_FILE = "listacc.csv";
 const USED_FILE = "used_accounts.json";
-const ACCOUNTS_JSON_PATH = "accounts.json";
 
 // Hàm làm sạch chuỗi (xóa khoảng trắng thừa)
 function cleanString(str) {
@@ -111,48 +110,6 @@ export function getResetHistory() {
     const HISTORY_FILE = "account_reset_history.json";
     if (!fs.existsSync(HISTORY_FILE)) return [];
     try { return JSON.parse(fs.readFileSync(HISTORY_FILE, "utf-8")); } catch { return []; }
-}
-
-/**
- * Hàm lưu hoặc cập nhật thông tin tài khoản (Token) vào file JSON
- * (Code được mang sang từ Tool 2)
- */
-export function saveAccountToken(email, password, token) {
-    let accounts = [];
-    
-    // 1. Đọc file cũ nếu có
-    if (fs.existsSync(ACCOUNTS_JSON_PATH)) {
-        try {
-            const raw = fs.readFileSync(ACCOUNTS_JSON_PATH, 'utf-8');
-            accounts = JSON.parse(raw);
-        } catch (e) {
-            accounts = [];
-        }
-    }
-
-    // 2. Tìm xem email này đã có chưa
-    const index = accounts.findIndex(acc => acc.email === email);
-    const now = new Date().toISOString();
-
-    if (index !== -1) {
-        // [CẬP NHẬT] Nếu đã có -> Update token mới
-        accounts[index].token = token;
-        accounts[index].password = password;
-        accounts[index].last_updated = now;
-        console.log(`   💾 [SYSTEM] Đã cập nhật Token vào accounts.json cho: ${email}`);
-    } else {
-        // [THÊM MỚI] Nếu chưa có -> Thêm vào list
-        accounts.push({
-            email: email,
-            password: password,
-            token: token,
-            last_updated: now
-        });
-        console.log(`   💾 [SYSTEM] Đã thêm mới tài khoản vào JSON: ${email}`);
-    }
-
-    // 3. Ghi lại vào file
-    fs.writeFileSync(ACCOUNTS_JSON_PATH, JSON.stringify(accounts, null, 4), 'utf-8');
 }
 
 // Thêm hàm lấy thời gian VN chuẩn
