@@ -176,7 +176,7 @@ export async function processFile(
         // ============================================================
 
         // Nếu không có trong lịch sử thì mới Convert
-        await convertVbee(page, account, chunkText, filePath, logWrapper, i);
+        await convertVbee(page, account, chunkText, filePath, logWrapper, i, speed);
 
         console.log(`⚙️ [Auto] Đẩy ${partName}.mp3 vào Queue xử lý SRT...`);
         analyzeMp3Background(savePath, saveDir);
@@ -250,26 +250,31 @@ export async function checkAndDownloadIfExists(page, searchName, savePath) {
       if (fileName && fileName.trim().includes(searchName.trim())) {
         console.log(`✅ Tìm thấy file khớp trên web: ${fileName}`);
 
-        // Tìm nút download trong dòng đó
-        const downloadBtn = row.locator(
-          '[data-id="download-req-audio"] button'
-        );
+        try {
+            const downloadBtn = row.locator('[data-id="download-req-audio"] button');
+            
+            // 1. Setup chờ download với Timeout ngắn hơn (5s thay vì 30s)
+            // Để nếu lỗi thì nó nhả ra sớm
+            const downloadPromise = page.waitForEvent("download", { timeout: 5000 });
+            
+            // 2. Click nút tải
+            await downloadBtn.click({ timeout: 3000 }); 
 
-        // Chuẩn bị bắt sự kiện download
-        const downloadPromise = page.waitForEvent("download");
+            // 3. Chờ file về
+            const download = await downloadPromise;
+            await download.saveAs(savePath);
+            
+            console.log("💾 Đã tải xuống file từ lịch sử.");
+            await closeHistoryPanel(page);
+            return true; // Thành công -> Trả về true
 
-        // Click nút tải
-        await downloadBtn.click();
-
-        // Chờ tải xong và lưu
-        const download = await downloadPromise;
-        await download.saveAs(savePath);
-
-        console.log("💾 Đã tải xuống file từ lịch sử.");
-
-        // Đóng panel lịch sử cho gọn
-        await closeHistoryPanel(page);
-        return true;
+        } catch (downloadErr) {
+            console.warn(`⚠️ Lỗi tải từ lịch sử (File: ${fileName}): ${downloadErr.message}`);
+            // Quan trọng: Nếu lỗi tải, ta KHÔNG throw lỗi crash app
+            // Mà đóng panel lịch sử lại và return false để tool tự đi convert mới
+            await closeHistoryPanel(page).catch(() => {});
+            return false; 
+        }
       }
     }
 

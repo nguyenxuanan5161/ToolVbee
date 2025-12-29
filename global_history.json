@@ -5256,5 +5256,140 @@
       "status": "success",
       "message": "✅ Đã tải đủ 1/1 phần."
     }
+  ],
+  "20251229_1113_Chua_Dat_Ten_15_docx": [
+    {
+      "time": "11:51:12 29/12/2025",
+      "file": "11_29111343_Quý_Yến_An_đứng_nhìn_theo_bóng.docx",
+      "email": "hag985272@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:43:33 29/12/2025",
+      "file": "11_29111343_Quý_Yến_An_đứng_nhìn_theo_bóng.docx",
+      "email": "hag985272@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "11:40:40 29/12/2025",
+      "file": "08_29111343_Cúi_đầu_lại_gần_Thăm_dò_một_cá.docx",
+      "email": "ednadavidso.n.224.62@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:38:15 29/12/2025",
+      "file": "07_29111343_Lời_chưa_kịp_nói_xong_đã_bị_cắ.docx",
+      "email": "paulafie.l.ds57.1.40@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:36:48 29/12/2025",
+      "file": "04_29111343_Trong_lúc_giằng_co_với_cơn_buồ.docx",
+      "email": "lylakh.a.8.5.8@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:35:09 29/12/2025",
+      "file": "14_29111343_Đập_dữ_dội_đến_mức_em_không_th.docx",
+      "email": "ln9488967@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:34:10 29/12/2025",
+      "file": "13_29111343_Cơn_đau_tưởng_tượng_không_hề_ậ.docx",
+      "email": "cn2834960@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.waitFor: Timeout 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.download-button').first() to be visible\u001b[22m\n)"
+    },
+    {
+      "time": "11:32:10 29/12/2025",
+      "file": "12_29111343_Cảm_giác_trên_trán_trượt_dần_x.docx",
+      "email": "rado56833@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:31:28 29/12/2025",
+      "file": "11_29111343_Quý_Yến_An_đứng_nhìn_theo_bóng.docx",
+      "email": "hag985272@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "11:28:33 29/12/2025",
+      "file": "10_29111343_Tôi_kéo_mũ_áo_hoodie_đi_về_phí.docx",
+      "email": "ninap.e.c.k8.2.8.7@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:27:27 29/12/2025",
+      "file": "09_29111343_Nhìn_thấy_Quý_Yến_An_Sau_đầu_k.docx",
+      "email": "paislee.sn.o.50.1@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:26:46 29/12/2025",
+      "file": "08_29111343_Cúi_đầu_lại_gần_Thăm_dò_một_cá.docx",
+      "email": "ednadavidso.n.224.62@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "11:23:52 29/12/2025",
+      "file": "07_29111343_Lời_chưa_kịp_nói_xong_đã_bị_cắ.docx",
+      "email": "paulafie.l.ds57.1.40@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "11:21:21 29/12/2025",
+      "file": "06_29111343_Lặp_lại_quá_nhiều_lần_Quý_Yến_.docx",
+      "email": "anthonyharris74654@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:20:05 29/12/2025",
+      "file": "05_29111343_Lực_tay_anh_hơi_mạnh_siết_đến_.docx",
+      "email": "erinflem.ing508.35@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:19:17 29/12/2025",
+      "file": "04_29111343_Trong_lúc_giằng_co_với_cơn_buồ.docx",
+      "email": "lylakh.a.8.5.8@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "11:16:49 29/12/2025",
+      "file": "03_29111343_Đường_nét_cơ_lưng_căng_lên_phả.docx",
+      "email": "charlotte.pra.t.t883@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:15:40 29/12/2025",
+      "file": "02_29111343_Người_phụ_nữ_ấy_cướp_đi_chồng_.docx",
+      "email": "bakshif.hr.amdx@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "11:14:43 29/12/2025",
+      "file": "01_29111343_Chào_mừng_bạn_đã_đến_với_Hồ_Ti.docx",
+      "email": "dylanwamr0.9.1.9.9.6@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    }
   ]
 }

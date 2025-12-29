@@ -8,7 +8,8 @@ export async function convertVbee(
   text,
   filePath,
   logWrapper,
-  partIndex
+  partIndex,
+  speed
 ) {
   const baseName = path.basename(filePath, ".docx").replace(/_/g, " ");
   const partName = `${baseName}_part_${partIndex + 1}`;
@@ -36,6 +37,98 @@ export async function convertVbee(
   } catch {}
 
   console.log(`⏳ Bắt đầu chuyển Part ${partIndex + 1} cho: ${account.email}`);
+
+  // =========================================================================
+  // kiểm tra lại tốc độ trước khi convert
+  // =========================================================================
+  const desiredSpeed = parseFloat(speed || 1.15); // Ép kiểu số cho chắc
+
+  console.log(`⏳ Bắt đầu chuyển Part ${partIndex + 1}... Mong muốn tốc độ: ${desiredSpeed}`);
+
+  try {
+      // 1. Set tốc độ (Hàm setVoiceSpeed của bạn)
+      await setVoiceSpeed(page, desiredSpeed);
+      
+      // 2. CHỐT CHẶN: Đợi cho đến khi giá trị trên web CHÍNH XÁC là số mong muốn
+      // Nếu lệch quá 0.01 hoặc quá 3s không cập nhật kịp -> Ném lỗi Timeout
+      await page.waitForFunction(
+            ({ selector, target }) => {
+                const el = document.querySelector(selector);
+                if (!el) return false;
+                const val = parseFloat(el.value);
+                // Debug nhẹ trong console trình duyệt (F12) để xem nó đang đọc được gì
+                // console.log(`AutoCheck: Web=${val} | Target=${target}`); 
+                return Math.abs(val - target) < 0.01;
+            },
+            { 
+                selector: '[data-id="custom-voice-speed"] input', 
+                target: desiredSpeed 
+            },
+            { timeout: 3000 } // Chỉ cho phép chờ 3s để verify
+      );
+
+      console.log(`✅ Tốc độ đã chuẩn: ${desiredSpeed}`);
+
+  } catch (err) {
+      // Nếu vào đây tức là quá 3s mà số vẫn sai (TimeoutError)
+      
+      // Lấy giá trị hiện tại để log lỗi cho rõ
+      const currentVal = await page.inputValue('[data-id="custom-voice-speed"] input').catch(() => "N/A");
+      
+      console.error(`❌ LỖI TỐC ĐỘ: Mong muốn ${desiredSpeed} nhưng thực tế là ${currentVal}`);
+      
+      // Dừng ngay lập tức, không cho chạy xuống đoạn click Download
+      throw new Error(`Tốc độ không khớp (Web: ${currentVal} != Target: ${desiredSpeed}). Dừng convert.`);
+  }
+
+  // =========================================================================
+  // 🛡️ CHỜ QUOTA (KÝ TỰ) CẬP NHẬT
+  // =========================================================================
+  try {
+      // 1. Tính số ký tự cần dùng cho đoạn này
+      const requiredChars = text.length; 
+      
+      console.log(`🔍 [Check Quota] Cần: ${requiredChars} chars. Đang đợi UI cập nhật số dư...`);
+
+      // 2. Selector lấy từ HTML bạn cung cấp
+      // Class: .wallet-package chứa thông tin ví -> tìm span có class bold
+      const charCountSelector = '.wallet-package span.MuiTypography-body-16-bold';
+
+      // 3. Hàm chờ thông minh (Lắng nghe liên tục trong 15 giây)
+      await page.waitForFunction(
+          ({ selector, required }) => {
+              const el = document.querySelector(selector);
+              if (!el) return false; // Chưa thấy element -> chờ tiếp
+
+              // Lấy text: "33 ký tự" -> Xóa chữ -> Lấy số 33
+              const textContent = el.innerText;
+              const currentAvailable = parseInt(textContent.replace(/\D/g, '') || '0');
+
+              // Debug nhẹ trong console trình duyệt để xem nó nhảy số thế nào
+              // console.log(`Quota Check: Web=${currentAvailable} | Need=${required}`);
+
+              // Điều kiện: Số dư phải lớn hơn số cần dùng
+              return currentAvailable >= required;
+          },
+          { 
+              selector: charCountSelector, 
+              required: requiredChars 
+          },
+          { timeout: 15000 } // Chờ tối đa 15s để hệ thống load lại quota
+      );
+
+      // Nếu chạy qua được dòng trên nghĩa là Quota đã đủ
+      // Lấy số dư hiện tại để log cho đẹp
+      const finalChars = await page.textContent(charCountSelector);
+      console.log(`✅ Đã đủ ký tự: ${finalChars} (Đủ cho ${requiredChars} chars).`);
+
+  } catch (err) {
+      // Hết 15s mà vẫn không đủ ký tự -> Ném lỗi dừng luôn
+      const currentChars = await page.textContent('.wallet-package span.MuiTypography-body-16-bold').catch(() => "Unknown");
+      console.error(`❌ LỖI QUOTA: Web hiển thị ${currentChars}, nhưng cần ${text.length} ký tự.`);
+      throw new Error(`Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.`);
+  }
+  // =========================================================================
 
   // =========================================================================
   // 3. Click nút "Chuyển văn bản" & XỬ LÝ POPUP SỚM
