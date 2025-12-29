@@ -5259,6 +5259,20 @@
   ],
   "20251229_1113_Chua_Dat_Ten_15_docx": [
     {
+      "time": "12:13:10 29/12/2025",
+      "file": "13_29111343_Cơn_đau_tưởng_tượng_không_hề_ậ.docx",
+      "email": "cn2834960@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:02:06 29/12/2025",
+      "file": "13_29111343_Cơn_đau_tưởng_tượng_không_hề_ậ.docx",
+      "email": "cn2834960@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
       "time": "11:51:12 29/12/2025",
       "file": "11_29111343_Quý_Yến_An_đứng_nhìn_theo_bóng.docx",
       "email": "hag985272@gmail.com",

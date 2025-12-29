@@ -235,7 +235,7 @@ export async function checkAndDownloadIfExists(page, searchName, savePath) {
     // Đợi danh sách load một chút
     await page.waitForTimeout(2000);
 
-    // Lấy danh sách các dòng (Playwright locator)
+    // Lấy danh sách các dòng
     const rows = page.locator("tr.MuiTableRow-root.body-row");
     const count = await rows.count();
     const limit = Math.min(count, 5); // Kiểm tra 5 file gần nhất
@@ -245,33 +245,35 @@ export async function checkAndDownloadIfExists(page, searchName, savePath) {
       const nameEl = row.locator(".title-text p");
       const fileName = await nameEl.textContent();
 
-      // So khớp tên (searchName là partName đầy đủ)
-      // Dùng includes cho an toàn, hoặc startsWith
+      // So khớp tên
       if (fileName && fileName.trim().includes(searchName.trim())) {
         console.log(`✅ Tìm thấy file khớp trên web: ${fileName}`);
 
         try {
             const downloadBtn = row.locator('[data-id="download-req-audio"] button');
             
-            // 1. Setup chờ download với Timeout ngắn hơn (5s thay vì 30s)
-            // Để nếu lỗi thì nó nhả ra sớm
-            const downloadPromise = page.waitForEvent("download", { timeout: 5000 });
-            
-            // 2. Click nút tải
-            await downloadBtn.click({ timeout: 3000 }); 
+            // Sử dụng Promise.all để gom việc Chờ và Click lại làm một
+            // Nếu click lỗi hoặc chờ lỗi, nó đều sẽ throw error ngay tại đây để catch bắt được
+            const [download] = await Promise.all([
+                // 1. Chờ sự kiện download (Tăng lên 10s cho an toàn mạng lag)
+                page.waitForEvent("download", { timeout: 10000 }),
+                
+                // 2. Click nút (Thêm force: true để click xuyên qua nếu nút bị che/lag)
+                downloadBtn.click({ timeout: 5000, force: true })
+            ]);
 
-            // 3. Chờ file về
-            const download = await downloadPromise;
+            // 3. Lưu file
             await download.saveAs(savePath);
             
             console.log("💾 Đã tải xuống file từ lịch sử.");
             await closeHistoryPanel(page);
-            return true; // Thành công -> Trả về true
+            return true; // Thành công
 
         } catch (downloadErr) {
+            // Lỗi ở đây có thể là do không click được HOẶC click được nhưng không tải về
             console.warn(`⚠️ Lỗi tải từ lịch sử (File: ${fileName}): ${downloadErr.message}`);
-            // Quan trọng: Nếu lỗi tải, ta KHÔNG throw lỗi crash app
-            // Mà đóng panel lịch sử lại và return false để tool tự đi convert mới
+            
+            // Đóng panel và Return false để ra ngoài convert mới
             await closeHistoryPanel(page).catch(() => {});
             return false; 
         }
@@ -282,8 +284,7 @@ export async function checkAndDownloadIfExists(page, searchName, savePath) {
     await closeHistoryPanel(page);
     return false;
   } catch (err) {
-    console.log("⚠️ Lỗi khi kiểm tra lịch sử:", err.message);
-    // Nếu lỗi cũng đóng panel lại để không che giao diện
+    console.log("⚠️ Lỗi chung khi kiểm tra lịch sử:", err.message);
     await closeHistoryPanel(page).catch(() => {});
     return false;
   }
