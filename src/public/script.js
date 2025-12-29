@@ -10,6 +10,7 @@ let isNewSplit = false; // biến phân biệt Cắt Mới hay Load Cũ
 let scanResults = []; // Biến lưu trữ kết quả scan
 let targetReportFile = null; // Lưu tên file đang được chọn để đổi acc
 let mergeFilesData = []; // Biến lưu danh sách file để nối
+let GLOBAL_AUTO_CUT_ENABLED = false; // Biến lưu trạng thái Auto Cut
 
 // --- CÁC HÀM UI / INTERFACE ---
 
@@ -646,6 +647,13 @@ socket.on("force_stop_warning", (data) => {
 // Hàm chạy bot thực sự (tách từ runBot cũ)
 function executeStartBot() {
     setRunningState(true);
+
+    // ✅ [MỚI] CHỐT TRẠNG THÁI CHECKBOX 1 LẦN DUY NHẤT KHI BẮT ĐẦU CHẠY
+    // Socket sẽ dùng biến này suốt quá trình chạy, không cần queryDOM nữa
+    GLOBAL_AUTO_CUT_ENABLED = document.getElementById('cbAutoCutMain').checked;
+    
+    console.log("⚙️ Chế độ Auto Cut:", GLOBAL_AUTO_CUT_ENABLED ? "BẬT (ON)" : "TẮT (OFF)");
+
     // ... (Code lấy param cũ từ runBot bỏ vào đây) [cite: 294-295]
     const threadCount = parseInt(document.getElementById('threadCount').value) || 1;
     const speedVal = parseFloat(document.getElementById('speedInput').value) || 1.15;
@@ -904,32 +912,6 @@ socket.on('scan_status', (res) => {
     }
 });
 
-socket.on('scan_update', (res) => {
-    // Sự kiện khi có kết quả
-    if (res.success) {
-        const idx = scanResults.findIndex(r => r.fileName === res.data.fileName);
-        const newData = { ...res.data, status: 'done' };
-        
-        if (idx !== -1) {
-            scanResults[idx] = newData;
-        } else {
-            scanResults.push(newData);
-        }
-
-        if (!document.getElementById('cutModal').classList.contains('hidden')) {
-            renderCutTable(scanResults);
-        }
-        
-        // Log nhỏ
-        const logC = document.getElementById('logContent');
-        const div = document.createElement('div');
-        div.className = "log-line " + (newData.isSuspected ? "text-red-400 font-bold" : "text-gray-500");
-        div.innerText = `> 🕵️‍♀️ Scan xong: ${newData.fileName} ${newData.isSuspected ? '[WATERMARK]' : '[Clean]'}`;
-        logC.appendChild(div);
-        logC.scrollTop = logC.scrollHeight;
-    }
-});
-
 function toggleAllCut(source) {
     document.querySelectorAll('.cut-checkbox').forEach(cb => cb.checked = source.checked);
 }
@@ -1037,40 +1019,79 @@ async function updateAiLimit() {
 }
 
 // [CASE 2 & 3] LẮNG NGHE KẾT QUẢ SCAN TỪ SERVER
-socket.on('scan_update', (res) => {
+socket.on('scan_update', async (res) => {
     if (res.success) {
-        // 1. Cập nhật dữ liệu vào biến toàn cục scanResults
-        // Tìm xem file này đã có trong list chưa, có thì update, chưa thì push
+        // 1. Cập nhật data vào biến nhớ
         const idx = scanResults.findIndex(r => r.fileName === res.data.fileName);
-        if (idx !== -1) {
-            scanResults[idx] = res.data;
-        } else {
-            scanResults.push(res.data);
+        if (idx !== -1) scanResults[idx] = res.data;
+        else scanResults.push(res.data);
+
+        // 2. Render bảng nếu Modal đang mở
+        if (!document.getElementById('cutModal').classList.contains('hidden')) {
+             document.getElementById('cutResultScreen').classList.remove('hidden');
+             renderCutTable(scanResults);
         }
 
-        // 2. Nếu Modal đang mở -> Render lại bảng ngay lập tức (Realtime)
-        if (!document.getElementById('cutModal').classList.contains('hidden')) {
-            // Chuyển sang màn hình kết quả nếu đang ở màn hình Start
-            document.getElementById('cutStartScreen').classList.add('hidden');
-            document.getElementById('cutResultScreen').classList.remove('hidden');
-            document.getElementById('cutFooter').classList.remove('hidden');
-            
-            // Render lại bảng
-            renderCutTable(scanResults);
-        }
-        
-        // 3. Log nhỏ vào console log chính
+        // 3. Log Scan ra màn hình chính
         const logC = document.getElementById('logContent');
         const div = document.createElement('div');
         div.className = "log-line text-pink-400";
-        div.innerText = `> 🕵️‍♀️ Đã Scan xong: ${res.data.fileName} ${res.data.hasWatermark ? '(PHÁT HIỆN WM)' : '(Sạch)'}`;
+        div.innerText = `> 🕵️‍♀️ Scan xong: ${res.data.fileName} ${res.data.hasWatermark ? '(CÓ WM)' : '(Sạch)'}`;
         logC.appendChild(div);
         logC.scrollTop = logC.scrollHeight;
 
-    } else {
-        // [CASE 3] Xử lý lỗi
-        console.error("Lỗi scan:", res.error);
-        // Có thể append vào bảng 1 dòng lỗi đỏ nếu muốn
+        // =================================================================
+        // ✅ [LOGIC AUTO CUT] Dùng biến GLOBAL_AUTO_CUT_ENABLED đã chốt
+        // =================================================================
+        if (res.data.hasWatermark && GLOBAL_AUTO_CUT_ENABLED) {
+            
+            // A. Log báo đang cắt
+            const cuttingDiv = document.createElement('div');
+            cuttingDiv.className = "log-line text-yellow-400 font-bold animate-pulse";
+            cuttingDiv.innerText = `> ✂️ [AUTO] Phát hiện WM -> Đang cắt file: ${res.data.fileName}...`;
+            logC.appendChild(cuttingDiv);
+            logC.scrollTop = logC.scrollHeight;
+
+            // B. Gọi API Cắt
+            try {
+                const cutRes = await fetch('/api/execute-cut', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ filesToCut: [res.data] })
+                });
+                const cutData = await cutRes.json();
+
+                if (cutData.success) {
+                    // Update trạng thái trong RAM thành Sạch
+                    if (idx !== -1) {
+                        scanResults[idx].hasWatermark = false;
+                        scanResults[idx].isSuspected = false;
+                        scanResults[idx].status = 'fixed'; 
+                    } else {
+                        // Nếu là file mới push vào mà index bị lệch
+                        const newIdx = scanResults.findIndex(r => r.fileName === res.data.fileName);
+                        if(newIdx !== -1) {
+                             scanResults[newIdx].hasWatermark = false;
+                             scanResults[newIdx].isSuspected = false;
+                             scanResults[newIdx].status = 'fixed';
+                        }
+                    }
+
+                    // C. Log báo thành công
+                    const successDiv = document.createElement('div');
+                    successDiv.className = "log-line text-green-400 font-bold";
+                    successDiv.innerText = `> ✅ [AUTO] Đã cắt xong: ${res.data.fileName}`;
+                    logC.appendChild(successDiv);
+                    logC.scrollTop = logC.scrollHeight;
+                }
+            } catch (err) {
+                console.error("Auto Cut Error:", err);
+                const errDiv = document.createElement('div');
+                errDiv.className = "log-line text-red-500";
+                errDiv.innerText = `> ❌ [AUTO] Lỗi cắt file ${res.data.fileName}: ${err.message}`;
+                logC.appendChild(errDiv);
+            }
+        }
     }
 });
 
