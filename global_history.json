@@ -5405,5 +5405,168 @@
       "status": "success",
       "message": "✅ Đã tải đủ 1/1 phần."
     }
+  ],
+  "20251229_0925_Chua_Dat_Ten_13_docx": [
+    {
+      "time": "12:55:19 29/12/2025",
+      "file": "14_29092528_Tôi_ngồi_thất_thần_trên_ghế_so.docx",
+      "email": "daichin726@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:54:32 29/12/2025",
+      "file": "14_29092528_Tôi_ngồi_thất_thần_trên_ghế_so.docx",
+      "email": "daichin726@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: page.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#convert-tts')\u001b[22m\n\u001b[2m    - locator resolved to <button tabindex=\"0\" type=\"button\" id=\"convert-tts\" data-id=\"generate-audio\" class=\"MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeMedium MuiButton-containedSizeMedium MuiButton-disableElevation MuiButtonBase-root text-transfer-button css-ilr2ty\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div tabindex=\"-1\" role=\"presentation\" class=\"MuiDialog-container MuiDialog-scrollPaper css-ekeie0\">…</div> from <div width=\"1200px\" role=\"presentation\" stylecontent=\"[object Object]\" stylecloseicon=\"[object Object]\" class=\"MuiModal-root MuiDialog-root sc-bdvvtL czWXs css-126xj0f\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div tabindex=\"-1\" role=\"presentation\" class=\"MuiDialog-container MuiDialog-scrollPaper css-ekeie0\">…</div> from <div width=\"1200px\" role=\"presentation\" stylecontent=\"[object Object]\" stylecloseicon=\"[object Object]\" class=\"MuiModal-root MuiDialog-root sc-bdvvtL czWXs css-126xj0f\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    54 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div tabindex=\"-1\" role=\"presentation\" class=\"MuiDialog-container MuiDialog-scrollPaper css-ekeie0\">…</div> from <div width=\"1200px\" role=\"presentation\" stylecontent=\"[object Object]\" stylecloseicon=\"[object Object]\" class=\"MuiModal-root MuiDialog-root sc-bdvvtL czWXs css-126xj0f\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n)"
+    },
+    {
+      "time": "12:52:03 29/12/2025",
+      "file": "06_29092528_Ánh_mắt_sâu_thẳm_rơi_trên_ngườ.docx",
+      "email": "daib7046@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:50:09 29/12/2025",
+      "file": "20_29092528_Ngay_khi_tôi_sắp_bị_sự_im_lặng.docx",
+      "email": "lyphongcaukheanho@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:49:17 29/12/2025",
+      "file": "19_29092528_Giới_tính_nam_đem_lại_cho_ngườ.docx",
+      "email": "danghienclub@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:47:46 29/12/2025",
+      "file": "18_29092528_Ngoài_sắc_mặt_còn_hơi_tái_và_đ.docx",
+      "email": "tuduylamdong@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:46:43 29/12/2025",
+      "file": "17_29092528_Nhẹ_nhàng_ngậm_lấy_chậm_rãi_mú.docx",
+      "email": "nga13331@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:45:02 29/12/2025",
+      "file": "16_29092528_Nói_xin_lỗi_vì_tôi_đã_nhận_nhầ.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:44:15 29/12/2025",
+      "file": "15_29092528_Dù_không_thể_ở_bên_nhau_dù_chỉ.docx",
+      "email": "xt824665@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:43:33 29/12/2025",
+      "file": "14_29092528_Tôi_ngồi_thất_thần_trên_ghế_so.docx",
+      "email": "daichin726@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "12:40:25 29/12/2025",
+      "file": "13_29092528_Anh_không_do_dự_hơi_dùng_lực_é.docx",
+      "email": "daitam726@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:39:27 29/12/2025",
+      "file": "12_29092528_Ánh_mắt_chạm_nhau_ôngta_từng_b.docx",
+      "email": "daibay726@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:37:49 29/12/2025",
+      "file": "11_29092528_Nhưng_nói_thì_nói_thế_anh_lại_.docx",
+      "email": "tkha8742@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:36:23 29/12/2025",
+      "file": "10_29092528_Rồi_quay_sang_tôi_Diệp_Tầm_đây.docx",
+      "email": "ynhu92148@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:34:52 29/12/2025",
+      "file": "09_29092528_Ngón_tay_tôi_lơ_lửng_trên_màn_.docx",
+      "email": "anhquan11157@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:33:43 29/12/2025",
+      "file": "08_29092528_Chưa_kịp_mở_miệng_Tống_Văn_Tri.docx",
+      "email": "caijnhin132@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:32:56 29/12/2025",
+      "file": "07_29092528_Chua_xót_âm_ỉ_đau_nhưng_tôi_kh.docx",
+      "email": "nguyenkhanhngoc1419@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:32:14 29/12/2025",
+      "file": "06_29092528_Ánh_mắt_sâu_thẳm_rơi_trên_ngườ.docx",
+      "email": "daib7046@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "12:29:09 29/12/2025",
+      "file": "05_29092528_Tôi_họ_Tống_tên_là_Tống_Văn_Tr.docx",
+      "email": "daib41824@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:27:39 29/12/2025",
+      "file": "04_29092528_Với_bộ_dạng_này_của_tôi_còn_ai.docx",
+      "email": "hdai3055@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:26:35 29/12/2025",
+      "file": "03_29092528_Nhưng_lời_nói_lại_hướng_về_phí.docx",
+      "email": "kanh38893@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:25:08 29/12/2025",
+      "file": "02_29092528_Giang_Thành_lớn_thế_này_làm_gì.docx",
+      "email": "anhn63548@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "12:23:39 29/12/2025",
+      "file": "01_29092528_Chào_mừng_bạn_đã_đến_với_Hồ_Ti.docx",
+      "email": "nnns00736@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    }
   ]
 }

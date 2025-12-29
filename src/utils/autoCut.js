@@ -485,3 +485,35 @@ async function processQueue() {
     }
 }
 
+// [MỚI] Hàm nối file MP3
+export async function mergeMp3Files(filePaths, outputDir, outputName) {
+    const listFile = path.join(outputDir, "concat_list.txt");
+    const finalOutput = path.join(outputDir, outputName);
+    
+    try {
+        // 1. Tạo file list cho FFmpeg (Format: file 'path/to/file.mp3')
+        // Lưu ý: Cần escape dấu nháy đơn trong tên file nếu có
+        const fileContent = filePaths.map(p => {
+            return `file '${p.replace(/'/g, "'\\''")}'`;
+        }).join('\n');
+        
+        fs.writeFileSync(listFile, fileContent, 'utf8');
+
+        console.log(`🔗 Đang nối ${filePaths.length} file vào: ${outputName}`);
+
+        // 2. Chạy lệnh FFmpeg Concat
+        // -f concat: dùng demuxer nối
+        // -safe 0: cho phép đường dẫn tuyệt đối
+        // -c copy: copy stream, KHÔNG encode lại (siêu nhanh)
+        const cmd = `ffmpeg -y -f concat -safe 0 -i "${listFile}" -c copy "${finalOutput}"`;
+        execSync(cmd, { stdio: 'pipe' });
+
+        // 3. Dọn dẹp file list tạm
+        if (fs.existsSync(listFile)) fs.unlinkSync(listFile);
+
+        return { success: true, path: finalOutput };
+    } catch (e) {
+        console.error("Lỗi merge:", e);
+        return { success: false, error: e.message };
+    }
+}

@@ -12,7 +12,7 @@ import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistor
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
-import { scanForWatermarks, cutSelectedFiles, setWorkerLimit, setSocketIo, getProjectScanStatus, triggerManualScan } from "./utils/autoCut.js";
+import { mergeMp3Files, cutSelectedFiles, setWorkerLimit, setSocketIo, getProjectScanStatus, triggerManualScan } from "./utils/autoCut.js";
 import { checkMp3Status } from "./checkMp3Status.js";
 
 const app = express();
@@ -386,6 +386,50 @@ app.post("/api/update-report-email", (req, res) => {
             res.json({ success: true, message: "Đã cập nhật Email!" });
         } else {
             res.json({ success: false, message: "Không tìm thấy dòng tương ứng trong file." });
+        }
+    } catch (e) {
+        res.json({ success: false, message: e.message });
+    }
+});
+
+// [MỚI] API 16: Lấy danh sách MP3 của Project để nối
+app.post("/api/get-project-mp3s", (req, res) => {
+    try {
+        const { projectPath } = req.body;
+        if (!fs.existsSync(projectPath)) return res.json({ success: false, message: "Project không tồn tại" });
+
+        // Lấy tất cả file .mp3
+        const files = fs.readdirSync(projectPath)
+            .filter(f => f.endsWith(".mp3") && !f.includes("_Full.mp3")) // Tránh lấy file đã nối trước đó
+            .sort((a, b) => {
+                // Sort thông minh (Part 1 < Part 2 < Part 10)
+                return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+            })
+            .map(f => ({
+                name: f,
+                path: path.join(projectPath, f),
+                checked: true // Mặc định checked
+            }));
+
+        res.json({ success: true, files });
+    } catch (e) {
+        res.json({ success: false, message: e.message });
+    }
+});
+
+// [MỚI] API 17: Thực hiện nối file
+app.post("/api/execute-merge", async (req, res) => {
+    try {
+        const { projectPath, filesToMerge } = req.body;
+        const folderName = path.basename(projectPath);
+        const outputName = `${folderName}_Full.mp3`;
+
+        const result = await mergeMp3Files(filesToMerge, projectPath, outputName);
+        
+        if(result.success) {
+            res.json({ success: true, message: `Đã nối xong! File: ${outputName}` });
+        } else {
+            res.json({ success: false, message: result.error });
         }
     } catch (e) {
         res.json({ success: false, message: e.message });

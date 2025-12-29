@@ -9,6 +9,7 @@ let manualSelectedAccounts = []; // Lưu danh sách email đã chọn thủ côn
 let isNewSplit = false; // biến phân biệt Cắt Mới hay Load Cũ
 let scanResults = []; // Biến lưu trữ kết quả scan
 let targetReportFile = null; // Lưu tên file đang được chọn để đổi acc
+let mergeFilesData = []; // Biến lưu danh sách file để nối
 
 // --- CÁC HÀM UI / INTERFACE ---
 
@@ -1154,6 +1155,173 @@ function openChangeEmail(fileName) {
             }
         };
     });
+}
+
+function openUtilitiesPage() {
+    if (!currentProjectPath) return alert("Vui lòng Chọn Project ở màn hình chính trước khi vào đây!");
+    
+    document.getElementById('utilitiesPage').classList.remove('hidden-page');
+    // Load dữ liệu ngay khi mở
+    loadProjectMp3s();
+}
+
+function closeUtilitiesPage() {
+    document.getElementById('utilitiesPage').classList.add('hidden-page');
+}
+
+async function loadProjectMp3s() {
+    const container = document.getElementById('mergeListContainer');
+    container.innerHTML = '<div class="text-center text-gray-500 mt-10">⏳ Đang tải danh sách file...</div>';
+
+    try {
+        const res = await fetch('/api/get-project-mp3s', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ projectPath: currentProjectPath })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            mergeFilesData = data.files;
+            renderMergeList();
+        } else {
+            container.innerHTML = `<div class="text-center text-red-500 mt-10">Lỗi: ${data.message}</div>`;
+        }
+    } catch (e) {
+        container.innerHTML = `<div class="text-center text-red-500 mt-10">Lỗi mạng: ${e.message}</div>`;
+    }
+}
+
+function reloadMergeList() {
+    loadProjectMp3s();
+}
+
+// Render danh sách có khả năng Kéo Thả (Drag & Drop)
+function renderMergeList() {
+    const container = document.getElementById('mergeListContainer');
+    container.innerHTML = "";
+    
+    if (mergeFilesData.length === 0) {
+        container.innerHTML = '<div class="text-center text-gray-500 mt-10">Không tìm thấy file MP3 nào trong Project này.</div>';
+        return;
+    }
+
+    mergeFilesData.forEach((file, index) => {
+        const div = document.createElement('div');
+        div.className = "draggable-item flex items-center gap-3 bg-gray-800/50 border border-gray-700 p-3 rounded hover:bg-gray-700 transition select-none";
+        div.draggable = true;
+        div.dataset.index = index; // Lưu vị trí hiện tại
+
+        div.innerHTML = `
+            <div class="cursor-grab text-gray-500 hover:text-white px-2">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </div>
+            <input type="checkbox" class="merge-cb w-4 h-4 cursor-pointer accent-blue-500" 
+                onchange="toggleMergeFile(${index}, this.checked)" 
+                ${file.checked ? 'checked' : ''}>
+            
+            <div class="flex-1 font-mono text-sm text-blue-200 truncate">
+                ${file.name}
+            </div>
+            <div class="text-[10px] text-gray-500 bg-black/20 px-2 py-1 rounded">
+                Part ${index + 1}
+            </div>
+        `;
+
+        // --- Event Listeners cho Drag & Drop ---
+        div.addEventListener('dragstart', handleDragStart);
+        div.addEventListener('dragover', handleDragOver);
+        div.addEventListener('drop', handleDrop);
+        div.addEventListener('dragenter', handleDragEnter);
+        div.addEventListener('dragleave', handleDragLeave);
+
+        container.appendChild(div);
+    });
+}
+
+function toggleMergeFile(index, checked) {
+    if(mergeFilesData[index]) mergeFilesData[index].checked = checked;
+}
+
+// --- LOGIC KÉO THẢ (NATIVE HTML5) ---
+let dragSrcIndex = null;
+
+function handleDragStart(e) {
+    this.classList.add('dragging');
+    dragSrcIndex = Number(this.dataset.index);
+    e.dataTransfer.effectAllowed = 'move';
+}
+
+function handleDragOver(e) {
+    if (e.preventDefault) e.preventDefault(); // Cho phép drop
+    e.dataTransfer.dropEffect = 'move';
+    return false;
+}
+
+function handleDragEnter(e) {
+    this.classList.add('bg-gray-600'); // Highlight vùng drop
+}
+
+function handleDragLeave(e) {
+    this.classList.remove('bg-gray-600');
+}
+
+function handleDrop(e) {
+    if (e.stopPropagation) e.stopPropagation();
+    
+    const dropTargetIndex = Number(this.dataset.index);
+
+    if (dragSrcIndex !== dropTargetIndex) {
+        // Hoán đổi vị trí trong mảng dữ liệu
+        const itemToMove = mergeFilesData[dragSrcIndex];
+        mergeFilesData.splice(dragSrcIndex, 1); // Xóa cũ
+        mergeFilesData.splice(dropTargetIndex, 0, itemToMove); // Chèn mới
+        
+        // Render lại để cập nhật giao diện
+        renderMergeList();
+    }
+    
+    this.classList.remove('bg-gray-600');
+    return false;
+}
+
+// --- LOGIC EXECUTE MERGE ---
+async function executeMerge() {
+    // 1. Lọc các file được check
+    const filesToMerge = mergeFilesData
+        .filter(f => f.checked)
+        .map(f => f.path);
+
+    if (filesToMerge.length < 2) return alert("Cần chọn ít nhất 2 file để nối!");
+
+    const btn = document.querySelector('button[onclick="executeMerge()"]');
+    const oldText = btn.innerHTML;
+    btn.innerHTML = "⏳ Đang nối...";
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/execute-merge', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ 
+                projectPath: currentProjectPath,
+                filesToMerge: filesToMerge
+            })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            alert("🎉 " + data.message);
+            // Có thể reload lại list để thấy file _Full vừa tạo (nếu muốn)
+        } else {
+            alert("❌ Lỗi: " + data.message);
+        }
+    } catch (e) {
+        alert("Lỗi kết nối: " + e.message);
+    } finally {
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+    }
 }
 
 updateStats();

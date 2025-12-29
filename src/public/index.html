@@ -84,6 +84,49 @@
         details > summary { list-style: none; outline: none; }
         details > summary::-webkit-details-marker { display: none; }
         details[open] summary ~ * { animation: slideDown 0.2s ease-in-out; }
+
+        /* Nút Gear chuyển trang */
+        .gear-portal {
+            transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            transform-origin: center;
+        }
+        .gear-portal:hover {
+            transform: rotate(180deg) scale(1.1);
+            color: #f59e0b; /* Gold */
+            filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+        }
+        .gear-portal:active {
+            transform: rotate(180deg) scale(0.9);
+        }
+
+        /* Trang Utilities (Che phủ toàn màn hình) */
+        #utilitiesPage {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #020617; /* Navy 950 */
+            z-index: 100; /* Cao hơn mọi thứ */
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease-in-out;
+        }
+        #utilitiesPage.hidden-page {
+            transform: translateY(100%); /* Trượt xuống dưới để ẩn */
+        }
+
+        /* Item kéo thả */
+        .draggable-item {
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+        .draggable-item.dragging {
+            opacity: 0.5;
+            border: 1px dashed #f59e0b;
+            scale: 1.02;
+        }
     </style>
 </head>
 <body class="text-slate-300 h-screen w-screen overflow-hidden flex flex-col font-sans text-sm">
@@ -144,6 +187,15 @@
             <button onclick="openServerLog()" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition group">
                 <svg class="w-4 h-4 text-slate-500 group-hover:text-violet-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
                 <span class="text-xs font-medium">Logs</span>
+            </button>
+
+            <div class="w-px h-4 bg-white/5 mx-1"></div>
+
+            <button onclick="openUtilitiesPage()" class="group p-2" title="Tiện ích mở rộng">
+                <svg class="gear-portal w-7 h-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
             </button>
         </div>
     </header>
@@ -437,6 +489,57 @@
                     </thead>
                     <tbody id="reportTableBody" class="text-[11px] text-slate-300 divide-y divide-white/5"></tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="utilitiesPage" class="hidden-page">
+        <div class="h-16 flex items-center justify-between px-6 border-b border-white/10 bg-navy-900">
+            <div class="flex items-center gap-3">
+                <svg class="w-6 h-6 text-gold-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <h2 class="text-xl font-bold text-white tracking-wide font-serif">System Utilities</h2>
+            </div>
+            <button onclick="closeUtilitiesPage()" class="text-slate-400 hover:text-white px-4 py-2 bg-white/5 rounded-full text-xs font-bold transition">
+                ✕ QUAY LẠI WORKSPACE
+            </button>
+        </div>
+
+        <div class="flex-1 flex p-6 gap-6 overflow-hidden">
+            
+            <div class="w-64 flex flex-col gap-2">
+                <button class="text-left px-4 py-3 bg-gold-500/10 border border-gold-500/50 text-gold-400 rounded-lg font-bold text-sm flex items-center gap-2">
+                    🎵 Audio Merger
+                </button>
+                <button class="text-left px-4 py-3 bg-white/5 text-slate-500 rounded-lg font-bold text-sm hover:bg-white/10" disabled>
+                    🎞️ Video Maker (Coming soon)
+                </button>
+            </div>
+
+            <div class="flex-1 bg-navy-900/50 border border-white/5 rounded-xl flex flex-col overflow-hidden relative">
+                
+                <div class="p-4 border-b border-white/5 flex justify-between items-center bg-black/20">
+                    <div>
+                        <h3 class="font-bold text-emerald-400 text-lg">Trình Nối File MP3</h3>
+                        <p class="text-slate-500 text-xs mt-1">Sắp xếp thứ tự và nối thành 1 file duy nhất.</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="reloadMergeList()" class="text-slate-400 hover:text-white text-xs px-3 py-2 bg-white/5 rounded">🔄 Refresh</button>
+                        <button onclick="executeMerge()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-6 py-2 rounded shadow-lg transition flex items-center gap-2">
+                            🔗 BẮT ĐẦU NỐI
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 custom-scrollbar bg-black/40">
+                    <div id="mergeListContainer" class="space-y-1 max-w-4xl mx-auto">
+                        <div class="text-center text-slate-600 mt-10">Vui lòng chọn Project ở màn hình chính trước.</div>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-navy-950 border-t border-white/5 text-xs text-slate-500 text-center">
+                    Mẹo: Kéo thả các dòng để thay đổi thứ tự nối. File kết quả sẽ có tên <b class="text-gold-500">[TênProject]_Full.mp3</b>
+                </div>
+
             </div>
         </div>
     </div>
