@@ -568,7 +568,11 @@ socket.on('process_finished', () => {
     setRunningState(false);
     // Hiện nút mở folder
     document.getElementById('finishActions').classList.remove('hidden');
-    alert("🎉 Quá trình xử lý hoàn tất!");
+    // Reset số Queue về 0 cho chắc
+    const el = document.getElementById('statQueue');
+    if(el) el.innerText = "0";
+
+    alert("🎉 HOÀN TẤT TOÀN BỘ!\n(Đã tải xong & Xử lý sạch hàng đợi)");
 });
 
 socket.on('process_stopped', () => {
@@ -1344,5 +1348,20 @@ async function executeMerge() {
         btn.disabled = false;
     }
 }
+
+socket.on('queue_update', (count) => {
+    const el = document.getElementById('statQueue');
+    if(el) {
+        el.innerText = count;
+        // Hiệu ứng visual: Nếu có hàng đợi > 0 thì cho nó sáng lên/nhấp nháy
+        if (count > 0) {
+            el.classList.add('animate-pulse', 'text-pink-300');
+            el.classList.remove('text-pink-400');
+        } else {
+            el.classList.remove('animate-pulse', 'text-pink-300');
+            el.classList.add('text-pink-400');
+        }
+    }
+});
 
 updateStats();

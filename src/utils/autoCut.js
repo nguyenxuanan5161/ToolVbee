@@ -11,6 +11,17 @@ let MAX_CONCURRENT = 2; // Giới hạn số luồng chạy cùng lúc
 let ACTIVE_WORKERS = 0;
 const PROCESSING_QUEUE = [];
 let IO_INSTANCE = null; // Biến giữ socket server
+let onQueueDrainCallback = null; // Callback khi hàng đợi sạch bách
+
+// [THÊM HÀM ĐĂNG KÝ CALLBACK]
+export function setOnQueueDrain(cb) {
+    onQueueDrainCallback = cb;
+}
+
+// [THÊM HÀM CHECK ĐỘ DÀI HÀNG ĐỢI]
+export function getQueueLength() {
+    return PROCESSING_QUEUE.length + ACTIVE_WORKERS;
+}
 
 // --- [MỚI] HÀM LẤY TRẠNG THÁI TOÀN BỘ FILE TRONG PROJECT ---
 export function getProjectScanStatus(projectPath) {
@@ -420,6 +431,17 @@ export function analyzeMp3Background(mp3Path, projectPath) {
   PROCESSING_QUEUE.push({ mp3Path, projectPath });
   console.log(`📥 [Queue] Đã thêm vào hàng đợi Scan: ${path.basename(mp3Path)}`);
 
+  // Tính toán số lượng còn lại
+  const remaining = PROCESSING_QUEUE.length;
+
+  // Log ra console server để bạn dễ theo dõi
+  console.log(`📥 [Queue] +1 File: ${path.basename(mp3Path)} (Tổng chờ: ${remaining})`);
+
+  // Bắn socket báo UI cập nhật số lượng pending ngay lập tức
+  if (IO_INSTANCE) {
+      IO_INSTANCE.emit('log_message', `📥 Đã thêm vào hàng đợi Scan: ${path.basename(mp3Path)} (Còn lại: ${remaining})`);
+  }
+
   // Kích hoạt xử lý
   processQueue();
 }
@@ -432,45 +454,57 @@ export function setWorkerLimit(limit) {
 
 // --- LOGIC HÀNG ĐỢI ---
 async function processQueue() {
-    // 1. Kiểm tra điều kiện chạy
-    if (ACTIVE_WORKERS >= MAX_CONCURRENT || PROCESSING_QUEUE.length === 0) {
+  // Cập nhật số lượng lên UI mỗi khi hàm này chạy (bất kể thêm vào hay lấy ra)
+  if (IO_INSTANCE) {
+      const totalPending = PROCESSING_QUEUE.length + ACTIVE_WORKERS;
+      IO_INSTANCE.emit('queue_update', totalPending);
+  }
+
+  // 1. Kiểm tra điều kiện dừng
+    if (PROCESSING_QUEUE.length === 0) {
+      // Nếu không còn worker nào đang chạy -> Hàng đợi sạch sành sanh
+        if (ACTIVE_WORKERS === 0 && onQueueDrainCallback) {
+            onQueueDrainCallback(); 
+        }
+        // Nếu queue rỗng nhưng vẫn còn worker đang chạy (ACTIVE_WORKERS > 0) thì chưa gọi callback vội
         return;
     }
+
+    if (ACTIVE_WORKERS >= MAX_CONCURRENT) return;
 
     // 2. Lấy task
     const task = PROCESSING_QUEUE.shift();
     ACTIVE_WORKERS++;
 
     try {
-        // Báo Client: Đang chạy file này
-        if (IO_INSTANCE) IO_INSTANCE.emit('scan_status', { 
+      const fileName = path.basename(task.mp3Path);
+      // Báo Client: Đang chạy file này
+      if (IO_INSTANCE) {
+          IO_INSTANCE.emit('scan_status', { 
             status: 'running', 
-            fileName: path.basename(task.mp3Path),
-            queueLength: PROCESSING_QUEUE.length
+            fileName: fileName,
         });
 
-        // 3. Xử lý (Analyze)
-        // Lưu ý: analyzeOneFile là hàm có sẵn ở code cũ, trả về object kết quả
-        const result = await analyzeOneFile(task.mp3Path);
+        IO_INSTANCE.emit('queue_update', PROCESSING_QUEUE.length + ACTIVE_WORKERS);
+      }
 
-        // 4. Lưu Cache ngay lập tức
-        if (result) {
-            let cache = readCache(task.projectPath);
-            // Xóa cũ thêm mới
-            cache = cache.filter(c => c.fileName !== result.fileName);
-            cache.push(result);
-            writeCache(task.projectPath, cache);
+      // 3. Xử lý (Analyze)
+      // Lưu ý: analyzeOneFile là hàm có sẵn ở code cũ, trả về object kết quả
+      const result = await analyzeOneFile(task.mp3Path);
 
-            // 5. Báo Client: Xong file này -> Update UI Table ngay
-            if (IO_INSTANCE) {
-                IO_INSTANCE.emit('scan_update', { 
-                    success: true, 
-                    data: result,
-                    queueLength: PROCESSING_QUEUE.length
-                });
-            }
+      // 4. Lưu Cache ngay lập tức
+      if (result) {
+        let cache = readCache(task.projectPath);
+        // Xóa cũ thêm mới
+        cache = cache.filter(c => c.fileName !== result.fileName);
+        cache.push(result);
+        writeCache(task.projectPath, cache);
+
+        // 5. Báo Client: Xong file này -> Update UI Table ngay
+        if (IO_INSTANCE) {
+          IO_INSTANCE.emit('scan_update', { success: true, data: result });
         }
-
+      }
     } catch (e) {
         console.error("Lỗi Queue:", e);
         if (IO_INSTANCE) IO_INSTANCE.emit('scan_update', { 
@@ -479,9 +513,10 @@ async function processQueue() {
             error: e.message 
         });
     } finally {
-        ACTIVE_WORKERS--;
-        // Đệ quy gọi tiếp để xử lý file sau
-        processQueue();
+      ACTIVE_WORKERS--;
+      // Đệ quy gọi tiếp để xử lý file sau
+      // Sử dụng setImmediate để đảm bảo Node.js có thời gian thở, tránh bị block event loop
+      setImmediate(() => processQueue());
     }
 }
 

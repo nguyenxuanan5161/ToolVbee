@@ -174,12 +174,8 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
             }
         }
     }
-    
-    socket.emit("process_finished");
-
   } catch (error) {
     console.error(error);
     logToWeb(socket, `❌ LỖI SYSTEM: ${error.message}`);
-    socket.emit("process_finished");
   }
 }

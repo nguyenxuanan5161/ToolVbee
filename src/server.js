@@ -12,7 +12,7 @@ import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistor
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
-import { mergeMp3Files, cutSelectedFiles, setWorkerLimit, setSocketIo, getProjectScanStatus, triggerManualScan } from "./utils/autoCut.js";
+import { mergeMp3Files, cutSelectedFiles, setWorkerLimit, setSocketIo, getProjectScanStatus, triggerManualScan, setOnQueueDrain, getQueueLength } from "./utils/autoCut.js";
 import { checkMp3Status } from "./checkMp3Status.js";
 
 const app = express();
@@ -21,6 +21,20 @@ const io = new Server(httpServer);
 const __dirname = path.resolve();
 // BIẾN TOÀN CỤC QUẢN LÝ THỜI GIAN
 let isForceStopped = false; // Cờ đánh dấu đã force stop hôm nay chưa
+// Biến để quản lý lệnh dừng. Mỗi khi chạy mới sẽ reset object này.
+let activeStopSignal = { stop: false };
+let isDownloading = false; // <--- Biến mới để theo dõi tiến trình download
+
+// --- HÀM KIỂM TRA ĐỂ KẾT THÚC ---
+function checkAndFinish(socket) {
+    const queueLen = getQueueLength();
+    console.log(`📡 Check Finish: Downloading=${isDownloading} | Queue=${queueLen}`);
+    
+    if (!isDownloading && queueLen === 0) {
+        socket.emit("process_finished");
+        socket.emit("log_message", "🎉 TẤT CẢ TÁC VỤ HOÀN TẤT (Download + Scan/Cut).");
+    }
+}
 
 if (!fs.existsSync("projects")) fs.mkdirSync("projects");
 
@@ -437,12 +451,15 @@ app.post("/api/execute-merge", async (req, res) => {
 });
 
 // --- GLOBAL VARIABLES FOR SOCKET ---
-// Biến để quản lý lệnh dừng. Mỗi khi chạy mới sẽ reset object này.
-let activeStopSignal = { stop: false };
-
 // --- SOCKET IO LOGIC ---
 io.on("connection", (socket) => {
     setSocketIo(io);
+
+    // Đăng ký sự kiện: Khi hàng đợi Scan sạch sành sanh
+    setOnQueueDrain(() => {
+        // Nếu download cũng xong rồi thì báo Full Finish
+        checkAndFinish(socket);
+    });
 
     // [CASE 1 - Bổ sung] Client check giờ khi bấm Start
     socket.on("check_time_warning", () => {
@@ -464,6 +481,7 @@ io.on("connection", (socket) => {
   socket.on("start_bot", async (data) => {
     // Reset lệnh dừng
     activeStopSignal = { stop: false, pause: false }; // Reset cả pause
+    isDownloading = true; // Bắt đầu download
 
     const { filesList, projectPath, threads, specificAccounts, speed } = data
     const speedParam = speed || 1.15; // Mặc định 1.15 nếu thiếu
@@ -489,8 +507,20 @@ io.on("connection", (socket) => {
 
     socket.emit("log_message", `🚀 Kích hoạt ${concurrency} luồng song song (Account mới).`);
     // Truyền activeStopSignal xuống engine
-    await startAutomation(socket, selectedAccounts, projectPath, filesList, concurrency, speedParam, activeStopSignal);
-  });
+
+    try {
+        await startAutomation(socket, selectedAccounts, projectPath, filesList, concurrency, speedParam, activeStopSignal);
+    } finally {
+        isDownloading = false; // Download xong (hoặc lỗi)
+            
+        // Check ngay lập tức, nếu queue rỗng thì báo xong luôn
+        // Nếu queue còn, thì hàm setOnQueueDrain sẽ lo phần còn lại
+        if (getQueueLength() > 0) {
+            socket.emit("log_message", `⏳ Download xong. Đợi xử lý nốt ${getQueueLength()} file trong hàng đợi...`);
+        }
+        checkAndFinish(socket);
+    }
+});
 
   // 2. CHẠY LẠI (RETRY) - DÙNG ACC CŨ
   socket.on("retry_bot", async (data) => {
