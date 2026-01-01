@@ -14,6 +14,7 @@ import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
 import { mergeMp3Files, cutSelectedFiles, setWorkerLimit, setSocketIo, getProjectScanStatus, triggerManualScan, setOnQueueDrain, getQueueLength } from "./utils/autoCut.js";
 import { checkMp3Status } from "./checkMp3Status.js";
+import { sendTelegramMessage } from "./utils/notification.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -24,6 +25,7 @@ let isForceStopped = false; // Cờ đánh dấu đã force stop hôm nay chưa
 // Biến để quản lý lệnh dừng. Mỗi khi chạy mới sẽ reset object này.
 let activeStopSignal = { stop: false };
 let isDownloading = false; // <--- Biến mới để theo dõi tiến trình download
+let currentRunningProjectPath = null; // Biến global lưu path project đang chạy
 
 // --- HÀM KIỂM TRA ĐỂ KẾT THÚC ---
 function checkAndFinish(socket) {
@@ -33,6 +35,39 @@ function checkAndFinish(socket) {
     if (!isDownloading && queueLen === 0) {
         socket.emit("process_finished");
         socket.emit("log_message", "🎉 TẤT CẢ TÁC VỤ HOÀN TẤT (Download + Scan/Cut).");
+
+        // 2. Gửi thông báo Telegram (Chạy ngầm)
+        // Kiểm tra biến global currentRunningProjectPath xem có project nào đang chạy không
+        if (currentRunningProjectPath) {
+            try {
+                // Lấy thông tin thống kê nhanh
+                const docxFiles = fs.readdirSync(currentRunningProjectPath).filter(f => f.endsWith(".docx"));
+                const mp3Files = fs.readdirSync(currentRunningProjectPath).filter(f => f.endsWith(".mp3") && !f.includes("_Full")); // Trừ file gộp
+                
+                const total = docxFiles.length;
+                const done = mp3Files.length;
+                const folderName = path.basename(currentRunningProjectPath);
+
+                // Soạn tin nhắn
+                let msg = `✅ *TOOL VBEE HOÀN THÀNH*\n`;
+                msg += `📂 Project: \`${folderName}\`\n`;
+                msg += `📊 Kết quả: *${done}/${total}* file MP3\n`;
+                
+                if (done >= total) {
+                    msg += `✨ Trạng thái: *Full bộ (Thành công)*`;
+                } else {
+                    msg += `⚠️ Trạng thái: *Thiếu ${total - done} file*`;
+                }
+
+                // Gửi đi (Không dùng await để tránh chặn luồng)
+                sendTelegramMessage(msg);
+                console.log("✈️ Đã bắn tín hiệu về Telegram.");
+
+            } catch (e) {
+                // Nếu lỗi logic tính toán ở trên thì log ra console, không làm chết server
+                console.error("Lỗi tạo nội dung Telegram:", e.message);
+            }
+        }
     }
 }
 
@@ -486,6 +521,8 @@ io.on("connection", (socket) => {
     const { filesList, projectPath, threads, specificAccounts, speed } = data
     const speedParam = speed || 1.15; // Mặc định 1.15 nếu thiếu
     const concurrency = threads || 1;
+
+    currentRunningProjectPath = projectPath; // Gán path project đang chạy
 
     let selectedAccounts = [];
 
