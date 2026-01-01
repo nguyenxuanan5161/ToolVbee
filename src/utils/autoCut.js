@@ -529,7 +529,12 @@ export async function mergeMp3Files(filePaths, outputDir, outputName) {
         // 1. Tạo file list cho FFmpeg (Format: file 'path/to/file.mp3')
         // Lưu ý: Cần escape dấu nháy đơn trong tên file nếu có
         const fileContent = filePaths.map(p => {
-            return `file '${p.replace(/'/g, "'\\''")}'`;
+            // 1. Chuyển sang đường dẫn tuyệt đối (D:\Workspace\...)
+            const absPath = path.resolve(p);
+            // 2. Thay thế dấu \ (Windows) thành / (Chuẩn FFmpeg) để tránh lỗi escape
+            const safePath = absPath.replace(/\\/g, '/');
+            
+            return `file '${safePath.replace(/'/g, "'\\''")}'`;
         }).join('\n');
         
         fs.writeFileSync(listFile, fileContent, 'utf8');
