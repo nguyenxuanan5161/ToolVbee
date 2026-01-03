@@ -238,3 +238,40 @@ details[open] summary ~ * { animation: slideDown 0.2s ease-in-out; }
 .theme-red { color: #f43f5e; }     /* Rose */
 .theme-green { color: #10b981; }   /* Emerald */
 .theme-gold { color: #f59e0b; }    /* Gold */
+
+/* --- ACCOUNT SELECTION MODAL STYLE --- */
+
+/* Tùy chỉnh thanh cuộn cho đẹp */
+#accListContainer::-webkit-scrollbar {
+    width: 6px;
+}
+#accListContainer::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 10px;
+}
+
+/* Hiệu ứng từng thẻ Account khi được Gen ra từ JS */
+/* Lưu ý: Do thẻ này sinh ra từ JS nên ta phải target gián tiếp hoặc đảm bảo JS dùng đúng class */
+
+/* Nhưng để đơn giản, ta style lại cái container chứa nó */
+#accListContainer {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); /* Tự động chia cột thông minh */
+    gap: 12px;
+    padding: 15px;
+    align-content: start;
+}
+
+/* Style cho các ô input số lượng chọn nhanh */
+#autoSelectNum {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid #475569;
+    color: #f59e0b; /* Màu Gold */
+    font-weight: bold;
+    text-align: center;
+    transition: all 0.3s;
+}
+#autoSelectNum:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+}
