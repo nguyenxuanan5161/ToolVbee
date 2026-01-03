@@ -1,0 +1,131 @@
+/* Custom CSS cho Tool Vbee Pro */
+
+body {
+    background-color: #020617;
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(88, 28, 135, 0.15) 0%, transparent 20%),
+        radial-gradient(circle at 90% 80%, rgba(217, 119, 6, 0.05) 0%, transparent 20%);
+}
+
+/* Scrollbar mảnh, tinh tế */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+
+/* Tiện ích giao diện */
+.glass-panel {
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.btn-action { transition: all 0.2s; }
+.btn-action:active { transform: scale(0.95); }
+
+.input-dark {
+    background: rgba(2, 6, 23, 0.6);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #e2e8f0;
+}
+.input-dark:focus { border-color: #f59e0b; outline: none; }
+
+/* Animation */
+.blink-status { animation: pulse-gold 2s infinite; }
+@keyframes slideDown { 0% {opacity: 0; transform: translateY(-5px)} 100% {opacity: 1; transform: translateY(0)} }
+
+/* Stat Badge */
+.stat-badge {
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%);
+    border: 1px solid rgba(255,255,255,0.05);
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    transition: all 0.3s ease;
+}
+.stat-badge:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.2); }
+
+/* Hiệu ứng ô chọn Acc (Special) */
+.acc-special-btn {
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.3) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.1);
+}
+.acc-special-btn:hover {
+    border-color: #34d399;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.3);
+}
+
+/* Accordion */
+details > summary { list-style: none; outline: none; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] summary ~ * { animation: slideDown 0.2s ease-in-out; }
+
+/* Nút Gear chuyển trang */
+.gear-portal {
+    transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
+    transform-origin: center;
+}
+.gear-portal:hover {
+    transform: rotate(180deg) scale(1.1);
+    color: #f59e0b; /* Gold */
+    filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+}
+.gear-portal:active { transform: rotate(180deg) scale(0.9); }
+
+/* Trang Utilities */
+#utilitiesPage {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: #020617; /* Navy 950 */
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s ease-in-out;
+}
+#utilitiesPage.hidden-page { transform: translateY(100%); }
+
+/* Item kéo thả */
+.draggable-item { cursor: grab; transition: transform 0.2s, box-shadow 0.2s; }
+.draggable-item:active { cursor: grabbing; }
+.draggable-item.dragging {
+    opacity: 0.5;
+    border: 1px dashed #f59e0b;
+    scale: 1.02;
+}
+
+/* --- CYBER CHECKBOX (Main UI) --- */
+.cyber-checkbox-wrapper {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 6px 10px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px; cursor: pointer;
+    transition: all 0.3s; user-select: none;
+    margin-bottom: 8px;
+}
+.cyber-checkbox-wrapper:hover { background: rgba(255, 255, 255, 0.08); border-color: #ec4899; }
+.cyber-checkbox-wrapper input { display: none; }
+
+/* Icon Bánh răng xoay */
+.cyber-gear {
+    width: 16px; height: 16px;
+    border: 2px solid #94a3b8; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.cyber-checkbox-wrapper input:checked + .cyber-gear {
+    transform: rotate(180deg);
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.2);
+    box-shadow: 0 0 8px rgba(236, 72, 153, 0.4);
+}
+.cyber-gear::after { content: '✂️'; font-size: 8px; opacity: 0; transition: 0.2s; }
+.cyber-checkbox-wrapper input:checked + .cyber-gear::after { opacity: 1; }
+
+.cyber-label {
+    font-size: 10px; font-weight: bold; color: #cbd5e1;
+    text-transform: uppercase; letter-spacing: 0.5px;
+}
+.cyber-checkbox-wrapper input:checked ~ .cyber-label {
+    color: #fbcfe8;
+    text-shadow: 0 0 5px rgba(236, 72, 153, 0.6);
+}

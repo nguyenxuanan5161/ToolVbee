@@ -4,191 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tool Vbee Pro - Violet</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="icon" href="./assets/logo2.png" type="image/png">
+
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        navy: { 800: '#1e293b', 900: '#0f172a', 950: '#020617' },
-                        gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', dim: 'rgba(217, 119, 6, 0.2)' },
-                        violet: { glow: 'rgba(139,92,246,0.3)' }
-                    },
-                    fontFamily: {
-                        serif: ['"Playfair Display"', 'serif'],
-                        sans: ['"Inter"', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace'],
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            background-color: #020617;
-            background-image: 
-                radial-gradient(circle at 10% 20%, rgba(88, 28, 135, 0.15) 0%, transparent 20%),
-                radial-gradient(circle at 90% 80%, rgba(217, 119, 6, 0.05) 0%, transparent 20%);
-        }
-        /* Scrollbar mảnh, tinh tế */
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
-
-        /* Tiện ích giao diện */
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.7);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .btn-action {
-            transition: all 0.2s;
-        }
-        .btn-action:active { transform: scale(0.95); }
-        .input-dark {
-            background: rgba(2, 6, 23, 0.6);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: #e2e8f0;
-        }
-        .input-dark:focus { border-color: #f59e0b; outline: none; }
-        
-        /* Hiệu ứng Blink cho status running */
-        .blink-status { animation: pulse-gold 2s infinite; }
-        @keyframes slideDown { 0% {opacity: 0; transform: translateY(-5px)} 100% {opacity: 1; transform: translateY(0)} }
-
-        .stat-badge {
-            background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%);
-            border: 1px solid rgba(255,255,255,0.05);
-            box-shadow: 0 0 10px rgba(0,0,0,0.3);
-            transition: all 0.3s ease;
-        }
-        .stat-badge:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.2); }
-
-        /* Hiệu ứng ô chọn Acc (Special) */
-        .acc-special-btn {
-            background: linear-gradient(90deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.3) 100%);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            box-shadow: 0 0 8px rgba(16, 185, 129, 0.1);
-        }
-        .acc-special-btn:hover {
-            border-color: #34d399;
-            box-shadow: 0 0 12px rgba(52, 211, 153, 0.3);
-        }
-
-        /* Hiệu ứng danh sách xếp gọn (Accordion) */
-        details > summary { list-style: none; outline: none; }
-        details > summary::-webkit-details-marker { display: none; }
-        details[open] summary ~ * { animation: slideDown 0.2s ease-in-out; }
-
-        /* Nút Gear chuyển trang */
-        .gear-portal {
-            transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
-            cursor: pointer;
-            transform-origin: center;
-        }
-        .gear-portal:hover {
-            transform: rotate(180deg) scale(1.1);
-            color: #f59e0b; /* Gold */
-            filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
-        }
-        .gear-portal:active {
-            transform: rotate(180deg) scale(0.9);
-        }
-
-        /* Trang Utilities (Che phủ toàn màn hình) */
-        #utilitiesPage {
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
-            background: #020617; /* Navy 950 */
-            z-index: 100; /* Cao hơn mọi thứ */
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.3s ease-in-out;
-        }
-        #utilitiesPage.hidden-page {
-            transform: translateY(100%); /* Trượt xuống dưới để ẩn */
-        }
-
-        /* Item kéo thả */
-        .draggable-item {
-            cursor: grab;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .draggable-item:active {
-            cursor: grabbing;
-        }
-        .draggable-item.dragging {
-            opacity: 0.5;
-            border: 1px dashed #f59e0b;
-            scale: 1.02;
-        }
-        
-        /* --- CYBER CHECKBOX (Main UI) --- */
-        .cyber-checkbox-wrapper {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 6px 10px;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.3s;
-            user-select: none;
-            margin-bottom: 8px; /* Cách nút Start một chút */
-        }
-        .cyber-checkbox-wrapper:hover {
-            background: rgba(255, 255, 255, 0.08);
-            border-color: #ec4899;
-        }
-        .cyber-checkbox-wrapper input { display: none; }
-
-        /* Icon Bánh răng xoay */
-        .cyber-gear {
-            width: 16px;
-            height: 16px;
-            border: 2px solid #94a3b8;
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        /* Trạng thái Checked */
-        .cyber-checkbox-wrapper input:checked + .cyber-gear {
-            transform: rotate(180deg);
-            border-color: #ec4899;
-            background: rgba(236, 72, 153, 0.2);
-            box-shadow: 0 0 8px rgba(236, 72, 153, 0.4);
-        }
-        .cyber-gear::after {
-            content: '✂️'; /* Icon cắt */
-            font-size: 8px;
-            opacity: 0;
-            transition: 0.2s;
-        }
-        .cyber-checkbox-wrapper input:checked + .cyber-gear::after { opacity: 1; }
-
-        .cyber-label {
-            font-size: 10px;
-            font-weight: bold;
-            color: #cbd5e1;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .cyber-checkbox-wrapper input:checked ~ .cyber-label {
-            color: #fbcfe8;
-            text-shadow: 0 0 5px rgba(236, 72, 153, 0.6);
-        }
-    </style>
-</head>
+    <script src="js/config.js"></script> <link rel="stylesheet" href="css/style.css"> </head>
 <body class="text-slate-300 h-screen w-screen overflow-hidden flex flex-col font-sans text-sm">
+
     <header class="h-16 shrink-0 flex items-center justify-between px-5 z-20 bg-navy-950 border-b border-white/5 relative overflow-hidden">
         <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gold-500/50 to-transparent opacity-50"></div>
         <div class="flex items-center gap-4">
@@ -200,7 +24,6 @@
             </div>
             
             <div class="cursor-pointer flex flex-col">                
-                <!-- <h1 class="font-serif font-bold text-xl text-transparent bg-clip-text bg-gradient-to-r from-violet-200 via-white to-gold-200 tracking-wide drop-shadow-sm"> -->
                 <h1 class="font-serif text-xl font-bold brand-font text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-400 to-white drop-shadow-sm">
                     Tool Vbee Pro
                 </h1>
@@ -213,21 +36,16 @@
 
         <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex select-none cursor-pointer">
             <div class="flex items-center gap-6 px-6 py-1.5 rounded-full bg-white/5 border border-white/5 backdrop-blur-md shadow-lg shadow-black/20 group hover:border-white/10 transition-all">
-                
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total</span>
                     <span id="statTotal" class="font-mono text-sm font-bold text-white group-hover:text-gold-400 transition">90</span>
                 </div>
-                
                 <div class="w-px h-3 bg-white/10"></div>
-
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Used</span>
                     <span id="statUsed" class="font-mono text-sm font-bold text-red-400 shadow-red-500/50 drop-shadow-[0_0_3px_rgba(248,113,113,0.5)]">0</span>
                 </div>
-
                 <div class="w-px h-3 bg-white/10"></div>
-
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Free</span>
                     <span id="statAvail" class="font-mono text-sm font-bold text-emerald-400 shadow-emerald-500/50 drop-shadow-[0_0_3px_rgba(52,211,153,0.5)]">90</span>
@@ -240,16 +58,12 @@
                 <svg class="w-4 h-4 text-slate-500 group-hover:text-gold-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
                 <span class="text-xs font-medium">Project</span>
             </button>
-            
             <div class="w-px h-4 bg-white/5 mx-1"></div>
-
             <button onclick="openServerLog()" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition group">
                 <svg class="w-4 h-4 text-slate-500 group-hover:text-violet-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
                 <span class="text-xs font-medium">Logs</span>
             </button>
-
             <div class="w-px h-4 bg-white/5 mx-1"></div>
-
             <button onclick="openUtilitiesPage()" class="group p-2" title="Tiện ích mở rộng">
                 <svg class="gear-portal w-7 h-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -260,17 +74,11 @@
     </header>
 
     <div class="flex-1 flex overflow-hidden">
-        
         <aside class="w-[340px] bg-navy-900/50 border-r border-white/5 flex flex-col shrink-0 z-10 h-full">
-            
             <div class="flex-1 flex flex-col p-4 gap-3 min-h-0">
                 <div class="flex justify-between items-center shrink-0">
-                    <h2 class="text-xs font-bold text-gold-500 uppercase flex items-center gap-2">
-                        📝 1. Nhập Liệu
-                    </h2>
-                    <div class="text-[10px] font-mono text-slate-500 bg-black/20 px-2 rounded">
-                        Chars: <b id="charCount" class="text-slate-300">0</b>
-                    </div>
+                    <h2 class="text-xs font-bold text-gold-500 uppercase flex items-center gap-2">📝 1. Nhập Liệu</h2>
+                    <div class="text-[10px] font-mono text-slate-500 bg-black/20 px-2 rounded">Chars: <b id="charCount" class="text-slate-300">0</b></div>
                 </div>
 
                 <div class="relative group shrink-0">
@@ -280,24 +88,17 @@
                     </div>
                 </div>
 
-                <textarea id="mainEditor" oninput="updateWordCount()" 
-                    class="input-dark flex-1 w-full p-3 rounded resize-none text-xs font-mono leading-relaxed focus:bg-navy-900 transition custom-scrollbar" 
-                    placeholder="Paste nội dung vào đây..."></textarea>
+                <textarea id="mainEditor" oninput="updateWordCount()" class="input-dark flex-1 w-full p-3 rounded resize-none text-xs font-mono leading-relaxed focus:bg-navy-900 transition custom-scrollbar" placeholder="Paste nội dung vào đây..."></textarea>
                 
-                <button onclick="handleSplit()" class="shrink-0 bg-gradient-to-r from-gold-600 to-yellow-600 hover:from-yellow-500 text-white py-2 rounded shadow-lg font-bold text-xs uppercase tracking-wide">
-                    ✂️ Phân Tách & Tạo Project
-                </button>
+                <button onclick="handleSplit()" class="shrink-0 bg-gradient-to-r from-gold-600 to-yellow-600 hover:from-yellow-500 text-white py-2 rounded shadow-lg font-bold text-xs uppercase tracking-wide">✂️ Phân Tách & Tạo Project</button>
             </div>
 
             <div class="px-4 pb-2 shrink-0">
                 <details class="group bg-navy-950/30 border border-white/5 rounded-lg open:bg-navy-900 transition-all">
                     <summary class="cursor-pointer p-2 flex justify-between items-center select-none hover:bg-white/5 rounded-lg">
-                        <h2 class="text-xs font-bold text-emerald-500 uppercase flex items-center gap-2">
-                            📂 2. DS File (<span id="fileCount" class="text-white">0</span>)
-                        </h2>
+                        <h2 class="text-xs font-bold text-emerald-500 uppercase flex items-center gap-2">📂 2. DS File (<span id="fileCount" class="text-white">0</span>)</h2>
                         <svg class="w-4 h-4 text-slate-500 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                     </summary>
-                    
                     <div id="fileListContainer" class="p-2 border-t border-white/5 max-h-40 overflow-y-auto space-y-1 custom-scrollbar">
                         <p class="text-slate-600 text-[10px] italic text-center py-2">Chưa có dữ liệu.</p>
                     </div>
@@ -305,7 +106,6 @@
             </div>
 
             <div class="p-4 bg-navy-950 border-t border-white/5 space-y-3 shrink-0">
-                
                 <button onclick="openSelectAccModal()" class="acc-special-btn w-full py-2.5 px-3 rounded flex justify-between items-center group transition-all">
                     <div class="flex items-center gap-2 text-emerald-400 font-bold text-xs group-hover:text-emerald-300">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
@@ -337,16 +137,12 @@
                     <button id="btnPause" onclick="pauseBot()" class="hidden flex-1 bg-yellow-600 text-white py-2 rounded font-bold text-xs">Pause</button>
                     <button id="btnResume" onclick="resumeBot()" class="hidden flex-1 bg-green-600 text-white py-2 rounded font-bold text-xs">Resume</button>
                     <button id="btnStop" onclick="stopBot()" class="hidden w-1/3 bg-red-600 text-white py-2 rounded font-bold text-xs">Stop</button>
-
-                    <button id="btnRun" onclick="runBot()" disabled class="btn-action flex-1 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:text-slate-500 text-white py-2.5 rounded shadow-lg font-bold text-sm tracking-wide transition">
-                        ▶ START
-                    </button>
+                    <button id="btnRun" onclick="runBot()" disabled class="btn-action flex-1 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:text-slate-500 text-white py-2.5 rounded shadow-lg font-bold text-sm tracking-wide transition">▶ START</button>
                 </div>
             </div>
         </aside>
 
         <main class="flex-1 flex flex-col bg-navy-950 relative">
-            
             <div class="h-12 border-b border-white/5 flex justify-between items-center px-4 bg-navy-900/30">
                 <div class="flex items-center gap-2">
                     <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">PROJECT:</span>
@@ -356,15 +152,12 @@
                         <button onclick="openCurrentFolder()" title="Mở thư mục kết quả" class="p-2 hover:bg-white/10 rounded-lg text-emerald-400 hover:text-emerald-300 transition transform hover:scale-110">
                             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
                         </button>
-                        
                         <button onclick="openAutoCutModal()" title="Cắt Watermark" class="p-2 hover:bg-white/10 rounded-lg text-pink-400 hover:text-pink-300 transition transform hover:scale-110">
                             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" /></svg>
                         </button>
-                        
                         <button onclick="handleCheckStatus()" title="Kiểm tra trạng thái file" class="p-2 hover:bg-white/10 rounded-lg text-blue-400 hover:text-blue-300 transition transform hover:scale-110">
                             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         </button>
-                        
                         <button onclick="openReportModal()" title="Xem Báo cáo & Sửa lỗi" class="p-2 hover:bg-white/10 rounded-lg text-violet-400 hover:text-violet-300 transition transform hover:scale-110">
                             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                         </button>
@@ -410,7 +203,6 @@
                     </table>
                 </div>
             </div>
-            
         </main>
     </div>
 
@@ -426,8 +218,7 @@
                     <button onclick="toggleTerminal()" class="text-slate-500 hover:text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
                 </div>
             </div>
-            <div id="logContent" class="flex-1 p-3 font-mono text-[10px] overflow-y-auto text-slate-400 space-y-1 bg-black/40">
-                </div>
+            <div id="logContent" class="flex-1 p-3 font-mono text-[10px] overflow-y-auto text-slate-400 space-y-1 bg-black/40"></div>
         </div>
         
         <button onclick="toggleTerminal()" class="group bg-navy-800 hover:bg-navy-700 text-gold-500 border border-gold-500/30 px-4 py-2 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold transition-all hover:shadow-gold-500/10">
@@ -571,24 +362,16 @@
                 <svg class="w-6 h-6 text-gold-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                 <h2 class="text-xl font-bold text-white tracking-wide font-serif">System Utilities</h2>
             </div>
-            <button onclick="closeUtilitiesPage()" class="text-slate-400 hover:text-white px-4 py-2 bg-white/5 rounded-full text-xs font-bold transition">
-                ✕ QUAY LẠI WORKSPACE
-            </button>
+            <button onclick="closeUtilitiesPage()" class="text-slate-400 hover:text-white px-4 py-2 bg-white/5 rounded-full text-xs font-bold transition">✕ QUAY LẠI WORKSPACE</button>
         </div>
 
         <div class="flex-1 flex p-6 gap-6 overflow-hidden">
-            
             <div class="w-64 flex flex-col gap-2">
-                <button class="text-left px-4 py-3 bg-gold-500/10 border border-gold-500/50 text-gold-400 rounded-lg font-bold text-sm flex items-center gap-2">
-                    🎵 Audio Merger
-                </button>
-                <button class="text-left px-4 py-3 bg-white/5 text-slate-500 rounded-lg font-bold text-sm hover:bg-white/10" disabled>
-                    🎞️ Video Maker (Coming soon)
-                </button>
+                <button class="text-left px-4 py-3 bg-gold-500/10 border border-gold-500/50 text-gold-400 rounded-lg font-bold text-sm flex items-center gap-2">🎵 Audio Merger</button>
+                <button class="text-left px-4 py-3 bg-white/5 text-slate-500 rounded-lg font-bold text-sm hover:bg-white/10" disabled>🎞️ Video Maker (Coming soon)</button>
             </div>
 
             <div class="flex-1 bg-navy-900/50 border border-white/5 rounded-xl flex flex-col overflow-hidden relative">
-                
                 <div class="p-4 border-b border-white/5 flex justify-between items-center bg-black/20">
                     <div>
                         <h3 class="font-bold text-emerald-400 text-lg">Trình Nối File MP3</h3>
@@ -596,9 +379,7 @@
                     </div>
                     <div class="flex gap-3">
                         <button onclick="reloadMergeList()" class="text-slate-400 hover:text-white text-xs px-3 py-2 bg-white/5 rounded">🔄 Refresh</button>
-                        <button onclick="executeMerge()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-6 py-2 rounded shadow-lg transition flex items-center gap-2">
-                            🔗 BẮT ĐẦU NỐI
-                        </button>
+                        <button onclick="executeMerge()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-6 py-2 rounded shadow-lg transition flex items-center gap-2">🔗 BẮT ĐẦU NỐI</button>
                     </div>
                 </div>
 
@@ -611,17 +392,17 @@
                 <div class="p-3 bg-navy-950 border-t border-white/5 text-xs text-slate-500 text-center">
                     Mẹo: Kéo thả các dòng để thay đổi thứ tự nối. File kết quả sẽ có tên <b class="text-gold-500">[TênProject]_Full.mp3</b>
                 </div>
-
             </div>
         </div>
     </div>
 
     <script>
+        // Hàm UI nhỏ lẻ không liên quan logic server
         function toggleTerminal() {
             const p = document.getElementById('terminalPanel');
             p.classList.toggle('hidden');
         }
     </script>
-    <script src="script.js"></script>
+    <script src="js/script.js"></script>
 </body>
 </html>
