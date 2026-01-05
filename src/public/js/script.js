@@ -241,39 +241,74 @@ async function clearUsedAccs() {
 
 // 4. Server Logs
 function openServerLog() {
-    document.getElementById('logModal').classList.remove('hidden');
+    const modal = document.getElementById('logModal');
+    const frame = document.getElementById('mechFrame');
+    
+    // 1. Hiển thị container trước (đang display: none)
+    modal.classList.remove('hidden');
+    
+    // 2. Reset trạng thái animation
+    frame.classList.remove('open');
+    
+    // 3. Force Reflow (Bắt buộc trình duyệt tính toán lại layout)
+    void frame.offsetWidth; 
+    
+    // 4. Kích hoạt animation (Dùng setTimeout nhẹ để đảm bảo DOM đã render)
+    setTimeout(() => {
+        frame.classList.add('open');
+    }, 10);
+    
     loadServerLogs();
 }
 
+function closeLogModal() {
+    const modal = document.getElementById('logModal');
+    const frame = document.getElementById('mechFrame');
+    
+    // Tắt class open để lần sau mở lại có hiệu ứng
+    frame.classList.remove('open');
+    modal.classList.add('hidden');
+}
+
+// Đóng bằng phím ESC
+document.addEventListener('keydown', (e) => {
+    if (e.key === "Escape" && !document.getElementById('logModal').classList.contains('hidden')) {
+        closeLogModal();
+    }
+});
+
 async function loadServerLogs() {
     const c = document.getElementById('serverLogContainer');
-    c.innerHTML = '<div class="text-center text-gray-500">Đang tải...</div>';
-
+    c.innerHTML = '<div class="text-center text-cyan-500 font-mono mt-10 animate-pulse text-xs">INITIALIZING DATA STREAM...</div>';
+    
     try {
-        // 1. Lấy Log Project (Tree)
-        const resLogs = await fetch('/api/server-logs');
-        const logsData = await resLogs.json(); // Dạng Object { ProjectName: [Array] }
-
-        // 2. Lấy Log Reset Backup
-        const resReset = await fetch('/api/reset-history');
-        const resetData = await resReset.json();
+        const [resLogs, resReset] = await Promise.all([
+            fetch('/api/server-logs').then(r => r.json()),
+            fetch('/api/reset-history').then(r => r.json())
+        ]);
 
         c.innerHTML = "";
+        let delayCounter = 0; // Biến đếm để tạo hiệu ứng domino
 
-        // --- PHẦN 1: LOG BACKUP RESET ---
-        if (resetData && resetData.length > 0) {
+        // 1. RENDER RESET HISTORY (Màu đỏ cảnh báo)
+        if (resReset && resReset.length > 0) {
             const resetDetails = document.createElement('details');
-            resetDetails.className = "mb-4 border border-red-900/50 rounded bg-red-900/10";
+            resetDetails.className = "mech-group border-red-900/30 bg-red-900/5 group";
+            resetDetails.style.animationDelay = `${delayCounter++ * 0.05}s`; // Delay
+
             resetDetails.innerHTML = `
-                <summary class="cursor-pointer p-2 text-red-400 font-bold text-xs select-none flex justify-between">
-                    <span>♻️ LỊCH SỬ RESET TÀI KHOẢN (${resetData.length})</span>
-                    <span class="text-[10px] font-normal italic">Click để xem backup</span>
+                <summary class="mech-summary text-red-400 group-open:bg-red-900/10">
+                    <span class="font-bold flex items-center gap-2 text-xs">
+                        <span class="text-base">♻️</span> SYSTEM RESET HISTORY
+                    </span>
+                    <span class="text-[9px] bg-red-900/40 px-2 py-0.5 rounded text-red-200 font-mono border border-red-500/30">${resReset.length} RECORDS</span>
                 </summary>
-                <div class="p-2 space-y-2 bg-black/50 text-[10px] font-mono max-h-40 overflow-auto">
-                    ${resetData.map(r => `
-                        <div class="border-b border-gray-700 pb-1 mb-1">
-                            <div class="text-gray-400">🕒 ${r.time} - Đã xóa <b>${r.count}</b> acc</div>
-                            <div class="text-gray-600 truncate text-[9px]">${r.accounts.join(', ')}</div>
+                <div class="mech-detail max-h-40 overflow-auto mech-scroll">
+                    ${resReset.map(r => `
+                        <div class="mech-row border-red-900/10 hover:bg-red-900/10">
+                            <span class="text-red-500 w-32 shrink-0 border-r border-red-900/20 pr-2">${r.time}</span>
+                            <span class="text-red-300">Đã xóa <b>${r.count}</b> tài khoản</span>
+                            <span class="text-gray-600 truncate ml-auto text-[9px] max-w-[200px] italic">${r.accounts.join(', ')}</span>
                         </div>
                     `).join('')}
                 </div>
@@ -281,37 +316,54 @@ async function loadServerLogs() {
             c.appendChild(resetDetails);
         }
 
-        // --- PHẦN 2: LOG PROJECT (TREE) ---
-        const projectNames = Object.keys(logsData).sort().reverse(); // Mới nhất lên đầu
+        // 2. RENDER PROJECT LOGS (Màu xanh công nghệ)
+        const projectNames = Object.keys(resLogs).sort().reverse();
         
         if (projectNames.length === 0) {
-            c.innerHTML += '<div class="text-gray-500 text-center italic p-4">Chưa có log project nào.</div>';
+            c.innerHTML += '<div class="text-slate-600 text-center italic p-10 font-mono text-xs">No active logs found in sector.</div>';
             return;
         }
 
-        projectNames.forEach(proj => {
-            const pLogs = logsData[proj];
-            const details = document.createElement('details');
-            details.open = false; // Mặc định đóng
-            details.className = "mb-2 border border-gray-800 rounded bg-gray-900/50";
-            
-            // Tính toán màu sắc trạng thái tổng quan
+        projectNames.forEach((proj, idx) => {
+            const pLogs = resLogs[proj];
             const errCount = pLogs.filter(l => l.status === 'error').length;
-            const statusColor = errCount > 0 ? "text-red-400" : "text-green-400";
+            
+            // Logic màu sắc: Có lỗi -> Amber (Vàng cam), Ok -> Cyan (Xanh)
+            const themeColor = errCount > 0 ? "text-amber-400" : "text-cyan-300";
+            const borderColor = errCount > 0 ? "border-amber-500/30" : "border-cyan-500/30";
+            
+            const details = document.createElement('details');
+            details.open = idx === 0; // Mở sẵn project mới nhất
+            details.className = `mech-group ${borderColor} group`;
+            details.style.animationDelay = `${delayCounter++ * 0.05}s`; // Hiệu ứng xuất hiện lần lượt
 
             details.innerHTML = `
-                <summary class="cursor-pointer p-2 text-xs font-bold text-blue-300 select-none hover:bg-gray-800 transition flex justify-between items-center">
-                    <span>📁 ${proj}</span>
-                    <span class="${statusColor} text-[10px]">(${pLogs.length} logs ${errCount > 0 ? `| ${errCount} errors` : ''})</span>
+                <summary class="mech-summary ${themeColor} group-open:bg-cyan-900/5">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono font-bold text-xs tracking-wide">📂 ${proj}</span>
+                    </div>
+                    <div class="flex items-center gap-2 font-mono text-[10px]">
+                        ${errCount > 0 ? `<span class="bg-amber-900/40 text-amber-200 px-1.5 py-0.5 rounded border border-amber-500/30 animate-pulse">⚠️ ${errCount} ERR</span>` : ''}
+                        <span class="text-slate-500">[${pLogs.length} lines]</span>
+                        <svg class="w-3 h-3 text-slate-600 transform group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                    </div>
                 </summary>
-                <div class="p-2 bg-black/80 space-y-1 text-[10px] font-mono overflow-auto max-h-60 custom-scrollbar">
+                
+                <div class="mech-detail max-h-60 overflow-auto mech-scroll">
                     ${pLogs.map(l => {
-                        const color = l.status === 'success' ? 'text-green-400' : 'text-red-400';
-                        return `<div class="border-b border-gray-800 py-1 flex gap-2">
-                            <span class="text-gray-600 w-24 shrink-0">[${l.time.split(' ')[1]}]</span>
-                            <span class="${color} font-bold w-12 shrink-0">${l.status.toUpperCase()}</span>
-                            <span class="text-gray-300 shrink-0 w-48 truncate" title="${l.file}">${l.file}</span>
-                            <span class="text-gray-500 flex-1 break-all">${l.message} (${l.email})</span>
+                        const isErr = l.status === 'error';
+                        const timeColor = isErr ? 'text-red-500' : 'text-slate-500';
+                        const msgColor = isErr ? 'text-red-300' : 'text-slate-400';
+                        const statusBadge = isErr 
+                            ? `<span class="text-[9px] font-bold bg-red-900/40 text-red-500 px-1 rounded border border-red-500/30">FAIL</span>` 
+                            : `<span class="text-[9px] font-bold bg-green-900/20 text-green-500 px-1 rounded border border-green-500/20">OK</span>`;
+
+                        return `<div class="mech-row">
+                            <span class="${timeColor} w-20 shrink-0 font-mono border-r border-white/5 pr-2 opacity-70 text-[10px] pt-0.5">${l.time.split(' ')[1]}</span>
+                            <div class="w-10 shrink-0 text-center">${statusBadge}</div>
+                            <span class="text-cyan-600 w-48 shrink-0 truncate font-bold" title="${l.file}">${l.file}</span>
+                            <span class="${msgColor} flex-1 break-all">${l.message}</span>
+                            <span class="text-slate-600 text-[9px] shrink-0 border-l border-white/5 pl-2 w-28 truncate pt-0.5" title="${l.email}">${l.email}</span>
                         </div>`;
                     }).join('')}
                 </div>
@@ -320,7 +372,7 @@ async function loadServerLogs() {
         });
 
     } catch (err) {
-        c.innerHTML = `<div class="text-red-500">Lỗi tải logs: ${err.message}</div>`;
+        c.innerHTML = `<div class="text-red-500 text-center p-10 font-mono text-xs border border-red-500/30 bg-red-900/10">DATA STREAM CORRUPTED: ${err.message}</div>`;
     }
 }
 
