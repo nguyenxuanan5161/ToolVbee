@@ -388,3 +388,154 @@ document.getElementById('bulkEditorTextarea').addEventListener('keydown', functi
         saveCurrentBulkFile();
     }
 });
+
+// --- BATCH REMOVE LOGIC (CÔNG CỤ QUÉT NGƯỢC TỪ INTRO) ---
+
+let batchRemoveCandidates = []; 
+// Đây là đoạn text mốc để nhận diện Intro
+// Hệ thống sẽ tìm đoạn này, và xóa TẤT CẢ những gì nằm TRƯỚC nó + CHÍNH NÓ.
+const INTRO_START_MARKER = "Chào mừng bạn đã đến với Hồ Tiêu Audio";
+// (Lấy đoạn đuôi cho chắc chắn, vì đoạn đầu 'Chào mừng...' có thể biến thiên)
+
+async function openBatchTitleRemover() {
+    const list = await getAllFilesFromDB();
+    if (list.length === 0) return alert("Danh sách trống!");
+
+    batchRemoveCandidates = [];
+    const container = document.getElementById('batchRemoveList');
+    container.innerHTML = "";
+
+    // Cập nhật tiêu đề Modal
+    const modalTitle = document.querySelector('#batchRemoveModal h3');
+    if(modalTitle) modalTitle.innerHTML = `✂️ CẮT BỎ PHẦN ĐẦU (GIỮ INTRO)`;
+
+    // Cập nhật tiêu đề cột trong bảng (Tìm thẻ header cột cuối cùng)
+    const headerCol = document.querySelector('#batchRemoveModal .flex.bg-black\\/40 .text-red-400');
+    if(headerCol) headerCol.innerText = "Nội dung sẽ bị xóa (Title/Author)";
+
+    list.forEach((file, index) => {
+        let textToRemove = "";
+        let shouldCheck = false;
+        let statusIcon = "❓";
+        let highlightClass = "text-slate-500 italic";
+
+        // --- LOGIC MỚI: TÌM ĐIỂM BẮT ĐẦU INTRO ---
+        // Sử dụng regex để không phân biệt hoa thường (case-insensitive)
+        const regex = new RegExp(INTRO_START_MARKER, "i");
+        const match = file.content.match(regex);
+
+        if (match) {
+            // match.index là vị trí bắt đầu của chữ "Chào mừng..."
+            // Nếu index > 0 nghĩa là có văn bản phía trước (Tên truyện, Tác giả...)
+            if (match.index > 0) {
+                textToRemove = file.content.substring(0, match.index);
+                shouldCheck = true; // Có rác ở đầu -> Tự động chọn
+                statusIcon = "✂️";
+                highlightClass = "text-red-400 font-bold";
+            } else {
+                // Intro nằm ngay đầu file -> File sạch -> Không cần xóa
+                textToRemove = "(File sạch - Intro nằm ngay đầu)";
+                shouldCheck = false;
+                statusIcon = "✅";
+                highlightClass = "text-green-500";
+            }
+        } else {
+            // Không tìm thấy Intro -> Có thể là truyện chưa có Intro hoặc format lạ
+            textToRemove = "(Không tìm thấy câu Intro 'Chào mừng...')";
+            shouldCheck = false; 
+            statusIcon = "⚠️";
+        }
+
+        // Lưu dữ liệu để xử lý sau
+        batchRemoveCandidates.push({
+            id: file.id,
+            originalContent: file.content,
+            cutIndex: match ? match.index : -1, // Lưu vị trí cắt
+            checked: shouldCheck
+        });
+
+        // UI hiển thị
+        const bgClass = shouldCheck ? "bg-red-900/10 border-red-500/30" : "bg-navy-900/50 border-white/5 opacity-60";
+
+        const div = document.createElement('div');
+        div.className = `flex items-center p-2 rounded hover:bg-navy-800 transition text-xs border mb-1 ${bgClass}`;
+        div.innerHTML = `
+            <div class="w-10 text-center shrink-0">
+                <input type="checkbox" class="batch-remove-cb cursor-pointer" 
+                    data-idx="${index}" 
+                    ${shouldCheck ? 'checked' : ''} 
+                    onchange="updateBatchCount()">
+            </div>
+            <div class="w-1/4 px-2 truncate font-mono text-cyan-300 font-bold" title="${file.name}">
+                ${file.name}
+            </div>
+            <div class="w-8 text-center" title="Trạng thái">${statusIcon}</div>
+            <div class="flex-1 px-2 font-mono ${highlightClass} border-l border-white/10 ml-2 truncate" title="${textToRemove}">
+                ${textToRemove}
+            </div>
+        `;
+        container.appendChild(div);
+    });
+
+    updateBatchCount();
+    document.getElementById('batchRemoveModal').classList.remove('hidden');
+}
+
+function updateBatchCount() {
+    const checked = document.querySelectorAll('.batch-remove-cb:checked').length;
+    document.getElementById('countBatchRemove').innerText = checked;
+}
+
+function toggleAllBatchRemove(source) {
+    document.querySelectorAll('.batch-remove-cb').forEach(cb => {
+        cb.checked = source.checked;
+    });
+    updateBatchCount();
+}
+
+async function executeBatchRemove() {
+    const checkboxes = document.querySelectorAll('.batch-remove-cb:checked');
+    if (checkboxes.length === 0) return alert("Bạn chưa chọn file nào!");
+
+    if(!confirm(`Xác nhận xóa phần văn bản thừa phía trước Intro của ${checkboxes.length} file?`)) return;
+
+    const btn = document.querySelector('button[onclick="executeBatchRemove()"]');
+    const oldText = btn.innerText;
+    btn.innerText = "⏳ Đang xử lý...";
+    btn.disabled = true;
+
+    try {
+        let count = 0;
+        
+        for (const cb of checkboxes) {
+            const idx = parseInt(cb.getAttribute('data-idx'));
+            const item = batchRemoveCandidates[idx];
+
+            if (item && item.cutIndex > 0) {
+                // CẮT: Lấy từ vị trí Intro trở đi (Bỏ phần trước đó)
+                let newContent = item.originalContent.substring(item.cutIndex);
+                
+                // Trim nhẹ đầu file để bỏ khoảng trắng nếu có (dù substring đã chính xác)
+                // newContent = newContent.trim(); 
+
+                await updateFileContentInDB(item.id, newContent);
+                count++;
+            }
+        }
+
+        alert(`✅ Đã làm sạch ${count} file (Intro được giữ nguyên)!`);
+        document.getElementById('batchRemoveModal').classList.add('hidden');
+        
+        // Refresh Editor
+        if (typeof renderEditorSidebar === 'function') {
+            renderEditorSidebar(document.getElementById('bulkSearchInput').value);
+            if (currentEditingId) loadContentToEditor(currentEditingId);
+        }
+
+    } catch (e) {
+        alert("Lỗi: " + e.message);
+    } finally {
+        btn.innerText = oldText;
+        btn.disabled = false;
+    }
+}

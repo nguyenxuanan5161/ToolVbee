@@ -10,7 +10,8 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/config.js"></script> <link rel="stylesheet" href="css/style.css">
+    <script src="js/config.js"></script>
+    <link rel="stylesheet" href="css/style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 </head>
@@ -692,8 +693,12 @@
 
             <div class="flex-1 flex overflow-hidden">
                 <div class="w-1/4 min-w-[250px] border-r border-white/10 flex flex-col bg-black/20">
-                    <div class="p-2 border-b border-white/5">
+                    <div class="p-2 border-b border-white/5 space-y-2">
                         <input type="text" id="bulkSearchInput" oninput="filterBulkEditorList()" placeholder="🔍 Tìm nhanh file..." class="w-full bg-navy-900 border border-white/10 text-slate-300 text-xs p-2 rounded focus:border-cyan-500 outline-none">
+                        
+                        <button onclick="openBatchTitleRemover()" class="w-full bg-red-900/20 hover:bg-red-900/40 border border-red-500/30 text-red-400 text-[10px] font-bold py-1.5 rounded uppercase transition flex items-center justify-center gap-2 group">
+                            <span class="group-hover:animate-bounce">✂️</span> CÔNG CỤ QUÉT INTRO
+                        </button>
                     </div>
                     <div id="bulkEditorList" class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1">
                         </div>
@@ -719,6 +724,41 @@
         </div>
     </div>
 
+    <div id="batchRemoveModal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-[70]">
+        <div class="bg-navy-900 w-[900px] h-[80%] border border-red-500/30 shadow-2xl flex flex-col rounded-lg overflow-hidden">
+            
+            <div class="h-14 bg-red-950/30 border-b border-white/10 flex justify-between items-center px-6 shrink-0">
+                <div>
+                    <h3 class="text-lg font-bold text-red-400 flex items-center gap-2">⚠️ CÔNG CỤ XỬ LÝ TEXT HÀNG LOẠT</h3>
+                    <p class="text-[10px] text-slate-400">Hệ thống sẽ quét ngược từ Intro "Chào mừng bạn đã đến với Hồ Tiêu Audio." để xóa các phần thừa đầu truyện.</p>
+                </div>
+                <button onclick="document.getElementById('batchRemoveModal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+
+            <div class="flex bg-black/40 text-[10px] uppercase font-bold text-slate-500 py-2 px-4 border-b border-white/5 shrink-0">
+                <div class="w-10 text-center">
+                    <input type="checkbox" checked onclick="toggleAllBatchRemove(this)" class="cursor-pointer">
+                </div>
+                <div class="w-1/4 px-2">Tên File</div>
+                <div class="w-8 text-center" title="Trạng thái tìm thấy Intro">TT</div>
+                <div class="flex-1 px-2 text-red-400">Nội dung sẽ bị xóa (Từ đầu ➔ Intro)</div>
+            </div>
+
+            <div id="batchRemoveList" class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1 bg-black/20">
+                </div>
+
+            <div class="h-14 border-t border-white/10 flex items-center justify-end px-6 gap-3 bg-navy-950">
+                <div class="mr-auto text-xs text-slate-500">
+                    Đang chọn: <b id="countBatchRemove" class="text-white">0</b> file
+                </div>
+                <button onclick="document.getElementById('batchRemoveModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-400 hover:text-white">Hủy</button>
+                <button onclick="executeBatchRemove()" class="bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded font-bold text-xs shadow-lg transition transform active:scale-95">
+                    🚀 XÁC NHẬN CẮT BỎ
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Hàm UI nhỏ lẻ không liên quan logic server
         function toggleTerminal() {
@@ -728,11 +768,8 @@
     </script>
     
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    
     <script src="js/cyber-alert.js"></script>
-
     <script src="js/script.js"></script>
-    
     <script src="js/db.js"></script>
     <script src="js/bulk.js"></script>
 </body>
