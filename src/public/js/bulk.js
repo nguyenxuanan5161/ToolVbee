@@ -84,7 +84,7 @@ async function renderBulkList() {
     container.innerHTML = "";
     countEl.innerText = list.length;
     
-    // Sắp xếp: Pending lên đầu, Done xuống cuối
+    // Sort: Pending lên đầu
     list.sort((a, b) => {
         if (a.status === 'pending' && b.status !== 'pending') return -1;
         if (a.status !== 'pending' && b.status === 'pending') return 1;
@@ -92,7 +92,7 @@ async function renderBulkList() {
     });
 
     if (list.length === 0) {
-        container.innerHTML = `<div class="text-slate-600 text-[10px] italic text-center py-4">Chưa có file nào trong hàng đợi.</div>`;
+        container.innerHTML = `<div class="text-slate-600 text-[10px] italic text-center py-4">Chưa có file nào.</div>`;
         return;
     }
 
@@ -112,15 +112,26 @@ async function renderBulkList() {
             statusIcon = "❌";
         }
 
-        div.className = `flex justify-between items-center bg-navy-900 p-2 rounded text-xs mb-1 ${statusColor}`;
+        // --- UI ITEM MỚI ---
+        div.className = `flex justify-between items-center bg-navy-900 p-2 rounded text-xs mb-1 group hover:bg-navy-800 transition ${statusColor}`;
         div.innerHTML = `
-            <div class="truncate flex-1">
-                <div class="font-bold text-slate-300 truncate" title="${item.name}">${item.name}</div>
+            <div class="truncate flex-1 cursor-pointer" onclick="openBulkEditor(${item.id})">
+                <div class="font-bold text-slate-300 truncate group-hover:text-cyan-400 transition" title="${item.name}">${item.name}</div>
                 <div class="text-[9px] text-slate-500">Chars: ${item.content.length.toLocaleString()} | Status: ${item.status}</div>
             </div>
-            <div class="flex items-center gap-2">
-                <span>${statusIcon}</span>
-                <button onclick="deleteBulkItem(${item.id})" class="text-slate-600 hover:text-red-400 font-bold px-2">✕</button>
+            
+            <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
+                <button onclick="loadToSingleInput(${item.id})" title="Đẩy sang Tab Nhập liệu đơn" class="p-1.5 hover:bg-blue-600/20 rounded text-blue-400 hover:text-blue-300">
+                    📥
+                </button>
+
+                <button onclick="openBulkEditor(${item.id})" title="Chỉnh sửa nội dung" class="p-1.5 hover:bg-gold-600/20 rounded text-gold-500 hover:text-gold-300">
+                    ✏️
+                </button>
+
+                <button onclick="deleteBulkItem(${item.id})" title="Xóa file này" class="p-1.5 hover:bg-red-600/20 rounded text-slate-600 hover:text-red-400">
+                    ✕
+                </button>
             </div>
         `;
         container.appendChild(div);
@@ -240,3 +251,140 @@ function finishBulkQueue() {
     alert("🎉 Đã chạy xong toàn bộ danh sách Hàng Loạt!");
     renderBulkList();
 }
+
+// --- LOGIC LOAD TO SINGLE INPUT ---
+async function loadToSingleInput(id) {
+    try {
+        const file = await getFileFromDB(id);
+        if (!file) return alert("File không tồn tại!");
+
+        // 1. Đẩy nội dung vào Editor chính
+        const editor = document.getElementById('mainEditor');
+        editor.value = file.content;
+        
+        // 2. Trigger sự kiện update word count
+        updateWordCount(); // Hàm này ở script.js
+        
+        // 3. Giả lập file input (optional - để lưu tên file)
+        // Ta tạo một File object giả để script.js có thể lấy tên file khi bấm "Tạo Project"
+        const dataTransfer = new DataTransfer();
+        const fakeFile = new File([file.content], file.name, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+        dataTransfer.items.add(fakeFile);
+        document.getElementById('fileInput').files = dataTransfer.files;
+
+        // 4. Chuyển Tab
+        switchInputTab('single');
+        
+        // 5. Hiệu ứng báo thành công
+        alert(`✅ Đã load file "${file.name}" sang tab Đơn Lẻ!`);
+        
+    } catch (e) {
+        console.error(e);
+        alert("Lỗi khi load file: " + e.message);
+    }
+}
+
+
+// --- LOGIC BULK EDITOR (TERMINAL) ---
+let currentEditingId = null;
+
+async function openBulkEditor(firstIdToOpen = null) {
+    document.getElementById('bulkEditModal').classList.remove('hidden');
+    
+    // Render danh sách bên trái modal
+    await renderEditorSidebar();
+
+    // Nếu có ID chỉ định thì mở luôn, ko thì mở cái đầu tiên
+    if (firstIdToOpen) {
+        loadContentToEditor(firstIdToOpen);
+    } else {
+        // Mặc định chọn cái đầu tiên trong list
+        const list = await getAllFilesFromDB();
+        if (list.length > 0) loadContentToEditor(list[0].id);
+    }
+}
+
+function closeBulkEditor() {
+    document.getElementById('bulkEditModal').classList.add('hidden');
+    renderBulkList(); // Refresh lại list ngoài dashboard để cập nhật số chars mới (nếu có sửa)
+}
+
+async function renderEditorSidebar(filterText = "") {
+    const list = await getAllFilesFromDB();
+    const container = document.getElementById('bulkEditorList');
+    container.innerHTML = "";
+
+    // Lọc nếu có search
+    const filteredList = list.filter(f => f.name.toLowerCase().includes(filterText.toLowerCase()));
+
+    filteredList.forEach(item => {
+        const div = document.createElement('div');
+        // Highlight item đang chọn
+        const isActive = item.id === currentEditingId;
+        const activeClass = isActive ? "bg-cyan-900/40 border-l-2 border-cyan-400" : "hover:bg-white/5 border-l-2 border-transparent opacity-70 hover:opacity-100";
+        
+        div.className = `p-2 cursor-pointer text-xs mb-1 transition flex justify-between items-center ${activeClass}`;
+        div.onclick = () => loadContentToEditor(item.id);
+        
+        div.innerHTML = `
+            <span class="truncate font-mono ${isActive ? 'text-cyan-300 font-bold' : 'text-slate-400'}">${item.name}</span>
+            ${item.status === 'done' ? '✅' : ''}
+        `;
+        container.appendChild(div);
+    });
+}
+
+function filterBulkEditorList() {
+    const txt = document.getElementById('bulkSearchInput').value;
+    renderEditorSidebar(txt);
+}
+
+async function loadContentToEditor(id) {
+    // 1. Lưu file cũ nếu đang sửa dở (Auto Save logic - optional)
+    // if (currentEditingId) await saveCurrentBulkFile(false); 
+
+    const file = await getFileFromDB(id);
+    if (!file) return;
+
+    currentEditingId = id;
+    
+    // UI Update
+    document.getElementById('currentEditFileName').innerText = file.name;
+    document.getElementById('bulkEditorTextarea').value = file.content;
+    updateEditCharCount();
+    
+    // Re-render sidebar để highlight item mới
+    renderEditorSidebar(document.getElementById('bulkSearchInput').value);
+}
+
+async function saveCurrentBulkFile(showNoti = true) {
+    if (!currentEditingId) return;
+
+    const newContent = document.getElementById('bulkEditorTextarea').value;
+    await updateFileContentInDB(currentEditingId, newContent);
+
+    if (showNoti) {
+        // Hiệu ứng "Đã lưu"
+        const statusEl = document.getElementById('bulkEditStatus');
+        statusEl.classList.remove('opacity-0');
+        setTimeout(() => statusEl.classList.add('opacity-0'), 2000);
+    }
+    
+    updateEditCharCount();
+}
+
+// Tiện ích đếm ký tự trong modal
+document.getElementById('bulkEditorTextarea').addEventListener('input', updateEditCharCount);
+
+function updateEditCharCount() {
+    const val = document.getElementById('bulkEditorTextarea').value;
+    document.getElementById('currentEditCharCount').innerText = val.length.toLocaleString();
+}
+
+// Phím tắt CTRL+S trong Editor
+document.getElementById('bulkEditorTextarea').addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        saveCurrentBulkFile();
+    }
+});

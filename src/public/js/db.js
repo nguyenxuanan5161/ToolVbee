@@ -103,3 +103,37 @@ async function clearAllDB() {
         tx.oncomplete = () => resolve(true);
     });
 }
+
+// 7. Cập nhật nội dung text của file
+async function updateFileContentInDB(id, newContent) {
+    if (!dbInstance) await initDB();
+    return new Promise((resolve, reject) => {
+        const tx = dbInstance.transaction([STORE_NAME], "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        
+        const getReq = store.get(id);
+        getReq.onsuccess = () => {
+            const data = getReq.result;
+            if (data) {
+                data.content = newContent; // Cập nhật nội dung mới
+                store.put(data);
+                resolve(true);
+            } else {
+                resolve(false);
+            }
+        };
+        getReq.onerror = () => reject(getReq.error);
+    });
+}
+
+// 8. Lấy chi tiết 1 file
+async function getFileFromDB(id) {
+    if (!dbInstance) await initDB();
+    return new Promise((resolve, reject) => {
+        const tx = dbInstance.transaction([STORE_NAME], "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.get(id);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
