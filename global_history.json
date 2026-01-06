@@ -7072,5 +7072,109 @@
       "status": "success",
       "message": "✅ Đã tải đủ 1/1 phần."
     }
+  ],
+  "20260105_2225_Chua_Dat_Ten_1_docx": [
+    {
+      "time": "22:27:46 5/1/2026",
+      "file": "03_05222556_Sau_đó_tôi_bị_đuổi_học_ngoại_t.docx",
+      "email": "celine.sa.w.ye2.7.1@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "22:27:22 5/1/2026",
+      "file": "02_05222556_Lâm_Sơ_Ân_Nhà_họ_Lâm_và_nhà_họ.docx",
+      "email": "kinslee.saw.y.e.3.26@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.)"
+    },
+    {
+      "time": "22:26:40 5/1/2026",
+      "file": "01_05222556_Chào_mừng_bạn_đã_đến_với_Hồ_Ti.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.)"
+    }
+  ],
+  "20260105_2228_Chua_Dat_Ten_1_docx": [
+    {
+      "time": "22:32:46 5/1/2026",
+      "file": "07_05222852_Muốn_nhắm_mắt_giả_vờ_ngủ_nhưng.docx",
+      "email": "erinflem.ing508.35@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "22:32:40 5/1/2026",
+      "file": "06_05222852_Vì_uống_quá_nhanh_nên_anh_ta_b.docx",
+      "email": "lylakh.a.8.5.8@gmail.com",
+      "status": "error",
+      "message": "Sys Err: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for locator('#login-button:visible')\u001b[22m\n"
+    },
+    {
+      "time": "22:32:38 5/1/2026",
+      "file": "05_05222852_Nhưng_bây_giờ_bất_chợt_nhận_ra.docx",
+      "email": "charlotte.pra.t.t883@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.)"
+    },
+    {
+      "time": "22:31:58 5/1/2026",
+      "file": "04_05222852_Loại_phụ_nữ_này_chơi_cho_vui_t.docx",
+      "email": "bakshif.hr.amdx@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.)"
+    },
+    {
+      "time": "22:31:13 5/1/2026",
+      "file": "03_05222852_Sau_đó_tôi_bị_đuổi_học_ngoại_t.docx",
+      "email": "dylanwamr0.9.1.9.9.6@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.)"
+    },
+    {
+      "time": "22:30:29 5/1/2026",
+      "file": "02_05222852_Lâm_Sơ_Ân_Nhà_họ_Lâm_và_nhà_họ.docx",
+      "email": "bentieshageo.r.g.e.19.7.2@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.)"
+    },
+    {
+      "time": "22:29:43 5/1/2026",
+      "file": "01_05222852_Chào_mừng_bạn_đã_đến_với_Hồ_Ti.docx",
+      "email": "patgraham.45.15.7@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: Không đủ ký tự (Web chưa load kịp hoặc hết quota). Dừng convert.)"
+    }
+  ],
+  "20260106_1033_Chua_Dat_Ten_1_docx": [
+    {
+      "time": "10:33:45 6/1/2026",
+      "file": "03_06103332_Sau_đó_tôi_bị_đuổi_học_ngoại_t.docx",
+      "email": "celine.sa.w.ye2.7.1@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "10:33:39 6/1/2026",
+      "file": "02_06103332_Anh_ta_không_chỉ_có_xuất_thân_.docx",
+      "email": "kinslee.saw.y.e.3.26@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "10:33:34 6/1/2026",
+      "file": "01_06103332_Tên_truyện_Đá_bay_tên_tra_nam_.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "browserContext.close: Target page, context or browser has been closed"
+    },
+    {
+      "time": "10:33:34 6/1/2026",
+      "file": "01_06103332_Tên_truyện_Đá_bay_tên_tra_nam_.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "Sys Err: page.goto: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - navigating to \"https://vbee.vn/\", waiting until \"domcontentloaded\"\u001b[22m\n"
+    }
   ]
 }

@@ -11,6 +11,7 @@
     <script src="/socket.io/socket.io.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="js/config.js"></script> <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
     <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 </head>
 <body class="text-slate-300 h-screen w-screen overflow-hidden flex flex-col font-sans text-sm">
@@ -78,21 +79,50 @@
     <div class="flex-1 flex overflow-hidden">
         <aside class="w-[340px] bg-navy-900/50 border-r border-white/5 flex flex-col shrink-0 z-10 h-full">
             <div class="flex-1 flex flex-col p-4 gap-3 min-h-0">
-                <div class="flex justify-between items-center shrink-0">
-                    <h2 class="text-xs font-bold text-gold-500 uppercase flex items-center gap-2">📝 1. Nhập Liệu</h2>
-                    <div class="text-[10px] font-mono text-slate-500 bg-black/20 px-2 rounded">Chars: <b id="charCount" class="text-slate-300">0</b></div>
+                <div class="flex border-b border-white/10 mb-1">
+                    <button onclick="switchInputTab('single')" id="tabSingle" class="flex-1 pb-2 text-[10px] font-bold uppercase text-gold-500 border-b-2 border-gold-500 transition-all">📝 Đơn Lẻ</button>
+                    <button onclick="switchInputTab('bulk')" id="tabBulk" class="flex-1 pb-2 text-[10px] font-bold uppercase text-slate-500 border-b-2 border-transparent hover:text-slate-300 transition-all">📚 Hàng Loạt (Bulk)</button>
                 </div>
 
-                <div class="relative group shrink-0">
-                    <input type="file" id="fileInput" accept=".docx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                    <div class="input-dark p-2 rounded text-xs flex items-center justify-center gap-2 group-hover:border-gold-500/50 transition border-dashed text-center">
-                        <span class="text-slate-400">📎 Chọn file .docx</span>
+                <div id="panelSingle" class="flex flex-col gap-3 flex-1 min-h-0">
+                    <div class="flex justify-between items-center shrink-0">
+                        <span class="text-[10px] text-slate-400">Chế độ 1 file</span>
+                        <div class="text-[10px] font-mono text-slate-500 bg-black/20 px-2 rounded">Chars: <b id="charCount" class="text-slate-300">0</b></div>
                     </div>
+                    
+                    <div class="relative group shrink-0">
+                        <input type="file" id="fileInput" accept=".docx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                        <div class="input-dark p-2 rounded text-xs flex items-center justify-center gap-2 group-hover:border-gold-500/50 transition border-dashed text-center">
+                            <span class="text-slate-400">📎 Chọn 1 file .docx</span>
+                        </div>
+                    </div>
+
+                    <textarea id="mainEditor" oninput="updateWordCount()" class="input-dark flex-1 w-full p-3 rounded resize-none text-xs font-mono leading-relaxed focus:bg-navy-900 transition custom-scrollbar" placeholder="Paste nội dung vào đây..."></textarea>
+                    
+                    <button onclick="handleSplit()" class="shrink-0 bg-gradient-to-r from-gold-600 to-yellow-600 hover:from-yellow-500 text-white py-2 rounded shadow-lg font-bold text-xs uppercase tracking-wide">✂️ Xử Lý File Này</button>
                 </div>
 
-                <textarea id="mainEditor" oninput="updateWordCount()" class="input-dark flex-1 w-full p-3 rounded resize-none text-xs font-mono leading-relaxed focus:bg-navy-900 transition custom-scrollbar" placeholder="Paste nội dung vào đây..."></textarea>
-                
-                <button onclick="handleSplit()" class="shrink-0 bg-gradient-to-r from-gold-600 to-yellow-600 hover:from-yellow-500 text-white py-2 rounded shadow-lg font-bold text-xs uppercase tracking-wide">✂️ Phân Tách & Tạo Project</button>
+                <div id="panelBulk" class="hidden flex flex-col gap-3 flex-1 min-h-0">
+                    <div class="flex justify-between items-center shrink-0">
+                        <span class="text-[10px] text-slate-400">Danh sách chờ (<span id="bulkQueueCount">0</span>)</span>
+                        <button onclick="clearBulkDB()" class="text-[9px] text-red-400 hover:text-red-300 hover:underline">Xóa tất cả</button>
+                    </div>
+
+                    <div class="relative group shrink-0">
+                        <input type="file" id="bulkFileInput" accept=".docx" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                        <div class="input-dark p-4 rounded text-xs flex flex-col items-center justify-center gap-1 group-hover:border-blue-500/50 transition border-dashed text-center bg-blue-900/10 border-blue-500/30">
+                            <span class="text-blue-400 font-bold text-lg">+</span>
+                            <span class="text-blue-200">Thêm nhiều file Word</span>
+                        </div>
+                    </div>
+
+                    <div id="bulkListContainer" class="flex-1 overflow-y-auto custom-scrollbar space-y-1 pr-1 bg-black/20 p-1 rounded border border-white/5">
+                        </div>
+
+                    <button id="btnStartBulk" onclick="startBulkQueue()" class="shrink-0 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 text-white py-2 rounded shadow-lg font-bold text-xs uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed">
+                        🚀 Chạy Hàng Loạt
+                    </button>
+                </div>
             </div>
 
             <div class="px-4 pb-2 shrink-0">
@@ -655,5 +685,8 @@
     <script src="js/cyber-alert.js"></script>
 
     <script src="js/script.js"></script>
+    
+    <script src="js/db.js"></script>
+    <script src="js/bulk.js"></script>
 </body>
 </html>

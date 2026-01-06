@@ -615,16 +615,37 @@ socket.on('log_message', (msg) => {
 });
 
 // 🛑 Xử lý khi dừng/hoàn thành
-socket.on('process_finished', () => { 
+socket.on('process_finished', async () => { 
     updateStats(); 
     setRunningState(false);
+    
     // Hiện nút mở folder
     document.getElementById('finishActions').classList.remove('hidden');
     // Reset số Queue về 0 cho chắc
     const el = document.getElementById('statQueue');
     if(el) el.innerText = "0";
 
-    alert("🎉 HOÀN TẤT TOÀN BỘ!\n(Đã tải xong & Xử lý sạch hàng đợi)");
+    // --- LOGIC BULK MỚI ---
+    // Kiểm tra biến global từ file bulk.js
+    if (typeof isBulkRunning !== 'undefined' && isBulkRunning) {
+        console.log("🔄 [BULK] File hiện tại xong. Đánh dấu DONE và chạy tiếp...");
+        
+        // 1. Đánh dấu file đầu tiên trong queue là Done
+        if (bulkQueue.length > 0) {
+            const finishedFile = bulkQueue.shift(); // Lấy ra khỏi hàng đợi
+            await updateFileStatusInDB(finishedFile.id, 'done');
+            renderBulkList(); // Update UI
+        }
+
+        // 2. Chờ xíu rồi chạy tiếp file sau
+        setTimeout(() => {
+            processNextBulkFile();
+        }, 3000); // Nghỉ 3s giữa các project
+
+    } else {
+        // Chạy đơn lẻ thì Alert như cũ
+        alert("🎉 HOÀN TẤT TOÀN BỘ!\n(Đã tải xong & Xử lý sạch hàng đợi)");
+    }
 });
 
 socket.on('process_stopped', () => {
