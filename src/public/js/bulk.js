@@ -101,37 +101,46 @@ async function renderBulkList() {
         let statusColor = "border-l-4 border-slate-500";
         let statusIcon = "⏳";
         
+        // Logic disable checkbox nếu file đã chạy xong hoặc đang chạy
+        let isCheckboxDisabled = false;
+        let isChecked = true; // Mặc định checked
+
         if (item.status === 'processing') {
             statusColor = "border-l-4 border-yellow-500 bg-yellow-900/10";
             statusIcon = "⚡";
+            isCheckboxDisabled = true;
+            isChecked = true;
         } else if (item.status === 'done') {
             statusColor = "border-l-4 border-green-500 opacity-50";
             statusIcon = "✅";
+            isCheckboxDisabled = false; // Vẫn cho check để có thể retry nếu muốn (logic mở rộng sau này)
+            isChecked = false; // Đã xong thì bỏ check mặc định
         } else if (item.status === 'error') {
             statusColor = "border-l-4 border-red-500";
             statusIcon = "❌";
+            isChecked = true; // Lỗi thì check để chạy lại
         }
 
-        // --- UI ITEM MỚI ---
+        // --- UI ITEM MỚI VỚI CHECKBOX ---
         div.className = `flex justify-between items-center bg-navy-900 p-2 rounded text-xs mb-1 group hover:bg-navy-800 transition ${statusColor}`;
         div.innerHTML = `
-            <div class="truncate flex-1 cursor-pointer" onclick="openBulkEditor(${item.id})">
-                <div class="font-bold text-slate-300 truncate group-hover:text-cyan-400 transition" title="${item.name}">${item.name}</div>
-                <div class="text-[9px] text-slate-500">Chars: ${item.content.length.toLocaleString()} | Status: ${item.status}</div>
+            <div class="flex items-center gap-2 flex-1 overflow-hidden">
+                <input type="checkbox" 
+                       class="bulk-item-cb cursor-pointer rounded border-slate-600 bg-slate-800 text-blue-500 w-3.5 h-3.5 shrink-0" 
+                       value="${item.id}" 
+                       ${isChecked ? 'checked' : ''} 
+                       ${isCheckboxDisabled ? 'disabled' : ''}>
+                
+                <div class="truncate flex-1 cursor-pointer" onclick="openBulkEditor(${item.id})">
+                    <div class="font-bold text-slate-300 truncate group-hover:text-cyan-400 transition select-none" title="${item.name}">${item.name}</div>
+                    <div class="text-[9px] text-slate-500 select-none">Chars: ${item.content.length.toLocaleString()} | Status: ${item.status}</div>
+                </div>
             </div>
             
-            <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition">
-                <button onclick="loadToSingleInput(${item.id})" title="Đẩy sang Tab Nhập liệu đơn" class="p-1.5 hover:bg-blue-600/20 rounded text-blue-400 hover:text-blue-300">
-                    📥
-                </button>
-
-                <button onclick="openBulkEditor(${item.id})" title="Chỉnh sửa nội dung" class="p-1.5 hover:bg-gold-600/20 rounded text-gold-500 hover:text-gold-300">
-                    ✏️
-                </button>
-
-                <button onclick="deleteBulkItem(${item.id})" title="Xóa file này" class="p-1.5 hover:bg-red-600/20 rounded text-slate-600 hover:text-red-400">
-                    ✕
-                </button>
+            <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition pl-2">
+                <button onclick="loadToSingleInput(${item.id})" title="Đẩy sang Tab Nhập liệu đơn" class="p-1.5 hover:bg-blue-600/20 rounded text-blue-400 hover:text-blue-300">📥</button>
+                <button onclick="openBulkEditor(${item.id})" title="Chỉnh sửa nội dung" class="p-1.5 hover:bg-gold-600/20 rounded text-gold-500 hover:text-gold-300">✏️</button>
+                <button onclick="deleteBulkItem(${item.id})" title="Xóa file này" class="p-1.5 hover:bg-red-600/20 rounded text-slate-600 hover:text-red-400">✕</button>
             </div>
         `;
         container.appendChild(div);
@@ -154,20 +163,30 @@ async function clearBulkDB() {
 // --- LOGIC CHẠY HÀNG LOẠT (CORE) ---
 async function startBulkQueue() {
     const list = await getAllFilesFromDB();
-    // Lọc ra các file chưa chạy (pending)
-    bulkQueue = list.filter(f => f.status === 'pending');
+    
+    // 1. Lấy danh sách ID đang được tích chọn trên giao diện
+    const checkboxes = document.querySelectorAll('.bulk-item-cb:checked');
+    const checkedIds = Array.from(checkboxes).map(cb => Number(cb.value)); // Convert value string -> number ID
 
-    if (bulkQueue.length === 0) return alert("Không có file nào ở trạng thái Chờ (Pending)!");
+    // 2. Lọc ra các file: 
+    //    - Trạng thái là 'pending' HOẶC 'error' (để chạy lại file lỗi)
+    //    - ID nằm trong danh sách đã chọn
+    bulkQueue = list.filter(f => 
+        (f.status === 'pending' || f.status === 'error') && 
+        checkedIds.includes(f.id)
+    );
+
+    if (bulkQueue.length === 0) return alert("Vui lòng tích chọn ít nhất một file (Pending/Error) để chạy!");
 
     isBulkRunning = true;
     
     // Update UI button
     const btn = document.getElementById('btnStartBulk');
-    btn.innerHTML = `<span class="animate-spin">🔄</span> Đang chạy...`;
+    btn.innerHTML = `<span class="animate-spin">🔄</span> Đang chạy (${bulkQueue.length})...`;
     btn.disabled = true;
-    document.getElementById('fileInput').disabled = true; // Khóa input đơn
+    document.getElementById('bulkFileInput').disabled = true;
     
-    // Bắt đầu xử lý file đầu tiên
+    // Bắt đầu xử lý
     processNextBulkFile();
 }
 
@@ -538,4 +557,14 @@ async function executeBatchRemove() {
         btn.innerText = oldText;
         btn.disabled = false;
     }
+}
+
+// --- TIỆN ÍCH CHECKBOX ---
+function toggleAllBulk(source) {
+    const checkboxes = document.querySelectorAll('.bulk-item-cb');
+    checkboxes.forEach(cb => {
+        if (!cb.disabled) {
+            cb.checked = source.checked;
+        }
+    });
 }
