@@ -1,4 +1,4 @@
 @echo off
-cd /d D:\Workspace\Tools\ToolVbeePro
+cd /d "%~dp0"
 npm start
 pause

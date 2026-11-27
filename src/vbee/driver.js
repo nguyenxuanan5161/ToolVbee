@@ -23,7 +23,7 @@ export async function createDriver(customDownloadDir) {
 
     const context = await chromium.launchPersistentContext(profilePath, {
         headless: false, // Chạy có giao diện
-        channel: 'chrome', // Dùng Chrome thật thay vì Chromium
+        channel: 'msedge', // Dùng Microsoft Edge thay vì Chrome
         viewport: null, // Full size
         args: [
             '--start-maximized',

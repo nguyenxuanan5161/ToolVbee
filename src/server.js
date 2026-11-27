@@ -2,7 +2,7 @@ import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import path from "path";
-import open from "open";
+import open, { apps } from "open";
 import multer from "multer";
 import mammoth from "mammoth";
 import fs from "fs";
@@ -615,5 +615,5 @@ httpServer.listen(PORT, async () => {
     // Khởi chạy bộ đếm giờ
     startScheduler(io);
 
-  await open(`http://localhost:${PORT}`);
+  await open(`http://localhost:${PORT}`, { app: { name: apps.edge } });
 });
