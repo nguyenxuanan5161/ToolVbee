@@ -10,7 +10,7 @@ let isNewSplit = false; // biến phân biệt Cắt Mới hay Load Cũ
 let scanResults = []; // Biến lưu trữ kết quả scan
 let targetReportFile = null; // Lưu tên file đang được chọn để đổi acc
 let mergeFilesData = []; // Biến lưu danh sách file để nối
-let GLOBAL_AUTO_CUT_ENABLED = false; // Biến lưu trạng thái Auto Cut
+let GLOBAL_AUTO_CUT_ENABLED = true; // Biến lưu trạng thái Auto Cut
 
 // --- CÁC HÀM UI / INTERFACE ---
 
@@ -726,9 +726,7 @@ function executeStartBot() {
     setRunningState(true);
 
     // ✅ [MỚI] CHỐT TRẠNG THÁI CHECKBOX 1 LẦN DUY NHẤT KHI BẮT ĐẦU CHẠY
-    // Socket sẽ dùng biến này suốt quá trình chạy, không cần queryDOM nữa
-    GLOBAL_AUTO_CUT_ENABLED = document.getElementById('cbAutoCutMain').checked;
-    
+    // Socket sẽ dùng biến này suốt quá trình chạy, không cần queryDOM nữa    
     console.log("⚙️ Chế độ Auto Cut:", GLOBAL_AUTO_CUT_ENABLED ? "BẬT (ON)" : "TẮT (OFF)");
 
     // ... (Code lấy param cũ từ runBot bỏ vào đây) [cite: 294-295]
