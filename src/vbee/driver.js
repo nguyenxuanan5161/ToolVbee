@@ -12,10 +12,11 @@ const GOOGLE_PROFILE = {
 };
 // ===============================================
 
-export async function createDriver(customDownloadDir) {
-    // 1. Mở Profile Chrome
-    const profilePath = path.resolve(process.cwd(), 'profiles', GOOGLE_PROFILE.email);
-    console.log(`📂 Đang tải Profile: ${profilePath}`);
+export async function createDriver(customDownloadDir, email) {
+    // 1. Mở Profile Edge riêng cho từng tài khoản để giữ session đăng nhập
+    const profileName = (email || GOOGLE_PROFILE.email).trim();
+    const profilePath = path.resolve(process.cwd(), 'profiles', profileName);
+    console.log(`📂 Đang tải Profile Edge: ${profilePath}`);
     
     // Đường dẫn download
     const downloadPath = customDownloadDir ? path.resolve(customDownloadDir) : path.resolve("output");

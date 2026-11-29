@@ -14170,5 +14170,232 @@
       "status": "success",
       "message": "✅ Đã tải đủ 1/1 phần."
     }
+  ],
+  "20261127_1446_t_docx": [
+    {
+      "time": "14:55:22 27/11/2026",
+      "file": "01_27144633_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "14:52:27 27/11/2026",
+      "file": "01_27144633_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    },
+    {
+      "time": "14:49:32 27/11/2026",
+      "file": "01_27144633_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    }
+  ],
+  "20261127_1459_t_docx": [
+    {
+      "time": "15:06:03 27/11/2026",
+      "file": "01_27145958_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:05:20 27/11/2026",
+      "file": "01_27145958_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:05:00 27/11/2026",
+      "file": "01_27145958_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:04:24 27/11/2026",
+      "file": "01_27145958_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:04:09 27/11/2026",
+      "file": "01_27145958_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:02:55 27/11/2026",
+      "file": "01_27145958_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    }
+  ],
+  "20261127_1506_t_docx": [
+    {
+      "time": "15:07:59 27/11/2026",
+      "file": "01_27150617_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    }
+  ],
+  "20261127_1508_t_docx": [
+    {
+      "time": "15:09:31 27/11/2026",
+      "file": "01_27150846_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "Sys Err: page.goto: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - navigating to \"https://vbee.vn/\", waiting until \"domcontentloaded\"\u001b[22m\n"
+    },
+    {
+      "time": "15:09:24 27/11/2026",
+      "file": "01_27150846_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "browserContext.close: Target page, context or browser has been closed"
+    },
+    {
+      "time": "15:09:24 27/11/2026",
+      "file": "01_27150846_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    }
+  ],
+  "20261127_1509_t_docx": [
+    {
+      "time": "15:11:25 27/11/2026",
+      "file": "01_27150952_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.waitFor: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for locator('.download-button').first() to be visible\u001b[22m\n)"
+    }
+  ],
+  "20261127_1522_t_docx": [
+    {
+      "time": "15:26:05 27/11/2026",
+      "file": "01_27152230_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:25:52 27/11/2026",
+      "file": "01_27152230_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:25:26 27/11/2026",
+      "file": "01_27152230_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "lill.log.an.11.0@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    }
+  ],
+  "20261127_1539_t_docx": [
+    {
+      "time": "15:42:20 27/11/2026",
+      "file": "01_27153919_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:41:56 27/11/2026",
+      "file": "01_27153919_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:40:04 27/11/2026",
+      "file": "01_27153919_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    }
+  ],
+  "20261127_1543_t_docx": [
+    {
+      "time": "15:47:09 27/11/2026",
+      "file": "01_27154335_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:46:52 27/11/2026",
+      "file": "01_27154335_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "15:46:32 27/11/2026",
+      "file": "01_27154335_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    }
+  ],
+  "20261128_1437_t_docx": [
+    {
+      "time": "14:45:21 28/11/2026",
+      "file": "01_28143745_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    },
+    {
+      "time": "14:42:54 28/11/2026",
+      "file": "01_28143745_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    },
+    {
+      "time": "14:39:42 28/11/2026",
+      "file": "01_28143745_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed)"
+    }
+  ],
+  "20261129_1609_t_docx": [
+    {
+      "time": "16:10:54 29/11/2026",
+      "file": "01_29160941_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    }
+  ],
+  "20261129_1610_t_docx": [
+    {
+      "time": "16:11:35 29/11/2026",
+      "file": "01_29161058_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "error",
+      "message": "❌ Thất bại toàn bộ (P1: locator.click: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for locator('.public-DraftStyleDefault-block')\u001b[22m\n)"
+    }
+  ],
+  "20261129_1611_t_docx": [
+    {
+      "time": "16:13:19 29/11/2026",
+      "file": "01_29161150_Trong_bài_thơ_Một_khúc_ca_xuân.docx",
+      "email": "linhthai200513@gmail.com",
+      "status": "success",
+      "message": "✅ Đã tải đủ 1/1 phần."
+    }
   ]
 }

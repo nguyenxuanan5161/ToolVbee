@@ -18,11 +18,12 @@ export function getAllAccounts() {
     // (Đây là nguyên nhân chính khiến code không đọc được cột 'email')
     content = content.replace(/^\uFEFF/, '');
 
-    // 🛠️ FIX 2: Thêm option trim: true để tự động xóa khoảng trắng
+    // 🛠️ FIX 2: Thêm option trim: true & relax_column_count để hỗ trợ cột tùy chọn app_password
     return parse(content, { 
         columns: true, 
         skip_empty_lines: true,
-        trim: true 
+        trim: true,
+        relax_column_count: true
     });
 }
 

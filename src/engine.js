@@ -81,7 +81,7 @@ export async function startAutomation(socket, initialAccounts, projectPath, file
             // Truyền email vào để tạo Profile riêng biệt nếu cần (hoặc dùng chung)
             // Ở đây tôi truyền task.account.email để mỗi acc có thể có profile folder riêng (tùy chọn)
             // Nếu muốn dùng chung 1 profile cho nhẹ máy thì bỏ tham số email đi.
-            const driverObj = await createDriver(projectPath);
+            const driverObj = await createDriver(projectPath, task.account.email);
             let taskResult = false;
 
             try {
