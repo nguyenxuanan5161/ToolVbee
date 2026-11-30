@@ -1,685 +1,159 @@
-/* Custom CSS cho Tool Vbee Pro */
+/* Tool Vbee Pro - Clean Basic Dashboard Styles */
 
 body {
-    background-color: #020617;
-    background-image: 
-        radial-gradient(circle at 10% 20%, rgba(88, 28, 135, 0.15) 0%, transparent 20%),
-        radial-gradient(circle at 90% 80%, rgba(217, 119, 6, 0.05) 0%, transparent 20%);
-}
-
-/* Scrollbar mảnh, tinh tế */
-::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
-
-/* Tiện ích giao diện */
-.glass-panel {
-    background: rgba(15, 23, 42, 0.7);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-}
-.btn-action { transition: all 0.2s; }
-.btn-action:active { transform: scale(0.95); }
-
-.input-dark {
-    background: rgba(2, 6, 23, 0.6);
-    border: 1px solid rgba(255,255,255,0.1);
+    background-color: #0f172a;
     color: #e2e8f0;
 }
-.input-dark:focus { border-color: #f59e0b; outline: none; }
 
-/* Animation */
-.blink-status { animation: pulse-gold 2s infinite; }
-@keyframes slideDown { 0% {opacity: 0; transform: translateY(-5px)} 100% {opacity: 1; transform: translateY(0)} }
-
-/* Stat Badge */
-.stat-badge {
-    background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%);
-    border: 1px solid rgba(255,255,255,0.05);
-    box-shadow: 0 0 10px rgba(0,0,0,0.3);
-    transition: all 0.3s ease;
+/* Scrollbar gọn gàng */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
 }
-.stat-badge:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.2); }
-
-/* Hiệu ứng ô chọn Acc (Special) */
-.acc-special-btn {
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 78, 59, 0.3) 100%);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    box-shadow: 0 0 8px rgba(16, 185, 129, 0.1);
+::-webkit-scrollbar-track {
+    background: transparent;
 }
-.acc-special-btn:hover {
-    border-color: #34d399;
-    box-shadow: 0 0 12px rgba(52, 211, 153, 0.3);
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+/* Input cơ bản */
+.input-dark {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #f1f5f9;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input-dark:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    outline: none;
+}
+
+/* Navigation active state */
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #94a3b8;
+    transition: all 0.15s ease;
+    text-align: left;
+}
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #f8fafc;
+}
+.nav-item.active {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    font-weight: 600;
+    border: 1px solid rgba(59, 130, 246, 0.25);
 }
 
 /* Accordion */
-details > summary { list-style: none; outline: none; }
-details > summary::-webkit-details-marker { display: none; }
-details[open] summary ~ * { animation: slideDown 0.2s ease-in-out; }
-
-/* Nút Gear chuyển trang */
-.gear-portal {
-    transition: all 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
-    cursor: pointer;
-    transform-origin: center;
+details > summary {
+    list-style: none;
+    outline: none;
 }
-.gear-portal:hover {
-    transform: rotate(180deg) scale(1.1);
-    color: #f59e0b; /* Gold */
-    filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+details > summary::-webkit-details-marker {
+    display: none;
 }
-.gear-portal:active { transform: rotate(180deg) scale(0.9); }
 
-/* Trang Utilities */
-#utilitiesPage {
-    position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background: #020617; /* Navy 950 */
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.3s ease-in-out;
+/* Item kéo thả (Nối MP3) */
+.draggable-item {
+    cursor: grab;
+    transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
-#utilitiesPage.hidden-page { transform: translateY(100%); }
-
-/* Item kéo thả */
-.draggable-item { cursor: grab; transition: transform 0.2s, box-shadow 0.2s; }
-.draggable-item:active { cursor: grabbing; }
+.draggable-item:active {
+    cursor: grabbing;
+}
 .draggable-item.dragging {
     opacity: 0.5;
-    border: 1px dashed #f59e0b;
-    scale: 1.02;
+    border-style: dashed;
+    border-color: #3b82f6;
 }
 
-/* --- CYBER CHECKBOX (Main UI) --- */
-.cyber-checkbox-wrapper {
-    display: flex; align-items: center; justify-content: center;
-    gap: 8px; padding: 6px 10px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 6px; cursor: pointer;
-    transition: all 0.3s; user-select: none;
-    margin-bottom: 8px;
-}
-.cyber-checkbox-wrapper:hover { background: rgba(255, 255, 255, 0.08); border-color: #ec4899; }
-.cyber-checkbox-wrapper input { display: none; }
-
-/* Icon Bánh răng xoay */
-.cyber-gear {
-    width: 16px; height: 16px;
-    border: 2px solid #94a3b8; border-radius: 4px;
-    display: flex; align-items: center; justify-content: center;
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-.cyber-checkbox-wrapper input:checked + .cyber-gear {
-    transform: rotate(180deg);
-    border-color: #ec4899;
-    background: rgba(236, 72, 153, 0.2);
-    box-shadow: 0 0 8px rgba(236, 72, 153, 0.4);
-}
-.cyber-gear::after { content: '✂️'; font-size: 8px; opacity: 0; transition: 0.2s; }
-.cyber-checkbox-wrapper input:checked + .cyber-gear::after { opacity: 1; }
-
-.cyber-label {
-    font-size: 10px; font-weight: bold; color: #cbd5e1;
-    text-transform: uppercase; letter-spacing: 0.5px;
-}
-.cyber-checkbox-wrapper input:checked ~ .cyber-label {
-    color: #fbcfe8;
-    text-shadow: 0 0 5px rgba(236, 72, 153, 0.6);
-}
-
-/* --- VIPPRO TECH ALERT STYLE --- */
-
-/* 1. KHUNG CHÍNH (CONTAINER) */
-.tech-popup-container {
-    background-color: rgba(2, 6, 23, 0.95) !important; /* Đen xanh thẳm */
-    background-image: 
-        linear-gradient(rgba(16, 185, 129, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(16, 185, 129, 0.03) 1px, transparent 1px) !important; /* Lưới Grid mờ */
-    background-size: 20px 20px !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    border-left: 4px solid #f59e0b !important; /* Viền trái mặc định màu Gold */
-    box-shadow: 
-        0 0 30px rgba(0, 0, 0, 0.8),
-        0 0 10px rgba(245, 158, 11, 0.1),
-        inset 0 0 20px rgba(0, 0, 0, 0.5) !important;
-    border-radius: 4px !important; /* Bo góc ít để trông cứng cáp */
-    
-    /* Cắt góc kiểu Sci-fi */
-    clip-path: polygon(
-        0 0, 
-        100% 0, 
-        100% calc(100% - 20px), 
-        calc(100% - 20px) 100%, 
-        0 100%
-    );
-}
-
-/* 2. TIÊU ĐỀ (GLITCH TEXT EFFECT) */
-.tech-title {
-    font-family: 'Playfair Display', serif !important; /* Giữ font thương hiệu */
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: #fff !important;
-    text-shadow: 0 0 5px currentColor;
-    position: relative;
-    display: inline-block;
-}
-
-/* 3. LOGO (HOLO SPINNER) */
-.tech-logo-wrapper {
-    position: relative;
-    width: 80px;
-    height: 80px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 auto 15px auto;
-}
-.tech-logo-img {
-    width: 60px; height: 60px;
-    border-radius: 50%;
-    z-index: 2;
-    box-shadow: 0 0 15px currentColor;
-}
-/* Vòng xoay bao quanh logo */
-.tech-logo-ring {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    border: 2px dashed rgba(255, 255, 255, 0.2);
-    border-top-color: currentColor;
-    border-bottom-color: currentColor;
-    border-radius: 50%;
-    animation: tech-spin 4s linear infinite;
-    z-index: 1;
-}
-
-/* 4. NÚT BẤM (CYBER BUTTON) */
-.tech-btn {
-    background: transparent !important;
-    border: 1px solid currentColor !important;
-    color: #fff !important;
-    font-family: 'JetBrains Mono', monospace !important;
-    font-weight: 700 !important;
-    text-transform: uppercase;
-    padding: 12px 40px !important;
-    letter-spacing: 2px;
-    position: relative;
-    overflow: hidden;
-    transition: all 0.3s ease;
-    box-shadow: 0 0 10px rgba(0,0,0,0.5) !important;
-}
-.tech-btn:hover {
-    background: rgba(255, 255, 255, 0.1) !important;
-    box-shadow: 0 0 20px currentColor !important; /* Glow mạnh khi hover */
-    text-shadow: 0 0 5px #fff;
-    transform: translateY(-2px);
-}
-
-/* 5. ANIMATIONS */
-@keyframes tech-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-/* Hiệu ứng quét (Scanline) chạy dọc popup */
-.scanline {
-    width: 100%;
-    height: 2px;
-    background: rgba(255, 255, 255, 0.1);
-    position: absolute;
-    top: 0; left: 0;
-    animation: scan-move 3s linear infinite;
-    pointer-events: none;
-    z-index: 0;
-}
-@keyframes scan-move { 0% { top: 0%; opacity: 0; } 50% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
-
-/* Theme Colors Override */
-.theme-red { color: #f43f5e; }     /* Rose */
-.theme-green { color: #10b981; }   /* Emerald */
-.theme-gold { color: #f59e0b; }    /* Gold */
-
-/* --- ACCOUNT SELECTION MODAL STYLE --- */
-
-/* Tùy chỉnh thanh cuộn cho đẹp */
-#accListContainer::-webkit-scrollbar {
-    width: 6px;
-}
-#accListContainer::-webkit-scrollbar-thumb {
-    background: #334155;
-    border-radius: 10px;
-}
-
-/* Hiệu ứng từng thẻ Account khi được Gen ra từ JS */
-/* Lưu ý: Do thẻ này sinh ra từ JS nên ta phải target gián tiếp hoặc đảm bảo JS dùng đúng class */
-
-/* Nhưng để đơn giản, ta style lại cái container chứa nó */
+/* Select Account Grid */
 #accListContainer {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); /* Tự động chia cột thông minh */
-    gap: 12px;
-    padding: 15px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
     align-content: start;
 }
 
-/* Style cho các ô input số lượng chọn nhanh */
-#autoSelectNum {
-    background: rgba(0, 0, 0, 0.5);
-    border: 1px solid #475569;
-    color: #f59e0b; /* Màu Gold */
-    font-weight: bold;
-    text-align: center;
-    transition: all 0.3s;
-}
-#autoSelectNum:focus {
-    border-color: #10b981;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
-}
-
-/* Hiệu ứng nền lưới Cyberpunk */
-.cyber-grid-bg {
-    background-image: 
-        linear-gradient(rgba(16, 185, 129, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
-    background-size: 20px 20px;
-}
-
-/* Animation lắp ráp - Container chính mở rộng từ giữa */
-@keyframes deploy-modal {
-    0% { transform: scaleX(0) scaleY(0.05); opacity: 0; }
-    40% { transform: scaleX(1) scaleY(0.05); opacity: 1; }
-    100% { transform: scaleX(1) scaleY(1); opacity: 1; }
-}
-
-/* Nội dung xuất hiện chậm sau khi khung đã mở */
-@keyframes content-load {
-    0% { opacity: 0; transform: translateY(10px); }
-    100% { opacity: 1; transform: translateY(0); }
-}
-
-/* Hiệu ứng quét (Scanline) */
-@keyframes scan-line {
-    0% { top: 0%; opacity: 0; }
-    50% { opacity: 1; }
-    100% { top: 100%; opacity: 0; }
-}
-
-.cyber-deploy-anim {
-    animation: deploy-modal 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.cyber-content-delay {
-    opacity: 0;
-    animation: content-load 0.4s ease-out forwards;
-    animation-delay: 0.4s; /* Chờ khung mở xong mới hiện nội dung */
-}
-
-/* Các góc trang trí Tech */
-.tech-corner {
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 2px solid #10b981; /* Emerald-500 */
-    transition: all 0.3s;
-}
-.tc-tl { top: -1px; left: -1px; border-right: none; border-bottom: none; }
-.tc-tr { top: -1px; right: -1px; border-left: none; border-bottom: none; }
-.tc-bl { bottom: -1px; left: -1px; border-right: none; border-top: none; }
-.tc-br { bottom: -1px; right: -1px; border-left: none; border-top: none; }
-
-/* Custom Scrollbar cho list acc */
-.tech-scrollbar::-webkit-scrollbar { width: 6px; }
-.tech-scrollbar::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.4); }
-.tech-scrollbar::-webkit-scrollbar-thumb { background: #059669; border-radius: 2px; }
-
-/* 1. Animation: Lắp ráp từ 2 phía & Chớp sáng */
-@keyframes lightning-assemble {
-    0% { opacity: 0; transform: scaleY(0.1) scaleX(1.2); filter: brightness(3); }
-    40% { opacity: 1; transform: scaleY(0.5) scaleX(0.9); border-color: #fff; }
-    70% { transform: scaleY(1.05) scaleX(1); filter: brightness(1.5); }
-    100% { transform: scale(1); filter: brightness(1); border-color: rgba(139, 92, 246, 0.5); }
-}
-
-/* 2. Hiệu ứng viền điện giật (Electric Border) */
-@keyframes electric-pulse {
-    0% { box-shadow: 0 0 5px #8b5cf6, inset 0 0 5px #8b5cf6; }
-    5% { box-shadow: 0 0 20px #fff, inset 0 0 10px #fff; } /* Chớp trắng */
-    10% { box-shadow: 0 0 10px #8b5cf6, inset 0 0 5px #8b5cf6; }
-    100% { box-shadow: 0 0 5px #8b5cf6, inset 0 0 2px #8b5cf6; }
-}
-
-/* 3. Hiệu ứng Glitch cho Text */
-@keyframes text-flicker {
-    0% { opacity: 1; }
-    50% { opacity: 0.8; }
-    52% { opacity: 0.3; transform: translateX(2px); }
-    54% { opacity: 1; transform: translateX(0); }
-    100% { opacity: 1; }
-}
-
-.storm-anim {
-    animation: lightning-assemble 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-.electric-glow {
-    animation: electric-pulse 2s infinite;
-}
-
-/* Table Styling đặc biệt cho modal này */
-.data-row:hover {
-    background: rgba(139, 92, 246, 0.1);
-    text-shadow: 0 0 5px rgba(139, 92, 246, 0.8);
-}
-
-/* Scrollbar màu Tím */
-.violet-scrollbar::-webkit-scrollbar { width: 5px; }
-.violet-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
-.violet-scrollbar::-webkit-scrollbar-thumb { background: #7c3aed; border-radius: 2px; }
-.violet-scrollbar::-webkit-scrollbar-thumb:hover { background: #a78bfa; box-shadow: 0 0 10px #a78bfa; }
-
-/* =========================================
-   UTILITIES PAGE (SONIC FUSION CORE)
-   ========================================= */
-
-/* 1. Thiết lập trang chính & Trạng thái ẩn/hiện */
-#utilitiesPage {
-    position: fixed;
-    top: 0; 
-    left: 0; 
-    width: 100vw; 
-    height: 100vh;
-    background-color: #020617; /* Navy 950 */
-    z-index: 100;
-    display: flex; 
-    flex-direction: column;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Class để ẩn trang xuống dưới */
-#utilitiesPage.hidden-page { 
-    transform: translateY(100%); 
-}
-
-/* 2. Hiệu ứng nền lưới Cyber (Màu Cyan/Blue) */
-.cyber-grid-bg {
-    background-image: 
-        linear-gradient(rgba(6, 182, 212, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
-    background-size: 20px 20px;
-}
-
-/* 3. Các Keyframes Animation */
-
-/* Animation xây dựng panel (Quét từ phải qua trái) */
-@keyframes fusion-construct {
-    0% { clip-path: inset(0 100% 0 0); opacity: 0; }
-    100% { clip-path: inset(0 0 0 0); opacity: 1; }
-}
-
-/* Animation sóng âm thanh (Soundwave) */
-@keyframes soundwave {
-    0%, 100% { transform: scaleY(1); opacity: 0.5; }
-    50% { transform: scaleY(2); opacity: 1; }
-}
-
-/* Animation xoay chậm (Icon hạt nhân) */
-@keyframes spin-slow { 
-    from { transform: rotate(0deg); } 
-    to { transform: rotate(360deg); } 
-}
-
-/* Animation xuất hiện nội dung (Slide lên) */
-@keyframes content-load { 
-    0% { opacity: 0; transform: translateY(10px); } 
-    100% { opacity: 1; transform: translateY(0); } 
-}
-
-/* 4. Các Class Animation áp dụng vào HTML */
-
-/* Áp dụng cho Sidebar bên trái */
-.fusion-sidebar-anim { 
-    animation: content-load 0.5s ease-out 0.2s backwards; 
-}
-
-/* Áp dụng cho Panel chính */
-.fusion-panel-anim { 
-    animation: fusion-construct 0.7s cubic-bezier(0.19, 1, 0.22, 1) 0.3s backwards; 
-}
-
-/* Áp dụng cho các thanh sóng âm background */
-.animate-soundwave { 
-    animation: soundwave 1.5s ease-in-out infinite; 
-}
-
-/* Áp dụng cho icon xoay */
-.animate-spin-slow { 
-    animation: spin-slow 10s linear infinite; 
-}
-
-/* 5. Các tiện ích giao diện nhỏ (UI Utils) */
-
-/* Cắt góc vát nghiêng (Slanted Button) */
-.clip-path-slant {
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-}
-
-/* Scrollbar tùy chỉnh (Mảnh đẹp) */
-.custom-scrollbar::-webkit-scrollbar { 
-    width: 4px; 
-}
-.custom-scrollbar::-webkit-scrollbar-track { 
-    background: transparent; 
-}
-.custom-scrollbar::-webkit-scrollbar-thumb { 
-    background: rgba(6, 182, 212, 0.3); /* Cyan mờ */
-    border-radius: 4px; 
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover { 
-    background: rgba(6, 182, 212, 0.8); 
-}
-
-/* Style cho item kéo thả (Drag & Drop) - Dùng cho các file MP3 trong list */
-.draggable-item { 
-    cursor: grab; 
-    transition: transform 0.2s, box-shadow 0.2s; 
-    background: rgba(8, 51, 68, 0.4); /* Cyan tối */
-    border: 1px solid rgba(6, 182, 212, 0.1);
-}
-.draggable-item:active { 
-    cursor: grabbing; 
-}
-.draggable-item.dragging { 
-    opacity: 0.5; 
-    border: 1px dashed #06b6d4; 
-    transform: scale(1.02); 
-}
-
-/* --- MECH TERMINAL STYLES --- */
-
-/* Hiệu ứng Text phát sáng màu Amber */
-.text-shadow-amber {
-    text-shadow: 0 0 5px rgba(245, 158, 11, 0.7);
-}
-
-/* Scrollbar riêng cho Terminal (Màu Cam) */
-.custom-scrollbar-amber::-webkit-scrollbar { width: 5px; }
-.custom-scrollbar-amber::-webkit-scrollbar-track { background: #111; }
-.custom-scrollbar-amber::-webkit-scrollbar-thumb { 
-    background: #78350f; /* Amber-900 */
-    border: 1px solid #f59e0b; /* Viền Gold */
-}
-.custom-scrollbar-amber::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
-
-/* CORE ANIMATION: MECH-ASSEMBLY 
-   Mô tả: Bung chiều cao -> Bung chiều ngang -> Nội dung hiện ra
-*/
-@keyframes mech-open-anim {
-    0% {
-        opacity: 0;
-        transform: scaleY(0.1) scaleX(0.4) translateY(100px);
-        filter: blur(5px);
-    }
-    40% {
-        opacity: 1;
-        transform: scaleY(0.1) scaleX(1) translateY(0);
-        filter: blur(0px);
-        border-color: #fff; /* Chớp trắng lúc va chạm */
-    }
-    60% {
-        transform: scaleY(1) scaleX(1);
-        border-color: #f59e0b;
-    }
-    80% {
-        transform: scaleY(0.95) scaleX(1); /* Hiệu ứng nảy nhẹ (rebound) */
-    }
-    100% {
-        transform: scale(1);
-    }
-}
-
-/* Áp dụng Animation khi hiện Terminal */
-#terminalPanel:not(.hidden) {
-    animation: mech-open-anim 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-    transform-origin: bottom right; /* Mở từ góc dưới phải */
-}
-
-/* Class hỗ trợ ẩn (Thay vì display:none để giữ animation đóng nếu muốn làm phức tạp hơn, 
-   nhưng ở đây dùng hidden cơ bản của Tailwind kết hợp animation khi remove hidden) */
-
-/* Dòng log mới xuất hiện sẽ có hiệu ứng trượt vào */
-#logContent div {
-    animation: log-slide-in 0.2s ease-out forwards;
-}
-@keyframes log-slide-in {
-    from { opacity: 0; transform: translateX(-10px); }
-    to { opacity: 1; transform: translateX(0); }
-}
-
-/* =========================================
-   MECH LOGS MODAL (MECH ASSEMBLY STYLE)
-   ========================================= */
-
-/* 1. Nền tối làm nổi bật hiệu ứng */
-.mech-overlay {
-    background: rgba(0, 0, 0, 0.85);
-    backdrop-filter: blur(5px);
-    perspective: 1500px;
-}
-
-/* 2. Khung chính (Core Frame) */
-.mech-frame {
-    background: #050910;
-    /* Cắt góc vát kiểu Sci-fi */
-    clip-path: polygon(
-        0 0, 
-        100% 0, 
-        100% calc(100% - 30px), 
-        calc(100% - 30px) 100%, 
-        0 100%
-    );
-    border: 1px solid rgba(6, 182, 212, 0.1);
-    box-shadow: 0 0 60px rgba(0, 0, 0, 0.9);
-    opacity: 0;
-    transform: rotateX(10deg) scale(0.9);
-}
-
-/* ANIMATION: Lắp ráp khung (Open Sequence) */
-.mech-frame.open {
-    animation: mech-assemble 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-@keyframes mech-assemble {
-    0% {
-        opacity: 0;
-        transform: rotateX(10deg) scale(0.8) translateY(50px);
-        /* BỎ clip-path ở đây để không xung đột với polygon của khung */
-    }
-    40% {
-        opacity: 1; /* Quan trọng: Phải hiện rõ */
-        border-color: #fff; /* Chớp sáng trắng va chạm */
-    }
-    100% {
-        opacity: 1; /* Quan trọng: Giữ nguyên trạng thái hiện */
-        transform: rotateX(0deg) scale(1) translateY(0);
-        border-color: rgba(6, 182, 212, 0.3);
-    }
-}
-
-/* 3. Các thanh Armor trượt (Decor Bars) */
-.mech-bar {
-    position: absolute;
-    background: #06b6d4;
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 20;
-}
-.mb-top { top: 0; left: 0; height: 2px; width: 0%; box-shadow: 0 0 10px #06b6d4; }
-.mb-right { top: 0; right: 0; width: 2px; height: 0%; }
-.mb-bottom { bottom: 0; right: 0; height: 2px; width: 0%; }
-.mb-left { bottom: 0; left: 0; width: 2px; height: 0%; }
-
-/* Kích hoạt thanh chạy khi mở */
-.mech-frame.open .mb-top { width: 100%; transition-delay: 0.1s; }
-.mech-frame.open .mb-right { height: 100%; transition-delay: 0.25s; }
-.mech-frame.open .mb-bottom { width: 100%; transition-delay: 0.4s; }
-.mech-frame.open .mb-left { height: 100%; transition-delay: 0.55s; }
-
-/* 4. Nhóm Log (Project Group) */
+/* Server Log Accordions */
 .mech-group {
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    background: rgba(255, 255, 255, 0.01);
-    margin-bottom: 8px;
-    border-radius: 2px;
-    opacity: 0; /* Ẩn để chờ animation */
-    animation: mech-slide-in 0.4s ease-out forwards;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 10px;
 }
-
-@keyframes mech-slide-in {
-    from { opacity: 0; transform: translateX(-30px); }
-    to { opacity: 1; transform: translateX(0); }
-}
-
-/* Header của nhóm */
 .mech-summary {
-    background: linear-gradient(90deg, rgba(6, 182, 212, 0.05) 0%, transparent 100%);
-    padding: 10px 15px;
+    padding: 12px 16px;
     cursor: pointer;
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    border-left: 2px solid transparent;
-    transition: all 0.2s;
+    align-items: center;
+    user-select: none;
 }
 .mech-summary:hover {
-    background: linear-gradient(90deg, rgba(6, 182, 212, 0.15) 0%, transparent 100%);
-    border-left-color: #06b6d4;
-    padding-left: 20px;
+    background: rgba(255, 255, 255, 0.03);
 }
-
-/* Nội dung bên trong */
 .mech-detail {
-    background: #020617;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid #334155;
+    background: #0f172a;
 }
-
-/* 5. Dòng Log chi tiết */
 .mech-row {
-    padding: 6px 15px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: #94a3b8;
-    border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
     display: flex;
+    align-items: center;
     gap: 10px;
-    transition: background 0.2s;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    font-size: 12px;
 }
-.mech-row:hover {
-    background: rgba(6, 182, 212, 0.05);
-    color: #e2e8f0;
+.mech-row:last-child {
+    border-bottom: none;
 }
-.mech-row:last-child { border-bottom: none; }
 
-/* Scrollbar riêng */
-.mech-scroll::-webkit-scrollbar { width: 5px; }
-.mech-scroll::-webkit-scrollbar-track { background: #050910; }
-.mech-scroll::-webkit-scrollbar-thumb { background: #1e293b; border: 1px solid #334155; }
-.mech-scroll::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
+/* Small loader spinner */
+.loader-tiny {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #f59e0b;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* SweetAlert2 clean dark theme */
+.clean-swal-popup {
+    background: #1e293b !important;
+    color: #f1f5f9 !important;
+    border: 1px solid #334155 !important;
+    border-radius: 12px !important;
+}
+.clean-swal-btn {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    padding: 8px 20px !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    font-size: 13px !important;
+}
+.clean-swal-btn:hover {
+    background: #3b82f6 !important;
+}

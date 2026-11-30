@@ -239,43 +239,139 @@ async function clearUsedAccs() {
     }
 }
 
-// 4. Server Logs
+// 4. Server Logs & Navigation
+let allProjectsCache = [];
+
+const VIEW_TITLES = {
+    workspace: "Chuyển giọng (Workspace)",
+    accounts: "Quản lý tài khoản Vbee",
+    merge: "Nối file MP3",
+    projects: "Danh sách Project cũ",
+    logs: "Nhật ký hệ thống"
+};
+
+function switchMainView(viewName) {
+    const views = ["workspace", "accounts", "merge", "projects", "logs"];
+    views.forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        const nav = document.getElementById(`nav-${v}`);
+        if (el) {
+            if (v === viewName) el.classList.remove("hidden");
+            else el.classList.add("hidden");
+        }
+        if (nav) {
+            if (v === viewName) nav.classList.add("active");
+            else nav.classList.remove("active");
+        }
+    });
+
+    const titleEl = document.getElementById("pageTitle");
+    if (titleEl) titleEl.innerText = VIEW_TITLES[viewName] || "Tool Vbee Pro";
+
+    if (viewName === "accounts" && typeof loadAccountsManager === "function") {
+        loadAccountsManager();
+    } else if (viewName === "projects") {
+        loadProjectsView();
+    } else if (viewName === "logs") {
+        loadServerLogs();
+    } else if (viewName === "merge") {
+        initMergeView();
+    }
+}
+
+async function loadProjectsView() {
+    const container = document.getElementById("projectListPage");
+    if (!container) return;
+    container.innerHTML = `<div class="col-span-full text-center text-slate-500 py-10 text-xs">⏳ Đang tải danh sách Project...</div>`;
+    try {
+        const res = await fetch("/api/projects");
+        allProjectsCache = await res.json();
+        renderProjectsView(allProjectsCache);
+    } catch (e) {
+        container.innerHTML = `<div class="col-span-full text-center text-rose-400 py-10 text-xs">Lỗi tải project: ${e.message}</div>`;
+    }
+}
+
+function filterProjectsView() {
+    const q = (document.getElementById("projectSearchInput")?.value || "").trim().toLowerCase();
+    const filtered = q ? allProjectsCache.filter(p => p.toLowerCase().includes(q)) : allProjectsCache;
+    renderProjectsView(filtered);
+}
+
+function renderProjectsView(projects) {
+    const container = document.getElementById("projectListPage");
+    if (!container) return;
+    if (!projects || projects.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center text-slate-500 py-12 text-xs">Chưa có Project nào.</div>`;
+        return;
+    }
+    container.innerHTML = "";
+    projects.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "bg-slate-950/70 border border-slate-800 hover:border-blue-500/50 rounded-lg p-3.5 flex items-center justify-between gap-3 transition group";
+        card.innerHTML = `
+            <div class="min-w-0 flex-1">
+                <div class="font-mono text-xs font-semibold text-slate-200 truncate group-hover:text-blue-400 transition" title="${p}">📂 ${p}</div>
+                <div class="text-[11px] text-slate-500 mt-1">Nhấn để mở vào màn hình chạy</div>
+            </div>
+            <button type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 group-hover:bg-blue-600 text-slate-200 group-hover:text-white text-xs font-medium transition">Mở</button>
+        `;
+        card.onclick = () => openProject(p);
+        container.appendChild(card);
+    });
+}
+
+async function initMergeView() {
+    const select = document.getElementById("mergeProjectSelect");
+    if (!select) return;
+    try {
+        const res = await fetch("/api/projects");
+        const projects = await res.json();
+        const currentFolder = document.getElementById("currentProject")?.innerText;
+
+        select.innerHTML = `<option value="">-- Chọn Project --</option>`;
+        projects.forEach((p) => {
+            const opt = document.createElement("option");
+            opt.value = p;
+            opt.textContent = p;
+            if (p === currentFolder) opt.selected = true;
+            select.appendChild(opt);
+        });
+
+        if (currentProjectPath) {
+            loadProjectMp3s();
+        } else if (select.value) {
+            onMergeProjectSelectChange();
+        }
+    } catch {}
+}
+
+async function onMergeProjectSelectChange() {
+    const select = document.getElementById("mergeProjectSelect");
+    const folderName = select?.value;
+    if (!folderName) return;
+
+    const res = await fetch("/api/load-project", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ folderName })
+    });
+    const data = await res.json();
+    if (data.success) {
+        currentProjectPath = data.projectPath;
+        currentFilesList = data.filesList;
+        document.getElementById("currentProject").innerText = data.folderName;
+        loadProjectMp3s();
+    }
+}
+
 function openServerLog() {
-    const modal = document.getElementById('logModal');
-    const frame = document.getElementById('mechFrame');
-    
-    // 1. Hiển thị container trước (đang display: none)
-    modal.classList.remove('hidden');
-    
-    // 2. Reset trạng thái animation
-    frame.classList.remove('open');
-    
-    // 3. Force Reflow (Bắt buộc trình duyệt tính toán lại layout)
-    void frame.offsetWidth; 
-    
-    // 4. Kích hoạt animation (Dùng setTimeout nhẹ để đảm bảo DOM đã render)
-    setTimeout(() => {
-        frame.classList.add('open');
-    }, 10);
-    
-    loadServerLogs();
+    switchMainView("logs");
 }
 
 function closeLogModal() {
-    const modal = document.getElementById('logModal');
-    const frame = document.getElementById('mechFrame');
-    
-    // Tắt class open để lần sau mở lại có hiệu ứng
-    frame.classList.remove('open');
-    modal.classList.add('hidden');
+    switchMainView("workspace");
 }
-
-// Đóng bằng phím ESC
-document.addEventListener('keydown', (e) => {
-    if (e.key === "Escape" && !document.getElementById('logModal').classList.contains('hidden')) {
-        closeLogModal();
-    }
-});
 
 async function loadServerLogs() {
     const c = document.getElementById('serverLogContainer');
@@ -483,9 +579,10 @@ async function openProject(folderName) {
         
         const btnRun = document.getElementById('btnRun');
         btnRun.disabled = false; btnRun.innerText = "▶ CHẠY TẤT CẢ";
-        btnRun.className = "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg";
+        btnRun.className = "flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg font-semibold text-xs shadow transition";
         
         updateStats();
+        switchMainView('workspace');
     }
 }
 
@@ -523,7 +620,7 @@ function renderFileList(fs){ document.getElementById('fileCount').innerText=fs.l
 function openEditModal(f){ currentEditingFile=f; document.getElementById('modalFileName').innerText=f.name; document.getElementById('modalEditor').value=f.contentPreview; document.getElementById('editModal').classList.remove('hidden'); }
 function closeModal(){ document.getElementById('editModal').classList.add('hidden'); }
 async function saveFileContent(){ const nc=document.getElementById('modalEditor').value; await fetch('/api/update-subfile', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filePath:currentEditingFile.path, newContent:nc})}); alert("Saved!"); closeModal(); }
-async function updateStats(){ const r=await fetch('/api/account-stats'); const d=await r.json(); document.getElementById('statTotal').innerText=d.total; document.getElementById('statUsed').innerText=d.used; document.getElementById('statAvail').innerText=d.available; }
+async function updateStats(){ const r=await fetch('/api/account-stats'); const d=await r.json(); document.getElementById('statTotal').innerText=d.total; document.getElementById('statUsed').innerText=d.used; document.getElementById('statAvail').innerText=d.available; const badge=document.getElementById('navAccBadge'); if(badge) badge.innerText=d.available; }
 
 async function handleSplit() {
   const txt = document.getElementById("mainEditor").value;
@@ -554,7 +651,7 @@ async function handleSplit() {
       btnRun.disabled = false;
       btnRun.innerText = `▶ CHẠY NGAY (${currentFilesList.length})`;
       btnRun.className =
-        "bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-bold text-sm shadow-lg animate-pulse";
+        "flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg font-semibold text-xs shadow transition animate-pulse";
       updateStats();
     }
   } catch (e) {
@@ -683,7 +780,10 @@ socket.on("resume_bot", () => {
 // Thêm listener mới
 socket.on("refresh_stats", () => {
     // 1. Cập nhật thống kê số lượng
-    updateStats(); 
+    updateStats();
+    if (typeof loadAccountsManager === 'function' && !document.getElementById('view-accounts')?.classList.contains('hidden')) {
+        loadAccountsManager();
+    } 
     // 2. Reset UI chọn Acc (Bỏ acc đỏ, load lại list)
     openSelectAccModal(); // Mở ngầm để render lại hoặc gọi hàm fetch lại data
     
@@ -1254,15 +1354,11 @@ function openChangeEmail(fileName) {
 }
 
 function openUtilitiesPage() {
-    if (!currentProjectPath) return alert("Vui lòng Chọn Project ở màn hình chính trước khi vào đây!");
-    
-    document.getElementById('utilitiesPage').classList.remove('hidden-page');
-    // Load dữ liệu ngay khi mở
-    loadProjectMp3s();
+    switchMainView('merge');
 }
 
 function closeUtilitiesPage() {
-    document.getElementById('utilitiesPage').classList.add('hidden-page');
+    switchMainView('workspace');
 }
 
 async function loadProjectMp3s() {
