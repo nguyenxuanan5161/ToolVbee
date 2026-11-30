@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tool Vbee Pro - Violet</title>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <title>Tool Vbee Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="icon" href="./assets/logo2.png" type="image/png">
 
     <script src="/socket.io/socket.io.js"></script>
@@ -13,713 +13,731 @@
     <script src="js/config.js"></script>
     <link rel="stylesheet" href="css/style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
 </head>
-<body class="text-slate-300 h-screen w-screen overflow-hidden flex flex-col font-sans text-sm">
+<body class="bg-slate-950 text-slate-200 h-screen w-screen overflow-hidden flex font-sans text-sm">
 
-    <header class="h-16 shrink-0 flex items-center justify-between px-5 z-20 bg-navy-950 border-b border-white/5 relative overflow-hidden">
-        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-gold-500/50 to-transparent opacity-50"></div>
-        <div class="flex items-center gap-4">
-            <div class="relative group cursor-pointer">
-                <div class="absolute -inset-1 bg-gradient-to-r from-violet-600 to-pink-600 rounded-full blur opacity-25 group-hover:opacity-75 transition duration-1000 group-hover:duration-200"></div>
-                <div class="relative w-10 h-10 rounded-full p-0.5 bg-navy-900 ring-1 ring-white/10">
-                    <img src="./assets/logo1.png" class="w-full h-full rounded-full object-cover opacity-90 group-hover:opacity-100 transition">
-                </div>
-            </div>
-            
-            <div class="cursor-pointer flex flex-col">                
-                <h1 class="font-serif text-xl font-bold brand-font text-transparent bg-clip-text bg-gradient-to-r from-violet-400 via-fuchsia-400 to-white drop-shadow-sm">
-                    Tool Vbee Pro
-                </h1>
-                <div class="flex items-center gap-2 select-none">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="text-[10px] uppercase tracking-[0.2em] text-slate-500 font-semibold">System Online</span>
+    <!-- LEFT NAVIGATION SIDEBAR -->
+    <aside class="w-56 bg-slate-900 border-r border-slate-800 flex flex-col shrink-0 z-20">
+        <!-- Brand -->
+        <div class="h-14 px-4 flex items-center gap-3 border-b border-slate-800 shrink-0">
+            <img src="./assets/logo1.png" alt="Logo" class="w-8 h-8 rounded-lg object-cover ring-1 ring-slate-700">
+            <div class="min-w-0">
+                <h1 class="font-bold text-white text-sm leading-tight truncate">Tool Vbee Pro</h1>
+                <div class="flex items-center gap-1.5 text-[11px] text-emerald-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span>Đang hoạt động</span>
                 </div>
             </div>
         </div>
 
-        <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden md:flex select-none cursor-pointer">
-            <div class="flex items-center gap-6 px-6 py-1.5 rounded-full bg-white/5 border border-white/5 backdrop-blur-md shadow-lg shadow-black/20 group hover:border-white/10 transition-all">
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total</span>
-                    <span id="statTotal" class="font-mono text-sm font-bold text-white group-hover:text-gold-400 transition">90</span>
-                </div>
-                <div class="w-px h-3 bg-white/10"></div>
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Used</span>
-                    <span id="statUsed" class="font-mono text-sm font-bold text-red-400 shadow-red-500/50 drop-shadow-[0_0_3px_rgba(248,113,113,0.5)]">0</span>
-                </div>
-                <div class="w-px h-3 bg-white/10"></div>
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Free</span>
-                    <span id="statAvail" class="font-mono text-sm font-bold text-emerald-400 shadow-emerald-500/50 drop-shadow-[0_0_3px_rgba(52,211,153,0.5)]">90</span>
-                </div>
-            </div>
-        </div>
+        <!-- Menu Items -->
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+            <div class="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Chức năng chính</div>
 
-        <div class="flex items-center gap-1">
-            <button onclick="loadProjectList()" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition group">
-                <svg class="w-4 h-4 text-slate-500 group-hover:text-gold-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
-                <span class="text-xs font-medium">Project</span>
-            </button>
-            <div class="w-px h-4 bg-white/5 mx-1"></div>
-            <button onclick="openServerLog()" class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition group">
-                <svg class="w-4 h-4 text-slate-500 group-hover:text-violet-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
-                <span class="text-xs font-medium">Logs</span>
-            </button>
-            <div class="w-px h-4 bg-white/5 mx-1"></div>
-            <button onclick="openUtilitiesPage()" class="group p-2" title="Tiện ích mở rộng">
-                <svg class="gear-portal w-7 h-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <button id="nav-workspace" onclick="switchMainView('workspace')" class="nav-item active">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
                 </svg>
+                <span>Chuyển giọng</span>
+            </button>
+
+            <button id="nav-accounts" onclick="switchMainView('accounts')" class="nav-item justify-between">
+                <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>Tài khoản Vbee</span>
+                </span>
+                <span id="navAccBadge" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">0</span>
+            </button>
+
+            <button id="nav-merge" onclick="switchMainView('merge')" class="nav-item">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+                </svg>
+                <span>Nối file MP3</span>
+            </button>
+
+            <div class="pt-3 px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Quản lý & Theo dõi</div>
+
+            <button id="nav-projects" onclick="switchMainView('projects')" class="nav-item">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                </svg>
+                <span>Project cũ</span>
+            </button>
+
+            <button id="nav-logs" onclick="switchMainView('logs')" class="nav-item">
+                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>Nhật ký hệ thống</span>
+            </button>
+        </nav>
+
+        <!-- Sidebar Bottom Summary -->
+        <div class="p-3 border-t border-slate-800 space-y-2.5 shrink-0 bg-slate-900/80">
+            <div onclick="switchMainView('accounts')" class="cursor-pointer p-2.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 transition">
+                <div class="text-[11px] text-slate-400 mb-1.5 flex justify-between items-center">
+                    <span>Tài khoản hôm nay</span>
+                    <span class="text-blue-400 text-[10px]">Quản lý →</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1 text-center">
+                    <div class="bg-slate-900/80 rounded py-1">
+                        <div id="statTotal" class="font-mono font-bold text-xs text-white">0</div>
+                        <div class="text-[10px] text-slate-500">Tổng</div>
+                    </div>
+                    <div class="bg-slate-900/80 rounded py-1">
+                        <div id="statAvail" class="font-mono font-bold text-xs text-emerald-400">0</div>
+                        <div class="text-[10px] text-slate-500">Còn</div>
+                    </div>
+                    <div class="bg-slate-900/80 rounded py-1">
+                        <div id="statUsed" class="font-mono font-bold text-xs text-rose-400">0</div>
+                        <div class="text-[10px] text-slate-500">Đã dùng</div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="toggleTerminal()" class="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">
+                <span class="flex items-center gap-2">
+                    <span>💻</span>
+                    <span>Log trực tiếp</span>
+                </span>
+                <span class="text-[10px] text-slate-400">Bật/Tắt</span>
             </button>
         </div>
-    </header>
+    </aside>
 
-    <div class="flex-1 flex overflow-hidden">
-        <aside class="w-[340px] bg-navy-900/50 border-r border-white/5 flex flex-col shrink-0 z-10 h-full">
-            <div class="flex-1 flex flex-col p-4 gap-3 min-h-0">
-                <div class="flex border-b border-white/10 mb-1">
-                    <button onclick="switchInputTab('single')" id="tabSingle" class="flex-1 pb-2 text-[10px] font-bold uppercase text-gold-500 border-b-2 border-gold-500 transition-all">📝 Đơn Lẻ</button>
-                    <button onclick="switchInputTab('bulk')" id="tabBulk" class="flex-1 pb-2 text-[10px] font-bold uppercase text-slate-500 border-b-2 border-transparent hover:text-slate-300 transition-all">📚 Hàng Loạt (Bulk)</button>
+    <!-- RIGHT MAIN CONTAINER -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+
+        <!-- TOP BAR -->
+        <header class="h-14 shrink-0 bg-slate-900/90 border-b border-slate-800 px-5 flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+                <h2 id="pageTitle" class="text-base font-semibold text-white truncate">Chuyển giọng (Workspace)</h2>
+                <span class="text-slate-700">|</span>
+                <div class="flex items-center gap-2 text-xs text-slate-400 min-w-0">
+                    <span class="shrink-0">Project:</span>
+                    <span id="currentProject" class="font-mono font-semibold text-amber-400 truncate max-w-[260px]">---</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs">
+                    <span class="text-slate-400">Hàng đợi Scan:</span>
+                    <span id="statQueue" class="font-mono font-bold text-pink-400">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEW 1: WORKSPACE CHUYỂN GIỌNG -->
+        <section id="view-workspace" class="flex-1 flex overflow-hidden">
+            <!-- Input & Controls Panel -->
+            <div class="w-[340px] bg-slate-900/50 border-r border-slate-800 flex flex-col shrink-0 h-full">
+                <!-- Tabs: Single / Bulk -->
+                <div class="flex-1 flex flex-col p-4 gap-3 min-h-0">
+                    <div class="grid grid-cols-2 bg-slate-800/80 p-1 rounded-lg border border-slate-700/60 shrink-0">
+                        <button onclick="switchInputTab('single')" id="tabSingle" class="py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white transition">
+                            📝 Đơn lẻ
+                        </button>
+                        <button onclick="switchInputTab('bulk')" id="tabBulk" class="py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition">
+                            📚 Hàng loạt
+                        </button>
+                    </div>
+
+                    <!-- Single Panel -->
+                    <div id="panelSingle" class="flex flex-col gap-3 flex-1 min-h-0">
+                        <div class="flex justify-between items-center text-xs text-slate-400 shrink-0">
+                            <span>Nhập hoặc tải 1 file Word</span>
+                            <span class="font-mono bg-slate-800 px-2 py-0.5 rounded text-slate-300">Ký tự: <b id="charCount">0</b></span>
+                        </div>
+
+                        <div class="relative shrink-0">
+                            <input type="file" id="fileInput" accept=".docx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                            <div class="input-dark p-2.5 rounded-lg text-xs flex items-center justify-center gap-2 border-dashed hover:border-blue-500 transition text-slate-300">
+                                <span>📎 Chọn file .docx từ máy</span>
+                            </div>
+                        </div>
+
+                        <textarea id="mainEditor" oninput="updateWordCount()" class="input-dark flex-1 w-full p-3 rounded-lg resize-none text-xs font-mono leading-relaxed" placeholder="Dán nội dung truyện hoặc chọn file .docx ở trên..."></textarea>
+
+                        <button onclick="handleSplit()" class="shrink-0 bg-amber-600 hover:bg-amber-500 text-white py-2.5 rounded-lg font-semibold text-xs shadow transition">
+                            ✂️ Tạo Project & Cắt file
+                        </button>
+                    </div>
+
+                    <!-- Bulk Panel -->
+                    <div id="panelBulk" class="hidden flex flex-col gap-3 flex-1 min-h-0">
+                        <div class="flex justify-between items-center shrink-0">
+                            <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                                <input type="checkbox" id="cbSelectAllBulk" onchange="toggleAllBulk(this)" checked class="rounded border-slate-600 bg-slate-800 text-blue-500">
+                                <span>Chọn tất cả (<span id="bulkQueueCount">0</span>)</span>
+                            </label>
+                            <button onclick="clearBulkDB()" class="text-xs text-rose-400 hover:text-rose-300 hover:underline">Xóa danh sách</button>
+                        </div>
+
+                        <div class="relative shrink-0">
+                            <input type="file" id="bulkFileInput" accept=".docx" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                            <div class="input-dark p-3 rounded-lg text-xs flex flex-col items-center justify-center gap-1 border-dashed border-blue-500/40 bg-blue-950/20 hover:border-blue-400 transition">
+                                <span class="text-blue-400 font-bold text-base">+</span>
+                                <span class="text-blue-200">Thêm nhiều file Word (.docx)</span>
+                            </div>
+                        </div>
+
+                        <div id="bulkListContainer" class="flex-1 overflow-y-auto space-y-1.5 pr-1 bg-slate-950/60 p-2 rounded-lg border border-slate-800"></div>
+
+                        <button id="btnStartBulk" onclick="startBulkQueue()" class="shrink-0 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg font-semibold text-xs shadow transition disabled:opacity-50">
+                            🚀 Chạy hàng loạt
+                        </button>
+                    </div>
                 </div>
 
-                <div id="panelSingle" class="flex flex-col gap-3 flex-1 min-h-0">
-                    <div class="flex justify-between items-center shrink-0">
-                        <span class="text-[10px] text-slate-400">Chế độ 1 file</span>
-                        <div class="text-[10px] font-mono text-slate-500 bg-black/20 px-2 rounded">Chars: <b id="charCount" class="text-slate-300">0</b></div>
-                    </div>
-                    
-                    <div class="relative group shrink-0">
-                        <input type="file" id="fileInput" accept=".docx" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                        <div class="input-dark p-2 rounded text-xs flex items-center justify-center gap-2 group-hover:border-gold-500/50 transition border-dashed text-center">
-                            <span class="text-slate-400">📎 Chọn 1 file .docx</span>
+                <!-- File List Accordion -->
+                <div class="px-4 pb-3 shrink-0">
+                    <details class="group bg-slate-900 border border-slate-800 rounded-lg">
+                        <summary class="cursor-pointer px-3 py-2 flex justify-between items-center text-xs font-semibold text-emerald-400 hover:bg-slate-800/50 rounded-lg">
+                            <span>📂 Danh sách file đã cắt (<span id="fileCount" class="text-white">0</span>)</span>
+                            <svg class="w-4 h-4 text-slate-500 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </summary>
+                        <div id="fileListContainer" class="p-2 border-t border-slate-800 max-h-36 overflow-y-auto space-y-1">
+                            <p class="text-slate-500 text-xs italic text-center py-2">Chưa có file nào.</p>
                         </div>
-                    </div>
-
-                    <textarea id="mainEditor" oninput="updateWordCount()" class="input-dark flex-1 w-full p-3 rounded resize-none text-xs font-mono leading-relaxed focus:bg-navy-900 transition custom-scrollbar" placeholder="Paste nội dung vào đây..."></textarea>
-                    
-                    <button onclick="handleSplit()" class="shrink-0 bg-gradient-to-r from-gold-600 to-yellow-600 hover:from-yellow-500 text-white py-2 rounded shadow-lg font-bold text-xs uppercase tracking-wide">✂️ Xử Lý File Này</button>
+                    </details>
                 </div>
 
-                <div id="panelBulk" class="hidden flex flex-col gap-3 flex-1 min-h-0">
-                    <div class="flex justify-between items-center shrink-0 h-6">
-                        <label class="flex items-center gap-2 cursor-pointer select-none group">
-                            <input type="checkbox" id="cbSelectAllBulk" onchange="toggleAllBulk(this)" checked class="cursor-pointer rounded border-slate-600 bg-slate-800 text-blue-500 focus:ring-0 w-3.5 h-3.5">
-                            <span class="text-[10px] text-slate-400 group-hover:text-white transition">Chọn tất cả (<span id="bulkQueueCount">0</span>)</span>
-                        </label>
-                        <button onclick="clearBulkDB()" class="text-[9px] text-red-400 hover:text-red-300 hover:underline bg-red-900/10 px-2 py-0.5 rounded border border-red-900/30">Xóa list</button>
-                    </div>
-
-                    <div class="relative group shrink-0">
-                        <input type="file" id="bulkFileInput" accept=".docx" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                        <div class="input-dark p-4 rounded text-xs flex flex-col items-center justify-center gap-1 group-hover:border-blue-500/50 transition border-dashed text-center bg-blue-900/10 border-blue-500/30">
-                            <span class="text-blue-400 font-bold text-lg">+</span>
-                            <span class="text-blue-200">Thêm nhiều file Word</span>
-                        </div>
-                    </div>
-
-                    <div id="bulkListContainer" class="flex-1 overflow-y-auto custom-scrollbar space-y-1 pr-1 bg-black/20 p-1 rounded border border-white/5">
-                        </div>
-
-                    <button id="btnStartBulk" onclick="startBulkQueue()" class="shrink-0 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 text-white py-2 rounded shadow-lg font-bold text-xs uppercase tracking-wide disabled:opacity-50 disabled:cursor-not-allowed">
-                        🚀 Chạy Hàng Loạt
+                <!-- Run Settings & Action Buttons -->
+                <div class="p-4 bg-slate-900 border-t border-slate-800 space-y-3 shrink-0">
+                    <button onclick="openSelectAccModal()" class="w-full py-2 px-3 rounded-lg bg-emerald-950/40 hover:bg-emerald-900/40 border border-emerald-500/30 flex justify-between items-center text-xs font-semibold text-emerald-400 transition">
+                        <span>👤 Chọn tài khoản chạy thủ công</span>
+                        <span id="selectedAccInfo" class="hidden bg-emerald-500 text-slate-950 text-[11px] font-bold px-2 py-0.5 rounded-full">
+                            <span id="countSelectedAcc">0</span>
+                        </span>
                     </button>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">Luồng</span>
+                            <input type="number" id="threadCount" value="1" min="1" max="10" class="w-10 bg-transparent text-right font-bold text-white outline-none">
+                        </label>
+                        <label class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-xs">
+                            <span class="text-slate-400">Tốc độ</span>
+                            <input type="number" id="speedInput" value="1.15" step="0.05" class="w-12 bg-transparent text-right font-bold text-amber-400 outline-none">
+                        </label>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button id="btnRetry" onclick="retrySelected()" disabled class="hidden flex-1 bg-orange-600 hover:bg-orange-500 text-white py-2 rounded-lg font-semibold text-xs transition">
+                            Chạy lại (<span id="selectedCount">0</span>)
+                        </button>
+                        <button id="btnPause" onclick="pauseBot()" class="hidden flex-1 bg-amber-600 hover:bg-amber-500 text-white py-2 rounded-lg font-semibold text-xs transition">
+                            Tạm dừng
+                        </button>
+                        <button id="btnResume" onclick="resumeBot()" class="hidden flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-lg font-semibold text-xs transition">
+                            Tiếp tục
+                        </button>
+                        <button id="btnStop" onclick="stopBot()" class="hidden w-1/3 bg-rose-600 hover:bg-rose-500 text-white py-2 rounded-lg font-semibold text-xs transition">
+                            Dừng
+                        </button>
+                        <button id="btnRun" onclick="runBot()" disabled class="flex-1 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white py-2.5 rounded-lg font-semibold text-xs shadow transition">
+                            ▶ BẮT ĐẦU CHẠY
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="px-4 pb-2 shrink-0">
-                <details class="group bg-navy-950/30 border border-white/5 rounded-lg open:bg-navy-900 transition-all">
-                    <summary class="cursor-pointer p-2 flex justify-between items-center select-none hover:bg-white/5 rounded-lg">
-                        <h2 class="text-xs font-bold text-emerald-500 uppercase flex items-center gap-2">📂 2. DS File (<span id="fileCount" class="text-white">0</span>)</h2>
-                        <svg class="w-4 h-4 text-slate-500 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                    </summary>
-                    <div id="fileListContainer" class="p-2 border-t border-white/5 max-h-40 overflow-y-auto space-y-1 custom-scrollbar">
-                        <p class="text-slate-600 text-[10px] italic text-center py-2">Chưa có dữ liệu.</p>
-                    </div>
-                </details>
-            </div>
-
-            <div class="p-4 bg-navy-950 border-t border-white/5 space-y-3 shrink-0">
-                <button onclick="openSelectAccModal()" class="acc-special-btn w-full py-2.5 px-3 rounded flex justify-between items-center group transition-all">
-                    <div class="flex items-center gap-2 text-emerald-400 font-bold text-xs group-hover:text-emerald-300">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        CHỌN TÀI KHOẢN
-                    </div>
-                    <span id="selectedAccInfo" class="hidden bg-emerald-500 text-navy-900 text-[10px] font-bold px-1.5 rounded-sm shadow-sm"><span id="countSelectedAcc">0</span></span>
-                </button>
-
-                <div class="flex gap-2">
-                    <div class="bg-navy-900 border border-white/10 rounded px-2 py-1 flex-1 flex items-center justify-between">
-                        <span class="text-[10px] text-slate-500">Luồng</span>
-                        <input type="number" id="threadCount" value="1" min="1" max="10" class="w-8 bg-transparent text-right font-bold text-white text-xs outline-none">
-                    </div>
-                    <div class="bg-navy-900 border border-white/10 rounded px-2 py-1 flex-1 flex items-center justify-between">
-                        <span class="text-[10px] text-slate-500">Speed</span>
-                        <input type="number" id="speedInput" value="1.15" step="0.05" class="w-10 bg-transparent text-right font-bold text-gold-400 text-xs outline-none">
-                    </div>
-                </div>
-
-                <!-- <div class="mt-3">
-                    <label class="cyber-checkbox-wrapper w-full group">
-                        <input type="checkbox" id="cbAutoCutMain" checked disabled> <div class="cyber-gear group-hover:animate-spin-slow"></div>
-                        <span class="cyber-label">Chế độ Auto Cut (Tự động cắt & Ghi đè)</span>
-                    </label>
-                </div> -->
-
-                <div class="flex gap-2">
-                    <button id="btnRetry" onclick="retrySelected()" disabled class="hidden flex-1 bg-orange-600 hover:bg-orange-500 text-white py-2 rounded font-bold text-xs">Retry (<span id="selectedCount">0</span>)</button>
-                    <button id="btnPause" onclick="pauseBot()" class="hidden flex-1 bg-yellow-600 text-white py-2 rounded font-bold text-xs">Pause</button>
-                    <button id="btnResume" onclick="resumeBot()" class="hidden flex-1 bg-green-600 text-white py-2 rounded font-bold text-xs">Resume</button>
-                    <button id="btnStop" onclick="stopBot()" class="hidden w-1/3 bg-red-600 text-white py-2 rounded font-bold text-xs">Stop</button>
-                    <button id="btnRun" onclick="runBot()" disabled class="btn-action flex-1 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-700 disabled:text-slate-500 text-white py-2.5 rounded shadow-lg font-bold text-sm tracking-wide transition">▶ START</button>
-                </div>
-            </div>
-        </aside>
-
-        <main class="flex-1 flex flex-col bg-navy-950 relative">
-            <div class="h-12 border-b border-white/5 flex justify-between items-center px-4 bg-navy-900/30">
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">PROJECT:</span>
-                    <span id="currentProject" class="font-mono text-gold-400 font-bold text-sm">---</span>
-                    
-                    <div id="finishActions" class="flex items-center gap-3 ml-6 opacity-70 hover:opacity-100 transition-all duration-300">
-                        <button onclick="openCurrentFolder()" title="Mở thư mục kết quả" class="p-2 hover:bg-white/10 rounded-lg text-emerald-400 hover:text-emerald-300 transition transform hover:scale-110">
-                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
+            <!-- Right Task Area -->
+            <div class="flex-1 flex flex-col bg-slate-950 min-w-0">
+                <!-- Action Toolbar -->
+                <div class="px-4 py-2.5 border-b border-slate-800 bg-slate-900/40 flex flex-wrap items-center justify-between gap-2">
+                    <div id="finishActions" class="flex flex-wrap items-center gap-2">
+                        <button onclick="openCurrentFolder()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-medium border border-slate-700 transition">
+                            📂 Mở thư mục
                         </button>
-                        <button onclick="openAutoCutModal()" title="Cắt Watermark" class="p-2 hover:bg-white/10 rounded-lg text-pink-400 hover:text-pink-300 transition transform hover:scale-110">
-                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" /></svg>
+                        <button onclick="openAutoCutModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-pink-400 text-xs font-medium border border-slate-700 transition">
+                            ✂️ Quét & Cắt WM
                         </button>
-                        <button onclick="handleCheckStatus()" title="Kiểm tra trạng thái file" class="p-2 hover:bg-white/10 rounded-lg text-blue-400 hover:text-blue-300 transition transform hover:scale-110">
-                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        <button onclick="handleCheckStatus()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-400 text-xs font-medium border border-slate-700 transition">
+                            ✅ Kiểm tra MP3
                         </button>
-                        <button onclick="openReportModal()" title="Xem Báo cáo & Sửa lỗi" class="p-2 hover:bg-white/10 rounded-lg text-violet-400 hover:text-violet-300 transition transform hover:scale-110">
-                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        <button onclick="openReportModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-violet-400 text-xs font-medium border border-slate-700 transition">
+                            📋 Báo cáo & Đổi Acc
                         </button>
                     </div>
 
-                    <div class="w-px h-3 bg-white/10"></div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Queue</span>
-                        <span id="statQueue" class="font-mono text-sm font-bold text-pink-400 drop-shadow-[0_0_5px_rgba(236,72,153,0.5)] transition-all">0</span>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Xong</span>
+                        <span class="flex items-center gap-1.5 text-amber-400"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Đang chạy</span>
+                        <span class="flex items-center gap-1.5 text-rose-400"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Lỗi</span>
                     </div>
                 </div>
 
-                <div class="flex gap-3 text-[10px] font-bold">
-                     <span class="flex items-center gap-1 text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>OK</span>
-                     <span class="flex items-center gap-1 text-red-400"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Fail</span>
-                     <span class="flex items-center gap-1 text-yellow-500"><span class="w-1.5 h-1.5 rounded-full bg-yellow-500 animate-pulse"></span>Run</span>
-                </div>
-            </div>
-
-            <div class="flex-1 overflow-hidden relative bg-navy-950">
-                <div class="absolute inset-0 overflow-auto custom-scrollbar">
+                <!-- Task Table -->
+                <div class="flex-1 overflow-auto">
                     <table class="w-full text-left border-collapse">
-                        <thead class="bg-navy-900/90 text-slate-400 text-[11px] sticky top-0 z-10 backdrop-blur-sm shadow-sm font-semibold uppercase tracking-wider">
+                        <thead class="bg-slate-900 text-slate-400 text-xs sticky top-0 z-10 border-b border-slate-800">
                             <tr>
-                                <th class="p-3 w-12 text-center border-b border-white/5">#</th>
-                                <th class="p-3 border-b border-white/5">Tên File</th>
-                                <th class="p-3 border-b border-white/5">Tài khoản</th>
-                                <th class="p-3 w-32 border-b border-white/5">Trạng thái</th>
-                                <th class="p-3 border-b border-white/5">Message</th>
-                                <th class="p-3 w-12 text-center border-b border-white/5">
-                                    <input type="checkbox" onchange="toggleAllTasks(this)" class="cursor-pointer rounded border-slate-600 bg-slate-800 text-gold-500 focus:ring-0">
+                                <th class="py-3 px-3 w-12 text-center">#</th>
+                                <th class="py-3 px-3">Tên File</th>
+                                <th class="py-3 px-3">Tài khoản</th>
+                                <th class="py-3 px-3 w-28">Trạng thái</th>
+                                <th class="py-3 px-3">Chi tiết</th>
+                                <th class="py-3 px-3 w-12 text-center">
+                                    <input type="checkbox" onchange="toggleAllTasks(this)" class="cursor-pointer rounded border-slate-600 bg-slate-800">
                                 </th>
                             </tr>
                         </thead>
-                        <tbody id="taskTableBody" class="text-xs text-slate-300 divide-y divide-white/5 font-mono">
-                             <tr><td colspan="6" class="p-10 text-center text-slate-600 italic">
-                                <div class="flex flex-col items-center gap-2">
-                                    <svg class="w-8 h-8 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
-                                    <span>Workspace Ready. Waiting for data...</span>
-                                </div>
-                             </td></tr>
+                        <tbody id="taskTableBody" class="text-xs text-slate-300 divide-y divide-slate-800/70 font-mono">
+                            <tr>
+                                <td colspan="6" class="py-16 text-center text-slate-500 font-sans">
+                                    <div class="text-2xl mb-2">🎙️</div>
+                                    <p class="font-medium text-slate-400">Chưa có dữ liệu chạy</p>
+                                    <p class="text-xs text-slate-500 mt-1">Hãy tải file Word ở cột bên trái hoặc mở một Project cũ để bắt đầu.</p>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
             </div>
-        </main>
-    </div>
+        </section>
 
-    <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3 pointer-events-none">
-        
-        <div id="terminalPanel" class="hidden pointer-events-auto w-[500px] h-80 bg-[#050505] border-2 border-amber-500/50 flex flex-col relative shadow-[0_0_40px_rgba(245,158,11,0.2)] overflow-hidden transition-all duration-300 group">
-            
-            <div class="absolute top-0 left-0 w-full h-1 bg-[repeating-linear-gradient(45deg,#f59e0b,#f59e0b_10px,#000_10px,#000_20px)] opacity-50"></div>
-            
-            <div class="absolute -top-[2px] -left-[2px] w-4 h-4 border-t-4 border-l-4 border-amber-500 z-20"></div>
-            <div class="absolute -bottom-[2px] -right-[2px] w-4 h-4 border-b-4 border-r-4 border-amber-500 z-20"></div>
-            
-            <div class="h-10 bg-[#111] border-b border-amber-500/30 flex justify-between items-center px-3 shrink-0 relative z-10">
+        <!-- VIEW 2: QUẢN LÝ TÀI KHOẢN VBEE -->
+        <section id="view-accounts" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-950 p-5 gap-4">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 shrink-0">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400">Tổng tài khoản</div>
+                        <div id="accMgrTotal" class="text-2xl font-bold font-mono text-white mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center text-lg">👥</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400">Sẵn sàng hôm nay</div>
+                        <div id="accMgrAvail" class="text-2xl font-bold font-mono text-emerald-400 mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-lg">✅</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400">Đã dùng hôm nay</div>
+                        <div id="accMgrUsed" class="text-2xl font-bold font-mono text-rose-400 mt-1">0</div>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center text-lg">⏳</div>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center gap-3 shrink-0">
+                <div class="relative flex-1 min-w-[200px]">
+                    <input type="text" id="accSearchInput" oninput="onAccountSearchInput()" placeholder="🔍 Tìm kiếm theo email..." class="input-dark w-full px-3 py-2 rounded-lg text-xs">
+                </div>
+
+                <select id="accStatusFilter" onchange="onAccountFilterChange()" class="input-dark px-3 py-2 rounded-lg text-xs">
+                    <option value="all">Tất cả trạng thái</option>
+                    <option value="available">Sẵn sàng</option>
+                    <option value="used">Đã dùng hôm nay</option>
+                </select>
+
+                <select id="accPageSize" onchange="onAccountPageSizeChange()" class="input-dark px-3 py-2 rounded-lg text-xs">
+                    <option value="10">10 dòng / trang</option>
+                    <option value="20" selected>20 dòng / trang</option>
+                    <option value="50">50 dòng / trang</option>
+                    <option value="100">100 dòng / trang</option>
+                </select>
+
+                <div class="flex items-center gap-2 ml-auto">
+                    <button onclick="openAddAccountModal()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+                        + Thêm tài khoản
+                    </button>
+                    <button id="btnBulkDeleteAcc" onclick="deleteSelectedAccounts()" disabled class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-semibold transition">
+                        🗑️ Xóa đã chọn (<span id="accSelectedCount">0</span>)
+                    </button>
+                    <button onclick="resetUsedFromManager()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-xs font-medium transition" title="Đưa tất cả tài khoản đã dùng hôm nay về trạng thái sẵn sàng">
+                        ♻️ Reset đã dùng
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bulk Selection Banner -->
+            <div id="accSelectionBanner" class="hidden bg-blue-950/50 border border-blue-500/30 rounded-lg px-4 py-2 flex items-center justify-between text-xs shrink-0">
+                <span class="text-blue-200">
+                    Đang chọn <b id="accBannerCount" class="text-white">0</b> tài khoản (có thể chọn qua nhiều trang).
+                </span>
+                <div class="flex items-center gap-3">
+                    <button onclick="clearAccountSelection()" class="text-slate-300 hover:text-white underline">Bỏ chọn tất cả</button>
+                    <button onclick="deleteSelectedAccounts()" class="px-3 py-1 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold">Xóa các tài khoản này</button>
+                </div>
+            </div>
+
+            <!-- Accounts Table -->
+            <div class="flex-1 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col min-h-0">
+                <div class="flex-1 overflow-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-800/80 text-slate-300 text-xs sticky top-0 z-10 border-b border-slate-700">
+                            <tr>
+                                <th class="py-3 px-3 w-10 text-center">
+                                    <input type="checkbox" id="accSelectAllPage" onchange="toggleSelectAllPage(this)" class="cursor-pointer rounded border-slate-600 bg-slate-900">
+                                </th>
+                                <th class="py-3 px-3 w-14 text-center">#</th>
+                                <th class="py-3 px-3">Email tài khoản</th>
+                                <th class="py-3 px-3">Mật khẩu</th>
+                                <th class="py-3 px-3">App Password</th>
+                                <th class="py-3 px-3 w-32">Trạng thái</th>
+                                <th class="py-3 px-3 w-32 text-right">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="accManagerTableBody" class="text-xs divide-y divide-slate-800">
+                            <tr>
+                                <td colspan="7" class="py-12 text-center text-slate-500">Đang tải danh sách tài khoản...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Footer -->
+                <div class="px-4 py-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                    <div id="accPaginationInfo" class="text-xs text-slate-400">
+                        Hiển thị 0 / 0 tài khoản
+                    </div>
+                    <div id="accPaginationControls" class="flex items-center gap-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: NỐI FILE MP3 -->
+        <section id="view-merge" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-950 p-5 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <div>
+                        <h3 class="font-semibold text-white text-sm">🎵 Nối file MP3 thành 1 file hoàn chỉnh</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Kéo thả để sắp xếp thứ tự các đoạn MP3, tích chọn file cần ghép rồi bấm Nối file.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select id="mergeProjectSelect" onchange="onMergeProjectSelectChange()" class="input-dark px-3 py-2 rounded-lg text-xs min-w-[220px]">
+                        <option value="">-- Chọn Project --</option>
+                    </select>
+                    <button onclick="reloadMergeList()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+                        🔄 Làm mới
+                    </button>
+                    <button onclick="executeMerge()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+                        🔗 Nối file đã chọn
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 bg-slate-900 border border-slate-800 rounded-xl overflow-y-auto p-4">
+                <div id="mergeListContainer" class="space-y-2 max-w-4xl mx-auto">
+                    <div class="text-center text-slate-500 py-16 text-xs">
+                        Vui lòng chọn một Project ở phía trên để tải danh sách file MP3.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: PROJECT CŨ -->
+        <section id="view-projects" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-950 p-5 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div>
+                    <h3 class="font-semibold text-white text-sm">📂 Danh sách Project đã tạo</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Chọn một Project để mở lại vào màn hình Chuyển giọng.</p>
+                </div>
                 <div class="flex items-center gap-2">
-                    <div class="w-2 h-2 bg-amber-500 animate-pulse"></div>
-                    <span class="text-amber-500 font-bold font-mono text-xs tracking-[0.2em] uppercase text-shadow-amber">
-                        SYSTEM_LOGS_V3.0
-                    </span>
-                </div>
-                
-                <div class="flex items-center gap-1">
-                    <button onclick="document.getElementById('logContent').innerHTML=''" class="px-2 py-1 text-[9px] font-mono text-amber-700 hover:text-amber-400 border border-transparent hover:border-amber-500/30 transition uppercase">
-                        [ Clear Buffer ]
-                    </button>
-                    <button onclick="toggleTerminal()" class="w-6 h-6 flex items-center justify-center text-amber-600 hover:text-white hover:bg-amber-600/20 transition rounded-sm">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
-                    </button>
+                    <input type="text" id="projectSearchInput" oninput="filterProjectsView()" placeholder="🔍 Tìm tên project..." class="input-dark px-3 py-2 rounded-lg text-xs w-60">
+                    <button onclick="loadProjectsView()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700">🔄 Làm mới</button>
                 </div>
             </div>
 
-            <div class="flex-1 relative bg-black/80 overflow-hidden">
-                <div class="absolute inset-0 opacity-10" style="background-image: linear-gradient(#f59e0b 1px, transparent 1px); background-size: 100% 20px;"></div>
-                
-                <div id="logContent" class="absolute inset-0 p-3 overflow-y-auto font-mono text-[11px] text-amber-500/80 space-y-1 custom-scrollbar-amber shadow-inner">
-                    <div class="text-amber-900/50 italic">>> Initializing interface...</div>
-                    <div class="text-amber-900/50 italic">>> Waiting for command input...</div>
+            <div class="flex-1 bg-slate-900 border border-slate-800 rounded-xl overflow-y-auto p-4">
+                <div id="projectListPage" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 5: NHẬT KÝ HỆ THỐNG -->
+        <section id="view-logs" class="hidden flex-1 flex flex-col overflow-hidden bg-slate-950 p-5 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-semibold text-white text-sm">📜 Nhật ký chạy & Lịch sử Reset tài khoản</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Theo dõi chi tiết kết quả xử lý của từng Project và các lần reset acc.</p>
                 </div>
+                <button onclick="loadServerLogs()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs border border-slate-700">
+                    🔄 Tải lại log
+                </button>
             </div>
 
-            <div class="h-6 bg-[#0a0a0a] border-t border-amber-500/20 flex items-center px-2 justify-between">
-                <div class="flex gap-1">
-                    <span class="w-1 h-3 bg-amber-900"></span>
-                    <span class="w-1 h-3 bg-amber-800"></span>
-                    <span class="w-1 h-3 bg-amber-600"></span>
-                    <span class="w-1 h-3 bg-amber-500 animate-pulse"></span>
-                </div>
-                <span class="text-[9px] text-amber-700 font-mono">STATUS: ONLINE</span>
-            </div>
-        </div>
-        
-        <button onclick="toggleTerminal()" class="pointer-events-auto group relative flex items-center justify-center bg-black/80 backdrop-blur border border-amber-500/40 w-12 h-12 rounded-full hover:w-32 transition-all duration-300 shadow-[0_0_20px_rgba(245,158,11,0.2)] overflow-hidden">
-            <div class="absolute inset-0 flex items-center justify-center group-hover:translate-x-[-30px] transition-transform duration-300">
-                <svg class="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3" /></svg>
-            </div>
-            
-            <span class="absolute translate-x-[50px] opacity-0 group-hover:translate-x-[10px] group-hover:opacity-100 transition-all duration-300 text-[10px] font-bold text-amber-400 font-mono uppercase tracking-wider">
-                TERMINAL
-            </span>
-
-            <div class="absolute inset-0 border-2 border-amber-500/20 rounded-full border-t-amber-500 animate-spin" style="animation-duration: 3s;"></div>
-        </button>
+            <div id="serverLogContainer" class="flex-1 overflow-y-auto pr-1"></div>
+        </section>
     </div>
 
-    <div id="projectModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50">
-        <div class="glass-panel bg-navy-900 rounded-lg w-96 border border-white/10 p-5 shadow-2xl">
-            <h3 class="text-lg font-serif font-bold text-gold-400 mb-4 border-b border-white/10 pb-2">📂 Project Cũ</h3>
-            <div id="projectList" class="overflow-y-auto space-y-1 max-h-[60vh] custom-scrollbar pr-1 mb-4"></div>
-            <button onclick="document.getElementById('projectModal').classList.add('hidden')" class="w-full py-2 bg-slate-700 hover:bg-slate-600 rounded text-xs text-white">Đóng</button>
+    <!-- LIVE TERMINAL PANEL (Floating Drawer) -->
+    <div id="terminalPanel" class="hidden fixed bottom-4 right-4 z-40 w-[480px] max-w-[90vw] h-72 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+        <div class="h-10 bg-slate-900 border-b border-slate-800 px-3 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-2 text-xs font-semibold text-amber-400">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span>Log trực tiếp (Terminal)</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="document.getElementById('logContent').innerHTML=''" class="text-[11px] text-slate-400 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800">Xóa log</button>
+                <button onclick="toggleTerminal()" class="text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800">✕</button>
+            </div>
+        </div>
+        <div id="logContent" class="flex-1 p-3 overflow-y-auto font-mono text-[11px] text-slate-300 space-y-1">
+            <div class="text-slate-500 italic">&gt; Hệ thống đã sẵn sàng...</div>
         </div>
     </div>
 
-    <div id="editModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-50">
-        <div class="bg-navy-900 rounded-lg w-3/4 max-w-3xl border border-white/10 p-4 shadow-2xl flex flex-col h-[80vh]">
+    <!-- MODAL: THÊM TÀI KHOẢN VBEE (1 TÀI KHOẢN / NHIỀU DÒNG) -->
+    <div id="addAccountModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-semibold text-white text-sm">➕ Thêm tài khoản Vbee</h3>
+                <button onclick="closeAddAccountModal()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <!-- Mode Switch -->
+                <div class="grid grid-cols-2 bg-slate-800 p-1 rounded-lg">
+                    <button id="addAccTabSingle" onclick="switchAddAccountTab('single')" class="py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white transition">
+                        Thêm 1 tài khoản
+                    </button>
+                    <button id="addAccTabBulk" onclick="switchAddAccountTab('bulk')" class="py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition">
+                        Nhập nhiều tài khoản
+                    </button>
+                </div>
+
+                <!-- Single Form -->
+                <div id="addAccPanelSingle" class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Email <span class="text-rose-400">*</span></label>
+                        <input type="email" id="newAccEmail" placeholder="example@gmail.com" class="input-dark w-full px-3 py-2 rounded-lg text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Mật khẩu <span class="text-rose-400">*</span></label>
+                        <input type="text" id="newAccPassword" placeholder="Nhập mật khẩu tài khoản..." class="input-dark w-full px-3 py-2 rounded-lg text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">App Password (tùy chọn - dùng đọc OTP Gmail)</label>
+                        <input type="text" id="newAccAppPassword" placeholder="Để trống nếu không có" class="input-dark w-full px-3 py-2 rounded-lg text-xs">
+                    </div>
+                </div>
+
+                <!-- Bulk Form -->
+                <div id="addAccPanelBulk" class="hidden space-y-2">
+                    <label class="block text-xs text-slate-400">
+                        Dán danh sách mỗi dòng 1 tài khoản theo định dạng:
+                        <code class="text-blue-400">email,password</code> hoặc <code class="text-blue-400">email|password</code> hoặc <code class="text-blue-400">email,password,app_password</code>
+                    </label>
+                    <textarea id="bulkAccTextarea" oninput="updateBulkAccPreview()" rows="8" class="input-dark w-full p-3 rounded-lg text-xs font-mono leading-relaxed" placeholder="acc1@gmail.com,MatKhau123&#10;acc2@gmail.com|MatKhau456&#10;acc3@gmail.com,MatKhau789,app_pass_xyz"></textarea>
+                    <div class="text-xs text-slate-400">
+                        Nhận diện hợp lệ: <b id="bulkAccPreviewCount" class="text-emerald-400">0</b> tài khoản
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-950/60 border-t border-slate-800 flex justify-end gap-2">
+                <button onclick="closeAddAccountModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">Hủy</button>
+                <button id="btnSubmitAddAcc" onclick="submitAddAccount()" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Lưu tài khoản</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SỬA TÀI KHOẢN VBEE -->
+    <div id="editAccountModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="font-semibold text-white text-sm">✏️ Chỉnh sửa tài khoản</h3>
+                <button onclick="closeEditAccountModal()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div class="p-5 space-y-3">
+                <input type="hidden" id="editAccOriginalEmail">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Email <span class="text-rose-400">*</span></label>
+                    <input type="email" id="editAccEmail" class="input-dark w-full px-3 py-2 rounded-lg text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Mật khẩu <span class="text-rose-400">*</span></label>
+                    <input type="text" id="editAccPassword" class="input-dark w-full px-3 py-2 rounded-lg text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">App Password (tùy chọn)</label>
+                    <input type="text" id="editAccAppPassword" class="input-dark w-full px-3 py-2 rounded-lg text-xs">
+                </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-950/60 border-t border-slate-800 flex justify-end gap-2">
+                <button onclick="closeEditAccountModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Hủy</button>
+                <button onclick="submitEditAccount()" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CHỌN TÀI KHOẢN CHẠY / ĐỔI EMAIL -->
+    <div id="selectAccModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+        <div class="bg-slate-900 w-full max-w-5xl h-[82vh] border border-slate-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex justify-between items-center">
+                <div>
+                    <h3 class="text-base font-semibold text-white">✅ Chọn tài khoản chạy</h3>
+                    <p class="text-xs text-slate-400">Chọn thủ công các tài khoản sẵn sàng hoặc nhập số lượng để chọn nhanh.</p>
+                </div>
+                <button onclick="clearUsedAccs()" class="px-3 py-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-medium">
+                    ♻️ Reset acc đã dùng
+                </button>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-950/50 border-b border-slate-800 flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg">
+                    <span class="text-xs text-slate-400">Chọn nhanh:</span>
+                    <input type="number" id="autoSelectNum" placeholder="SL" class="w-14 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-amber-400 font-mono font-bold text-xs text-center outline-none">
+                    <button onclick="applyAutoSelect()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded text-xs font-semibold">Áp dụng</button>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs">
+                    <button onclick="selectAllAccs(true)" class="text-blue-400 hover:underline">Chọn tất cả sẵn sàng</button>
+                    <button onclick="selectAllAccs(false)" class="text-slate-400 hover:text-white hover:underline">Bỏ chọn</button>
+                </div>
+            </div>
+
+            <div id="accListContainer" class="flex-1 overflow-auto p-5 bg-slate-950/40"></div>
+
+            <div class="px-5 py-3 bg-slate-900 border-t border-slate-800 flex justify-between items-center">
+                <div class="text-xs text-slate-400">
+                    Đang chọn: <b id="modalSelectedCount" class="text-emerald-400 font-mono text-base ml-1">0</b> tài khoản
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="document.getElementById('selectAccModal').classList.add('hidden'); resetSelectAccModalUI();" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">Đóng</button>
+                    <button onclick="confirmSelectedAccs()" class="px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs">Xác nhận</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CHỈNH SỬA FILE CON -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 rounded-xl w-full max-w-3xl border border-slate-700 p-5 shadow-2xl flex flex-col h-[80vh]">
             <div class="flex justify-between items-center mb-3">
-                <h3 class="text-base font-bold text-blue-400">Chỉnh sửa nội dung</h3>
-                <div class="text-xs text-slate-500 font-mono" id="modalFileName">file.docx</div>
+                <h3 class="text-sm font-semibold text-white">✏️ Chỉnh sửa nội dung file</h3>
+                <div class="text-xs text-slate-400 font-mono" id="modalFileName">file.docx</div>
             </div>
-            <textarea id="modalEditor" class="flex-1 bg-black/50 text-slate-300 p-4 text-xs rounded border border-white/10 focus:border-blue-500 outline-none font-mono custom-scrollbar resize-none"></textarea>
+            <textarea id="modalEditor" class="input-dark flex-1 p-3 text-xs rounded-lg font-mono resize-none"></textarea>
             <div class="flex justify-end gap-2 mt-4">
-                <button onclick="closeModal()" class="px-4 py-2 bg-slate-700 rounded hover:bg-slate-600 text-xs">Hủy</button>
-                <button onclick="saveFileContent()" class="px-6 py-2 bg-blue-600 rounded hover:bg-blue-500 text-white font-bold text-xs shadow">Lưu lại</button>
+                <button onclick="closeModal()" class="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700 text-xs">Hủy</button>
+                <button onclick="saveFileContent()" class="px-5 py-2 bg-blue-600 rounded-lg hover:bg-blue-500 text-white font-semibold text-xs">Lưu thay đổi</button>
             </div>
         </div>
     </div>
 
-    <div id="logModal" class="hidden fixed inset-0 z-50 flex items-center justify-center mech-overlay">
-        
-        <div id="mechFrame" class="mech-frame relative w-[90%] h-[85%] max-w-6xl flex flex-col rounded-sm">
-            
-            <div class="mech-bar mb-top"></div>
-            <div class="mech-bar mb-right"></div>
-            <div class="mech-bar mb-bottom"></div>
-            <div class="mech-bar mb-left"></div>
-
-            <div class="h-14 bg-[#0a101f] border-b border-cyan-900/30 flex justify-between items-center px-6 shrink-0 relative z-10">
-                <div class="flex items-center gap-4">
-                    <div class="w-10 h-10 bg-cyan-900/10 border border-cyan-500/30 flex items-center justify-center shadow-[0_0_10px_rgba(6,182,212,0.2)]">
-                        <svg class="w-5 h-5 text-cyan-400 animate-spin-slow" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-bold font-mono text-cyan-100 tracking-[0.2em] uppercase text-shadow-holo">SERVER LOGS</h3>
-                        <div class="flex gap-3 text-[9px] font-mono text-cyan-600">
-                            <span>DATA_CORE_V2</span>
-                            <span class="text-emerald-500 animate-pulse">● LIVE STREAM</span>
-                        </div>
-                    </div>
-                </div>
-
-                <button onclick="closeLogModal()" class="group px-4 py-2 bg-red-900/10 hover:bg-red-900/30 border border-red-900/30 hover:border-red-500 transition-all clip-path-slant">
-                    <span class="font-mono text-[10px] text-red-400 group-hover:text-red-200 font-bold tracking-wider">CLOSE [ESC]</span>
-                </button>
-            </div>
-
-            <div class="flex-1 overflow-hidden relative bg-[#050910]">
-                <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: linear-gradient(rgba(6,182,212,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.1) 1px, transparent 1px); background-size: 20px 20px;"></div>
-                
-                <div id="serverLogContainer" class="absolute inset-0 p-6 overflow-y-auto mech-scroll space-y-2">
-                    </div>
-            </div>
-
-            <div class="h-8 bg-[#0a101f] border-t border-cyan-900/30 flex justify-between items-center px-4 shrink-0 text-[10px] font-mono text-slate-500">
-                <div>Process ID: <span class="text-cyan-600">8942-XF</span></div>
-                <div class="flex items-center gap-2">
-                    <span>SECURITY: AES-256</span>
-                    <div class="w-16 h-1 bg-gray-800 rounded-full overflow-hidden">
-                        <div class="h-full bg-cyan-500 animate-pulse w-2/3"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="selectAccModal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-md flex items-center justify-center z-[100]">
-    
-        <div class="cyber-deploy-anim relative bg-[#050b14] w-[85%] h-[85%] border border-emerald-500/30 shadow-[0_0_50px_rgba(16,185,129,0.15)] flex flex-col overflow-hidden max-w-6xl group">
-            
-            <div class="tech-corner tc-tl"></div>
-            <div class="tech-corner tc-tr"></div>
-            <div class="tech-corner tc-bl"></div>
-            <div class="tech-corner tc-br"></div>
-            
-            <div class="absolute inset-0 cyber-grid-bg pointer-events-none opacity-30"></div>
-            
-            <div class="absolute left-0 w-full h-[2px] bg-emerald-400/50 shadow-[0_0_10px_#34d399] z-0 pointer-events-none" style="animation: scan-line 3s linear infinite;"></div>
-
-            <div class="cyber-content-delay relative z-10 flex justify-between items-center px-6 py-4 border-b border-emerald-500/20 bg-[#050b14]/90">
+    <!-- MODAL: QUÉT & CẮT WATERMARK -->
+    <div id="cutModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 rounded-xl w-full max-w-5xl h-[85vh] border border-slate-700 flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-slate-800/80 px-5 py-3 border-b border-slate-700 flex justify-between items-center">
+                <h3 class="text-sm font-semibold text-pink-400">✂️ Quét & Cắt Watermark tự động</h3>
                 <div class="flex items-center gap-3">
-                    <div class="w-2 h-8 bg-emerald-500 shadow-[0_0_10px_#10b981]"></div>
-                    <div>
-                        <h3 class="text-xl font-bold font-mono text-emerald-400 tracking-widest uppercase flex items-center gap-2 text-shadow-glow">
-                            Access Control Matrix
-                        </h3>
-                        <div class="text-[10px] text-emerald-600/70 font-mono tracking-[0.3em]">SECURE CONNECTION // AUTH_V4</div>
-                    </div>
-                </div>
-                
-                <button onclick="clearUsedAccs()" class="group relative px-4 py-2 overflow-hidden border border-red-900/50 bg-red-950/20 hover:bg-red-900/40 transition">
-                    <span class="absolute top-0 left-0 w-1 h-1 bg-red-500 transition-all group-hover:w-full group-hover:h-[1px]"></span>
-                    <span class="absolute bottom-0 right-0 w-1 h-1 bg-red-500 transition-all group-hover:w-full group-hover:h-[1px]"></span>
-                    <div class="flex items-center gap-2 text-red-400 text-xs font-bold font-mono uppercase">
-                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                        Flush Cache & Backup
-                    </div>
-                </button>
-            </div>
-            
-            <div class="cyber-content-delay relative z-10 px-6 py-3 bg-[#0a1525] border-b border-white/5 flex items-center gap-4">
-                <div class="flex items-center gap-2 bg-black/40 border border-emerald-500/30 px-3 py-1.5 rounded-sm">
-                    <span class="text-[10px] text-emerald-600 font-mono uppercase">Batch Select:</span>
-                    <input type="number" id="autoSelectNum" placeholder="QTY" class="w-16 bg-transparent text-emerald-300 font-mono font-bold text-sm outline-none placeholder-emerald-900/50 text-center">
-                    <button onclick="applyAutoSelect()" class="text-emerald-400 hover:text-white hover:bg-emerald-500/20 px-2 py-0.5 rounded transition text-xs font-bold">EXECUTE</button>
-                </div>
-
-                <div class="h-6 w-px bg-emerald-500/20 mx-2"></div>
-
-                <div class="flex gap-4 font-mono text-xs">
-                    <button onclick="selectAllAccs(true)" class="flex items-center gap-1 text-blue-400 hover:text-blue-300 transition hover:underline decoration-blue-500/50 underline-offset-4">
-                        <span>[+]</span> SELECT ALL
-                    </button>
-                    <button onclick="selectAllAccs(false)" class="flex items-center gap-1 text-slate-500 hover:text-slate-300 transition hover:underline decoration-slate-500/50 underline-offset-4">
-                        <span>[-]</span> DESELECT
-                    </button>
-                </div>
-                
-                <div class="ml-auto text-xs font-mono text-emerald-600/50">
-                    STATUS: <span class="text-emerald-400 animate-pulse">WAITING_INPUT</span>
-                </div>
-            </div>
-
-            <div id="accListContainer" class="cyber-content-delay relative z-10 flex-1 overflow-auto p-6 bg-black/20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start tech-scrollbar">
-                </div>
-
-            <div class="cyber-content-delay relative z-10 px-6 py-4 bg-[#050b14] border-t border-emerald-500/20 flex justify-between items-center">
-                <div class="flex items-center gap-3">
-                    <div class="text-[10px] text-slate-500 font-mono uppercase tracking-widest">Selected Units</div>
-                    <div class="bg-emerald-900/20 border border-emerald-500/50 px-3 py-1">
-                        <span id="modalSelectedCount" class="text-xl font-bold font-mono text-emerald-400 drop-shadow-[0_0_5px_rgba(52,211,153,0.8)]">0</span>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <button onclick="document.getElementById('selectAccModal').classList.add('hidden')" class="px-6 py-2.5 text-xs font-bold text-slate-400 hover:text-white bg-transparent hover:bg-white/5 border border-transparent hover:border-white/10 transition uppercase tracking-wider">
-                        Abort
-                    </button>
-                    
-                    <button onclick="confirmSelectedAccs()" class="relative group overflow-hidden px-8 py-2.5 bg-emerald-600 hover:bg-emerald-500 transition-all clip-path-slant">
-                        <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPC9zdmc+')] opacity-30"></div>
-                        <div class="absolute -inset-full top-0 block h-full w-1/2 -skew-x-12 bg-gradient-to-r from-transparent to-white opacity-20 group-hover:animate-shine"></div>
-                        <span class="relative font-bold text-black text-xs uppercase tracking-widest flex items-center gap-2">
-                            Accept <span class="text-[10px]">>></span>
-                        </span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="cutModal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-50">
-        <div class="bg-navy-900 rounded-lg w-5/6 h-5/6 border border-white/10 flex flex-col shadow-2xl overflow-hidden">
-            <div class="bg-navy-800 px-4 py-3 border-b border-white/10 flex justify-between items-center">
-                <h3 class="text-sm font-bold text-pink-400 flex items-center gap-2">🕵️‍♀️ Auto Scan Watermark</h3>
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] text-slate-400">Luồng AI:</span>
-                    <input type="number" id="aiWorkerLimit" value="2" min="1" max="5" onchange="updateAiLimit()" class="w-10 bg-black/30 text-center text-xs text-white border border-slate-600 rounded">
-                    <button onclick="document.getElementById('cutModal').classList.add('hidden')" class="ml-2 text-slate-400 hover:text-white">✕</button>
+                    <label class="flex items-center gap-2 text-xs text-slate-300">
+                        <span>Luồng AI:</span>
+                        <input type="number" id="aiWorkerLimit" value="2" min="1" max="5" onchange="updateAiLimit()" class="w-12 bg-slate-950 text-center text-xs text-white border border-slate-600 rounded py-1">
+                    </label>
+                    <button onclick="document.getElementById('cutModal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
                 </div>
             </div>
 
             <div class="flex-1 overflow-hidden flex flex-col p-4 relative">
-                 <div id="cutStartScreen" class="absolute inset-0 flex flex-col items-center justify-center text-center space-y-4 bg-navy-900 z-10">
-                    <div class="text-5xl animate-bounce">🕵️‍♀️</div>
-                    <p class="text-slate-400 text-xs">Hệ thống sẽ dùng AI quét đoạn cuối của tất cả file MP3.</p>
-                    <button onclick="runScanWatermark()" class="bg-pink-700 hover:bg-pink-600 text-white px-6 py-2 rounded font-bold text-xs shadow-lg transition flex items-center gap-2">🚀 Bắt đầu Quét</button>
-                    <p id="scanStatus" class="text-yellow-500 text-[10px] animate-pulse hidden">Đang xử lý...</p>
+                <div id="cutStartScreen" class="absolute inset-0 flex flex-col items-center justify-center text-center space-y-3 bg-slate-900 z-10">
+                    <div class="text-4xl">✂️</div>
+                    <p class="text-slate-400 text-xs">Hệ thống sẽ dùng AI quét đoạn cuối của tất cả file MP3 để phát hiện Watermark.</p>
+                    <button onclick="runScanWatermark()" class="bg-pink-600 hover:bg-pink-500 text-white px-5 py-2 rounded-lg font-semibold text-xs">Bắt đầu quét</button>
+                    <p id="scanStatus" class="text-amber-400 text-xs animate-pulse hidden">Đang xử lý...</p>
                 </div>
 
                 <div id="cutResultScreen" class="hidden flex flex-col h-full min-h-0">
-                    <div class="flex justify-between items-center mb-2">
-                        <span class="text-xs text-slate-400"><b id="scanCountInfo" class="text-white">0</b></span>
+                    <div class="mb-2 text-xs text-slate-400">
+                        <b id="scanCountInfo" class="text-white">0</b>
                     </div>
-                    <div class="flex-1 overflow-auto border border-white/5 rounded bg-black/30 custom-scrollbar">
+                    <div class="flex-1 overflow-auto border border-slate-800 rounded-lg bg-slate-950">
                         <table class="w-full text-left border-collapse table-fixed">
-                            <thead class="bg-navy-800 text-slate-400 text-[10px] sticky top-0 z-10">
+                            <thead class="bg-slate-800 text-slate-300 text-xs sticky top-0 z-10">
                                 <tr>
-                                    <th class="p-2 w-10 text-center"><input type="checkbox" onchange="toggleAllCut(this)"></th>
-                                    <th class="p-2 w-1/4">File</th> 
-                                    <th class="p-2 w-20">Time</th>
-                                    <th class="p-2">Content</th>
+                                    <th class="p-2.5 w-10 text-center"><input type="checkbox" onchange="toggleAllCut(this)"></th>
+                                    <th class="p-2.5 w-1/4">Tên File</th>
+                                    <th class="p-2.5 w-24 text-center">Mốc cắt</th>
+                                    <th class="p-2.5">Nội dung nhận diện</th>
                                 </tr>
                             </thead>
-                            <tbody id="cutTableBody" class="text-[11px] text-slate-300 divide-y divide-white/5"></tbody>
+                            <tbody id="cutTableBody" class="text-xs text-slate-300 divide-y divide-slate-800"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <div id="cutFooter" class="bg-navy-800 p-3 border-t border-white/10 flex justify-between gap-2 hidden">
+            <div id="cutFooter" class="bg-slate-800/80 px-5 py-3 border-t border-slate-700 flex justify-between gap-2 hidden">
                 <div class="flex gap-2">
-                    <button onclick="refreshScanTable()" class="bg-slate-700 text-white px-3 py-2 rounded text-xs">🔄 Refresh</button>
-                    <button id="btnScanSelected" onclick="runScanSelected()" class="bg-blue-700 text-white px-4 py-2 rounded font-bold text-xs">Scan Bổ Sung</button>
+                    <button onclick="refreshScanTable()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-lg text-xs">🔄 Làm mới</button>
+                    <button id="btnScanSelected" onclick="runScanSelected()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-semibold text-xs">Quét bổ sung</button>
                 </div>
-                <button onclick="executeCutAction()" class="bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded font-bold text-xs shadow flex items-center gap-2">✂️ CẮT FILE ĐÃ CHỌN</button>
+                <button onclick="executeCutAction()" class="bg-rose-600 hover:bg-rose-500 text-white px-5 py-2 rounded-lg font-semibold text-xs">✂️ Cắt các file đã chọn</button>
             </div>
         </div>
     </div>
 
-    <div id="reportModal" class="hidden fixed inset-0 bg-[#020617]/95 backdrop-blur-md flex items-center justify-center z-50">
-    
-        <div class="storm-anim relative bg-[#090b15] w-[80%] h-[80%] border-2 border-violet-500/50 flex flex-col shadow-[0_0_60px_rgba(139,92,246,0.2)] overflow-hidden group max-w-5xl electric-glow rounded-sm">
-            
-            <div class="absolute top-0 right-0 w-64 h-64 bg-violet-600/10 blur-[80px] pointer-events-none"></div>
-            <div class="absolute bottom-0 left-0 w-64 h-64 bg-blue-600/10 blur-[80px] pointer-events-none"></div>
-            
-            <div class="absolute top-4 right-4 w-20 h-20 border-t-2 border-r-2 border-violet-500/30 rounded-tr-xl pointer-events-none"></div>
-            <div class="absolute bottom-4 left-4 w-20 h-20 border-b-2 border-l-2 border-violet-500/30 rounded-bl-xl pointer-events-none"></div>
-
-            <div class="relative z-10 bg-[#0f172a] p-0 flex justify-between items-stretch border-b border-violet-500/30 h-14 shrink-0">
-                <div class="flex items-center px-6 gap-3 bg-gradient-to-r from-violet-900/20 to-transparent">
-                    <div class="w-2 h-2 bg-violet-400 rounded-full animate-ping"></div>
-                    <div>
-                        <h3 class="text-lg font-bold font-mono text-violet-300 tracking-wider uppercase drop-shadow-[0_0_5px_#8b5cf6]" style="animation: text-flicker 3s infinite;">
-                            System Diagnostics
-                        </h3>
-                        <div class="text-[9px] text-violet-500/70 font-mono tracking-[0.2em] uppercase">Email Repair Protocol // v2.1</div>
-                    </div>
+    <!-- MODAL: BÁO CÁO & ĐỔI EMAIL -->
+    <div id="reportModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-slate-900 w-full max-w-4xl h-[80vh] border border-slate-700 rounded-xl flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-slate-800/80 border-b border-slate-700 flex justify-between items-center">
+                <div>
+                    <h3 class="text-sm font-semibold text-white">📋 Báo cáo Project & Đổi tài khoản</h3>
+                    <p class="text-xs text-slate-400">Nhấn vào email của file bị lỗi để gán sang tài khoản khác rồi chạy lại.</p>
                 </div>
-
-                <button onclick="document.getElementById('reportModal').classList.add('hidden')" class="w-16 h-full bg-slate-900 hover:bg-red-900/80 border-l border-violet-500/30 flex items-center justify-center group transition-colors">
-                    <svg class="w-6 h-6 text-slate-500 group-hover:text-red-400 transition-transform group-hover:rotate-90 group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
+                <button onclick="document.getElementById('reportModal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
             </div>
 
-            <div class="relative z-10 flex items-center gap-6 px-6 py-2 bg-black/40 border-b border-white/5 text-[10px] font-mono uppercase text-slate-500">
-                <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 bg-green-500 shadow-[0_0_5px_#22c55e]"></span>
-                    <span class="text-green-500">Live Monitor</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 bg-yellow-500 animate-pulse"></span>
-                    <span>Latency: 24ms</span>
-                </div>
-                <div class="ml-auto text-violet-400">
-                    Mode: <span class="text-white font-bold">DEBUG_VIEW</span>
-                </div>
-            </div>
-
-            <div class="flex-1 overflow-auto bg-[#05050a] relative p-4 violet-scrollbar">
-                <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#8b5cf6 1px, transparent 1px); background-size: 20px 20px;"></div>
-
-                <table class="w-full text-left border-collapse relative z-10">
-                    <thead class="bg-violet-900/20 text-violet-300 text-[10px] font-mono uppercase tracking-wider sticky top-0 backdrop-blur-sm z-20 shadow-md">
+            <div class="flex-1 overflow-auto bg-slate-950 p-4 relative">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-800 text-slate-300 text-xs sticky top-0 z-10">
                         <tr>
-                            <th class="p-3 w-12 border-b border-violet-500/30">ID</th>
-                            <th class="p-3 border-b border-violet-500/30">Target File</th>
-                            <th class="p-3 w-32 border-b border-violet-500/30">Integrity</th> <th class="p-3 border-b border-violet-500/30">User_Account</th>
+                            <th class="p-3 w-12 text-center">#</th>
+                            <th class="p-3">Tên File</th>
+                            <th class="p-3 w-36">Trạng thái</th>
+                            <th class="p-3">Tài khoản gán</th>
                         </tr>
                     </thead>
-                    <tbody id="reportTableBody" class="text-xs text-slate-300 font-mono divide-y divide-violet-900/20">
-                        </tbody>
+                    <tbody id="reportTableBody" class="text-xs text-slate-300 font-mono divide-y divide-slate-800"></tbody>
                 </table>
-                
-                <div id="reportEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <svg class="w-16 h-16 text-violet-900/50 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                    <span class="text-violet-900/50 font-mono text-xs uppercase tracking-widest">No Anomalies Detected</span>
-                </div>
-            </div>
-
-            <div class="h-10 bg-[#0f172a] border-t border-violet-500/30 flex items-center px-4 shrink-0">
-                <span class="text-violet-500 text-xs font-mono mr-2">root@system:~$</span>
-                <span class="text-slate-400 text-xs font-mono typing-cursor">waiting for fix command...</span>
-                <span class="w-2 h-4 bg-violet-500 ml-1 animate-pulse"></span>
-            </div>
-
-        </div>
-    </div>
-
-    <div id="utilitiesPage" class="hidden-page bg-[#020617] relative overflow-hidden flex flex-col z-[100]">
-        
-        <div class="absolute inset-0 cyber-grid-bg opacity-20 pointer-events-none"></div>
-        
-        <div class="h-16 flex items-center justify-between px-6 border-b border-cyan-500/20 bg-[#0a1525]/90 relative z-10">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded border border-cyan-500/50 flex items-center justify-center bg-cyan-900/20 shadow-[0_0_15px_rgba(6,182,212,0.3)]">
-                    <svg class="w-6 h-6 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
-                </div>
-                <div>
-                    <h2 class="text-xl font-bold text-white tracking-widest font-mono uppercase">System Utilities</h2>
-                    <div class="text-[10px] text-cyan-500/70 font-mono">MODULE_ID: #UTL-99</div>
-                </div>
-            </div>
-            <button onclick="closeUtilitiesPage()" class="group flex items-center gap-2 px-5 py-2 bg-slate-800 hover:bg-red-900/80 border border-slate-600 hover:border-red-500 transition-all clip-path-slant">
-                <span class="text-xs font-bold text-slate-300 group-hover:text-white uppercase tracking-wider">Close Module</span>
-                <svg class="w-4 h-4 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-        </div>
-
-        <div class="flex-1 flex p-6 gap-6 overflow-hidden relative z-10">
-            
-            <div class="w-64 flex flex-col gap-3 shrink-0 fusion-sidebar-anim">
-                <button class="relative group text-left px-5 py-4 bg-cyan-950/30 border border-cyan-500/30 text-cyan-400 rounded-sm font-bold text-sm flex items-center gap-3 overflow-hidden transition-all hover:bg-cyan-900/40 hover:border-cyan-400 hover:shadow-[0_0_15px_rgba(6,182,212,0.2)]">
-                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-cyan-500"></div>
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg>
-                    <span>SONIC FUSION</span>
-                    <div class="absolute right-2 w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></div>
-                </button>
-                
-                <button class="text-left px-5 py-4 bg-slate-900/50 border border-white/5 text-slate-500 rounded-sm font-bold text-sm flex items-center gap-3 cursor-not-allowed opacity-60">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                    <span>VISUAL ENGINE</span>
-                    <span class="text-[9px] border border-slate-700 px-1 rounded ml-auto">LOCKED</span>
-                </button>
-            </div>
-
-            <div class="flex-1 bg-[#050b14] border border-cyan-500/30 rounded-lg flex flex-col overflow-hidden relative shadow-2xl fusion-panel-anim group">
-                
-                <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-500"></div>
-                <div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-cyan-500"></div>
-                <div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-cyan-500"></div>
-                <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-500"></div>
-
-                <div class="p-4 border-b border-cyan-500/20 flex justify-between items-center bg-cyan-950/10">
-                    <div class="flex items-center gap-4">
-                        <div class="flex flex-col">
-                            <h3 class="font-bold font-mono text-cyan-400 text-lg uppercase tracking-wider flex items-center gap-2">
-                                <span class="animate-spin-slow text-2xl">☢</span> Sonic Fusion Core
-                            </h3>
-                            <p class="text-cyan-600/60 text-[10px] font-mono mt-0.5">SEQUENCE MERGER // AUDIO_STREAM_PROCESSOR</p>
-                        </div>
-                    </div>
-                    
-                    <div class="flex gap-3">
-                        <button onclick="reloadMergeList()" class="text-cyan-500 hover:text-white text-xs px-3 py-2 bg-cyan-900/20 hover:bg-cyan-800/40 border border-cyan-500/20 rounded transition flex items-center gap-1">
-                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                            REFRESH DATA
-                        </button>
-                        <button onclick="executeMerge()" class="relative overflow-hidden bg-cyan-600 hover:bg-cyan-500 text-white font-bold font-mono text-xs px-6 py-2 rounded shadow-[0_0_10px_rgba(8,145,178,0.5)] transition group/btn">
-                            <span class="relative z-10 flex items-center gap-2">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
-                                INITIATE FUSION
-                            </span>
-                            <div class="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="flex-1 overflow-y-auto p-5 custom-scrollbar bg-black/40 relative">
-                    <div class="absolute inset-0 flex justify-center items-center opacity-5 pointer-events-none gap-1">
-                        <div class="w-2 h-10 bg-cyan-500 animate-soundwave" style="animation-delay: 0.1s"></div>
-                        <div class="w-2 h-16 bg-cyan-500 animate-soundwave" style="animation-delay: 0.2s"></div>
-                        <div class="w-2 h-24 bg-cyan-500 animate-soundwave" style="animation-delay: 0.3s"></div>
-                        <div class="w-2 h-12 bg-cyan-500 animate-soundwave" style="animation-delay: 0.4s"></div>
-                        <div class="w-2 h-8 bg-cyan-500 animate-soundwave" style="animation-delay: 0.5s"></div>
-                    </div>
-
-                    <div id="mergeListContainer" class="space-y-2 max-w-5xl mx-auto relative z-10">
-                        <div class="text-center text-cyan-900/50 mt-20 font-mono flex flex-col items-center">
-                            <div class="w-16 h-16 border-2 border-cyan-900/30 rounded-full flex items-center justify-center mb-4">
-                                <span class="text-2xl">∅</span>
-                            </div>
-                            <p>WAITING FOR PROJECT SELECTION...</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="p-3 bg-[#020617] border-t border-cyan-500/20 text-[10px] font-mono text-cyan-600 flex justify-between items-center">
-                    <div class="flex items-center gap-2">
-                        <span class="w-1.5 h-1.5 bg-cyan-500 animate-pulse"></span>
-                        <span>SYSTEM READY</span>
-                    </div>
-                    <div>Target Output: <b class="text-cyan-400">[ProjectName]_Full.mp3</b></div>
-                </div>
+                <div id="reportEmptyState" class="hidden text-center text-slate-500 py-12 text-xs">Chưa có dữ liệu báo cáo.</div>
             </div>
         </div>
     </div>
 
-    <div id="bulkEditModal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-[60]">
-        <div class="bg-[#050b14] w-[95%] h-[90%] border border-cyan-500/30 shadow-[0_0_50px_rgba(6,182,212,0.15)] flex flex-col rounded-sm overflow-hidden relative">
-            
-            <div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-cyan-500"></div>
-            <div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-cyan-500"></div>
-
-            <div class="h-12 bg-cyan-950/20 border-b border-white/10 flex justify-between items-center px-4 shrink-0">
-                <h3 class="font-mono font-bold text-cyan-400 text-lg flex items-center gap-2">
-                    <span>📝</span> DATA EDITOR TERMINAL
-                </h3>
-                <div class="flex gap-3">
-                    <span id="bulkEditStatus" class="text-xs font-mono text-green-400 opacity-0 transition-opacity">✅ Đã lưu</span>
-                    <button onclick="closeBulkEditor()" class="text-slate-400 hover:text-white px-3 py-1 border border-white/10 hover:bg-white/10 rounded text-xs font-bold uppercase">
-                        Đóng [ESC]
-                    </button>
+    <!-- MODAL: BULK TEXT EDITOR -->
+    <div id="bulkEditModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+        <div class="bg-slate-900 w-full max-w-6xl h-[88vh] border border-slate-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="h-12 bg-slate-800/80 border-b border-slate-700 flex justify-between items-center px-5 shrink-0">
+                <h3 class="font-semibold text-white text-sm">📝 Chỉnh sửa nội dung hàng loạt</h3>
+                <div class="flex items-center gap-3">
+                    <span id="bulkEditStatus" class="text-xs text-emerald-400 opacity-0 transition-opacity">✅ Đã lưu</span>
+                    <button onclick="closeBulkEditor()" class="text-slate-300 hover:text-white px-3 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs">Đóng</button>
                 </div>
             </div>
 
             <div class="flex-1 flex overflow-hidden">
-                <div class="w-1/4 min-w-[250px] border-r border-white/10 flex flex-col bg-black/20">
-                    <div class="p-2 border-b border-white/5 space-y-2">
-                        <input type="text" id="bulkSearchInput" oninput="filterBulkEditorList()" placeholder="🔍 Tìm nhanh file..." class="w-full bg-navy-900 border border-white/10 text-slate-300 text-xs p-2 rounded focus:border-cyan-500 outline-none">
-                        
-                        <button onclick="openBatchTitleRemover()" class="w-full bg-red-900/20 hover:bg-red-900/40 border border-red-500/30 text-red-400 text-[10px] font-bold py-1.5 rounded uppercase transition flex items-center justify-center gap-2 group">
-                            <span class="group-hover:animate-bounce">✂️</span> CÔNG CỤ QUÉT INTRO
+                <div class="w-64 border-r border-slate-800 flex flex-col bg-slate-950/60">
+                    <div class="p-3 border-b border-slate-800 space-y-2">
+                        <input type="text" id="bulkSearchInput" oninput="filterBulkEditorList()" placeholder="🔍 Tìm nhanh file..." class="input-dark w-full text-xs p-2 rounded-lg">
+                        <button onclick="openBatchTitleRemover()" class="w-full bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-medium py-1.5 rounded-lg transition">
+                            ✂️ Công cụ quét Intro
                         </button>
                     </div>
-                    <div id="bulkEditorList" class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1">
-                        </div>
+                    <div id="bulkEditorList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
                 </div>
 
-                <div class="flex-1 flex flex-col bg-navy-900/50 relative">
-                    <div class="h-10 border-b border-white/5 flex items-center justify-between px-4 bg-black/20">
-                        <div class="text-xs font-bold text-gold-500 truncate max-w-md" id="currentEditFileName">---</div>
-                        <div class="text-[10px] font-mono text-slate-500">
-                            Chars: <span id="currentEditCharCount" class="text-white">0</span>
-                        </div>
+                <div class="flex-1 flex flex-col bg-slate-900">
+                    <div class="h-10 border-b border-slate-800 flex items-center justify-between px-4 bg-slate-950/40">
+                        <div class="text-xs font-semibold text-amber-400 truncate max-w-md" id="currentEditFileName">---</div>
+                        <div class="text-xs font-mono text-slate-400">Ký tự: <span id="currentEditCharCount" class="text-white">0</span></div>
                     </div>
-                    
-                    <textarea id="bulkEditorTextarea" class="flex-1 w-full bg-transparent p-4 text-slate-300 font-mono text-sm leading-relaxed outline-none resize-none custom-scrollbar" placeholder="Chọn một file bên trái để sửa..."></textarea>
-                    
-                    <div class="h-12 border-t border-white/5 flex items-center justify-end px-4 gap-3 bg-black/20">
-                        <button onclick="saveCurrentBulkFile()" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded font-bold text-xs shadow-lg flex items-center gap-2 transition-all active:scale-95">
-                            💾 LƯU LẠI (CTRL+S)
+                    <textarea id="bulkEditorTextarea" class="flex-1 w-full bg-transparent p-4 text-slate-200 font-mono text-xs leading-relaxed outline-none resize-none" placeholder="Chọn một file bên trái để sửa..."></textarea>
+                    <div class="h-12 border-t border-slate-800 flex items-center justify-end px-4 bg-slate-950/40">
+                        <button onclick="saveCurrentBulkFile()" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-semibold text-xs">
+                            💾 Lưu lại (Ctrl+S)
                         </button>
                     </div>
                 </div>
@@ -727,52 +745,53 @@
         </div>
     </div>
 
-    <div id="batchRemoveModal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-sm flex items-center justify-center z-[70]">
-        <div class="bg-navy-900 w-[900px] h-[80%] border border-red-500/30 shadow-2xl flex flex-col rounded-lg overflow-hidden">
-            
-            <div class="h-14 bg-red-950/30 border-b border-white/10 flex justify-between items-center px-6 shrink-0">
+    <!-- MODAL: BATCH REMOVE INTRO -->
+    <div id="batchRemoveModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center z-[70] p-4">
+        <div class="bg-slate-900 w-full max-w-4xl h-[80vh] border border-slate-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-slate-800/80 border-b border-slate-700 flex justify-between items-center shrink-0">
                 <div>
-                    <h3 class="text-lg font-bold text-red-400 flex items-center gap-2">⚠️ CÔNG CỤ XỬ LÝ TEXT HÀNG LOẠT</h3>
-                    <p class="text-[10px] text-slate-400">Hệ thống sẽ quét ngược từ Intro "Chào mừng bạn đã đến với Hồ Tiêu Audio." để xóa các phần thừa đầu truyện.</p>
+                    <h3 class="text-sm font-semibold text-rose-400">✂️ Cắt bỏ phần thừa trước Intro</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Quét ngược từ câu Intro để xóa phần tên truyện/tác giả dư ở đầu file.</p>
                 </div>
                 <button onclick="document.getElementById('batchRemoveModal').classList.add('hidden')" class="text-slate-400 hover:text-white">✕</button>
             </div>
 
-            <div class="flex bg-black/40 text-[10px] uppercase font-bold text-slate-500 py-2 px-4 border-b border-white/5 shrink-0">
-                <div class="w-10 text-center">
-                    <input type="checkbox" checked onclick="toggleAllBatchRemove(this)" class="cursor-pointer">
-                </div>
+            <div class="flex bg-slate-950 text-xs font-semibold text-slate-400 py-2 px-4 border-b border-slate-800 shrink-0">
+                <div class="w-10 text-center"><input type="checkbox" checked onclick="toggleAllBatchRemove(this)" class="cursor-pointer"></div>
                 <div class="w-1/4 px-2">Tên File</div>
-                <div class="w-8 text-center" title="Trạng thái tìm thấy Intro">TT</div>
-                <div class="flex-1 px-2 text-red-400">Nội dung sẽ bị xóa (Từ đầu ➔ Intro)</div>
+                <div class="w-10 text-center">TT</div>
+                <div class="flex-1 px-2 text-rose-400">Nội dung sẽ bị xóa</div>
             </div>
 
-            <div id="batchRemoveList" class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-1 bg-black/20">
-                </div>
+            <div id="batchRemoveList" class="flex-1 overflow-y-auto p-2 space-y-1 bg-slate-950/50"></div>
 
-            <div class="h-14 border-t border-white/10 flex items-center justify-end px-6 gap-3 bg-navy-950">
-                <div class="mr-auto text-xs text-slate-500">
-                    Đang chọn: <b id="countBatchRemove" class="text-white">0</b> file
-                </div>
-                <button onclick="document.getElementById('batchRemoveModal').classList.add('hidden')" class="px-4 py-2 text-xs font-bold text-slate-400 hover:text-white">Hủy</button>
-                <button onclick="executeBatchRemove()" class="bg-red-600 hover:bg-red-500 text-white px-6 py-2 rounded font-bold text-xs shadow-lg transition transform active:scale-95">
-                    🚀 XÁC NHẬN CẮT BỎ
-                </button>
+            <div class="px-5 py-3 border-t border-slate-800 flex items-center justify-end gap-3 bg-slate-900">
+                <div class="mr-auto text-xs text-slate-400">Đang chọn: <b id="countBatchRemove" class="text-white">0</b> file</div>
+                <button onclick="document.getElementById('batchRemoveModal').classList.add('hidden')" class="px-4 py-2 text-xs bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300">Hủy</button>
+                <button onclick="executeBatchRemove()" class="bg-rose-600 hover:bg-rose-500 text-white px-5 py-2 rounded-lg font-semibold text-xs">Xác nhận cắt bỏ</button>
             </div>
         </div>
     </div>
 
+    <!-- Hidden fallback modal for legacy projectModal references -->
+    <div id="projectModal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+        <div class="bg-slate-900 rounded-xl w-96 border border-slate-700 p-5">
+            <h3 class="text-sm font-semibold text-white mb-3">📂 Project cũ</h3>
+            <div id="projectList" class="overflow-y-auto space-y-1 max-h-[60vh] mb-4"></div>
+            <button onclick="document.getElementById('projectModal').classList.add('hidden')" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-white">Đóng</button>
+        </div>
+    </div>
+
     <script>
-        // Hàm UI nhỏ lẻ không liên quan logic server
         function toggleTerminal() {
-            const p = document.getElementById('terminalPanel');
-            p.classList.toggle('hidden');
+            document.getElementById('terminalPanel').classList.toggle('hidden');
         }
     </script>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="js/cyber-alert.js"></script>
     <script src="js/script.js"></script>
+    <script src="js/accounts.js"></script>
     <script src="js/db.js"></script>
     <script src="js/bulk.js"></script>
 </body>

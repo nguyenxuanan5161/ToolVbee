@@ -11,13 +11,13 @@ function switchInputTab(mode) {
     const panelBulk = document.getElementById('panelBulk');
 
     if (mode === 'single') {
-        tabSingle.className = "flex-1 pb-2 text-[10px] font-bold uppercase text-gold-500 border-b-2 border-gold-500 transition-all";
-        tabBulk.className = "flex-1 pb-2 text-[10px] font-bold uppercase text-slate-500 border-b-2 border-transparent hover:text-slate-300 transition-all";
+        tabSingle.className = "py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white transition";
+        tabBulk.className = "py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition";
         panelSingle.classList.remove('hidden');
         panelBulk.classList.add('hidden');
     } else {
-        tabBulk.className = "flex-1 pb-2 text-[10px] font-bold uppercase text-blue-400 border-b-2 border-blue-400 transition-all";
-        tabSingle.className = "flex-1 pb-2 text-[10px] font-bold uppercase text-slate-500 border-b-2 border-transparent hover:text-slate-300 transition-all";
+        tabBulk.className = "py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white transition";
+        tabSingle.className = "py-1.5 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition";
         panelBulk.classList.remove('hidden');
         panelSingle.classList.add('hidden');
         

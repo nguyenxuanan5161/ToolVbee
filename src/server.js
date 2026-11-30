@@ -8,7 +8,18 @@ import mammoth from "mammoth";
 import fs from "fs";
 import { startAutomation } from "./engine.js";
 import { splitStringText } from "./countText.js";
-import { getAvailableAccounts, getAllAccounts, clearUsedAccounts, getResetHistory,checkAndResetOnStartup } from "./utils/accountManager.js"
+import {
+    getAvailableAccounts,
+    getAllAccounts,
+    clearUsedAccounts,
+    getResetHistory,
+    checkAndResetOnStartup,
+    getAccountsPaginated,
+    addAccount,
+    addAccountsBulk,
+    updateAccount,
+    deleteAccounts
+} from "./utils/accountManager.js"
 import { Document, Packer, Paragraph } from "docx"; 
 import { getGlobalLogs } from "./utils/reportHelper.js";
 import { toNonAccentVietnamese } from "./utils/fileHelper.js";
@@ -332,6 +343,65 @@ app.get("/api/reset-history", (req, res) => {
 });
 
 app.get("/api/account-stats", (req, res) => res.json(getAvailableAccounts()));
+
+// --- API QUẢN LÝ TÀI KHOẢN VBEE (PHÂN TRANG, THÊM, SỬA, XÓA 1 / XÓA NHIỀU) ---
+app.get("/api/accounts", (req, res) => {
+    try {
+        const { page = 1, limit = 20, search = "", status = "all" } = req.query;
+        const result = getAccountsPaginated({ page, limit, search, status });
+        res.json({ success: true, ...result });
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
+
+app.post("/api/accounts", (req, res) => {
+    try {
+        const { email, password, app_password } = req.body;
+        const created = addAccount({ email, password, app_password });
+        res.json({ success: true, account: created, message: `Đã thêm tài khoản ${created.email}` });
+    } catch (e) {
+        res.status(400).json({ success: false, message: e.message });
+    }
+});
+
+app.post("/api/accounts/bulk", (req, res) => {
+    try {
+        const { accounts } = req.body;
+        const result = addAccountsBulk(accounts);
+        res.json({
+            success: true,
+            ...result,
+            message: `Đã thêm ${result.addedCount} tài khoản${result.skippedCount > 0 ? ` (bỏ qua ${result.skippedCount} dòng trùng/lỗi)` : ""}.`
+        });
+    } catch (e) {
+        res.status(400).json({ success: false, message: e.message });
+    }
+});
+
+app.put("/api/accounts", (req, res) => {
+    try {
+        const { originalEmail, email, password, app_password } = req.body;
+        const updated = updateAccount(originalEmail, { email, password, app_password });
+        res.json({ success: true, account: updated, message: `Đã cập nhật tài khoản ${updated.email}` });
+    } catch (e) {
+        res.status(400).json({ success: false, message: e.message });
+    }
+});
+
+app.delete("/api/accounts", (req, res) => {
+    try {
+        const { emails } = req.body;
+        const result = deleteAccounts(emails);
+        res.json({
+            success: true,
+            ...result,
+            message: `Đã xóa ${result.deletedCount} tài khoản.`
+        });
+    } catch (e) {
+        res.status(400).json({ success: false, message: e.message });
+    }
+});
 
 // --- API 12: Manual Check Status (Mới) ---
 app.post("/api/check-status", async (req, res) => {
